@@ -6,9 +6,9 @@ const PRESETS = {
   line240: { H: 720, D: 560, legs: 100, modules: 4, file: 'kukhnia-2400x858x590' },
   line180: { H: 720, D: 560, legs: 100, modules: 3, file: 'kukhnia-1800x858x590' },
   base60: { H: 720, D: 560, legs: 100, modules: 1, file: 'kukhnia-600x858x590' },
-  full: { H: 720, D: 560, legs: 100, modules: 5, file: 'kukhnia-3232x2128x590' },
+  full: { H: 720, D: 560, legs: 100, modules: 5, file: 'kukhnia-3236x2128x590' },
   cornerL: { H: 720, D: 560, legs: 100, modules: 2, file: 'kukhnia-2300x2128x2100' },
-  cornerU: { H: 720, D: 560, legs: 100, modules: 2, file: 'kukhnia-2300x858x2346' },
+  cornerU: { H: 720, D: 560, legs: 100, modules: 2, file: 'kukhnia-2300x858x2348' },
 };
 
 const preset = (page, key) => page.click(`[data-preset="kitchen.${key}"]`);
@@ -82,7 +82,7 @@ test('верхні модулі, пенал і холодильник', async ({
   await page.selectOption(mod(2, '[data-field="mType"]'), 'fridge');
   await expect(page.locator(mod(2, '[data-field="fNicheH"]'))).toHaveValue('1800');
   await expect(page.locator(mod(2, '[data-field="fNicheD"]'))).toHaveValue('550');
-  await expect(page.locator('[data-calc="fridge-2"]')).toContainText('180');
+  await expect(page.locator('[data-calc="fridge-2"]')).toContainText('174'); // 2028 - (2*18 + 1800) - 18
   await page.selectOption(mod(0, '[data-field="mType"]'), 'tall');
   await page.click(mod(0, '[data-act="zAdd"]'));
   await page.selectOption(`[data-module="0"] [data-zone="2"] [data-field="zType"]`, 'oven');

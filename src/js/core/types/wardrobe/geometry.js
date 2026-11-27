@@ -3,6 +3,7 @@ import { geometryBuilder, thickness } from '../../common/geometry-builder.js';
 import { addCarcassGeometry, plinthZ } from '../../common/carcass.js';
 import { drawerBox, addDrawerGeometry } from '../../common/drawers.js';
 import { addLegGeometry } from '../../common/legs.js';
+import { addSideFeetGeometry } from '../../common/side-feet.js';
 
 // Розміри, потрібні лише для моделі (у специфікації їх немає), мм
 const SHELF_SETBACK = 20; // полиці коротші за глибину корпусу
@@ -19,6 +20,7 @@ export function modelGeometry(s, L) {
   const G = geometryBuilder();
   const D = L.inD; // наповнення (перегородки, полиці, штанги, шухляди) — від z = 0 до D
   addCarcassGeometry(G, s, L.carcass);
+  addSideFeetGeometry(G, s.W, s.D);
   if (L.legs.length) addLegGeometry(G, L.legs, s.plinth, plinthZ(s));
 
   L.secs.forEach((c, idx) => {

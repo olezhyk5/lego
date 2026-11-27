@@ -3,7 +3,7 @@ import { computeLayout, moduleCount, worktopOf, worktopThickness, drawerFront, l
 import { kitchenPreset, kitchen, keys } from '../../test-fixtures.js';
 
 // Пресет «Кухня 2,4 м»: H 720, D 560, ніжки 100, стільниця 38 з виступом 30 спереду.
-// Модулі: шухляди 600 (3), мийка 800, двері 600 (1), відкритий 400 (2 полиці). T 16, GAP 3.
+// Модулі: шухляди 600 (3), мийка 800, двері 600 (1), відкритий 400 (2 полиці). T 18, GAP 3.
 describe('computeLayout — пресет «Кухня 2,4 м»', () => {
   const L = computeLayout(kitchenPreset('line240'));
 
@@ -36,12 +36,12 @@ describe('computeLayout — пресет «Кухня 2,4 м»', () => {
   });
 
   it('полиці посередині між дном і царгами', () => {
-    // всередині 720 - 2*16 = 688; одна полиця: (688 - 16) / 2 = 336 → y = 100 + 16 + 336
-    expect(L.modules[2].shelves).toEqual([452]);
-    // дві полиці: проміжок (688 - 32) / 3 = 218,67
+    // всередині 720 - 2*18 = 684; одна полиця: (684 - 18) / 2 = 333 → y = 100 + 18 + 333
+    expect(L.modules[2].shelves).toEqual([451]);
+    // дві полиці: проміжок (684 - 36) / 3 = 216
     const [a, b] = L.modules[3].shelves;
-    expect(a).toBeCloseTo(334.67, 2); // 116 + 218,67
-    expect(b).toBeCloseTo(569.33, 2); // + 218,67 + 16
+    expect(a).toBeCloseTo(334, 2); // 118 + 216
+    expect(b).toBeCloseTo(568, 2); // + 216 + 18
     expect(L.modules[3].fronts).toEqual([]);
   });
 });
@@ -113,9 +113,9 @@ describe('computeLayout — повідомлення', () => {
     expect(keys(one({ width: 400, type: 'sink' }).warns)).toContain('check.sinkNarrow');
   });
 
-  it('прогин полиці: 900 - 2*16 = 868 > 800', () => {
+  it('прогин полиці: 900 - 2*18 = 864 > 800', () => {
     expect(one({ width: 900, type: 'open', count: 2 }).warns).toContainEqual(
-      expect.objectContaining({ key: 'check.shelfSag', params: expect.objectContaining({ w: 868 }) }),
+      expect.objectContaining({ key: 'check.shelfSag', params: expect.objectContaining({ w: 864 }) }),
     );
   });
 
@@ -203,24 +203,24 @@ describe('computeLayout — посудомийка', () => {
     const L = computeLayout(kitchen([doors, dw(450)]));
     expect(L.modules[1].endSides).toEqual([1050]); // 600 + 450
     expect(L.modules[1].niche).toEqual({ x: 600, w: 450 });
-    expect(L.W).toBe(1066); // 600 + 450 + 16
+    expect(L.W).toBe(1068); // 600 + 450 + 18
     expect(L.walls[0].plinths).toEqual([{ x: 0, w: 1050, depth: 560 }]);
   });
 
-  it('ніша першою: боковина зліва, ніша й наступні модулі зсунуті на 16', () => {
+  it('ніша першою: боковина зліва, ніша й наступні модулі зсунуті на 18', () => {
     const L = computeLayout(kitchen([dw(600), doors]));
     expect(L.modules[0].endSides).toEqual([0]);
-    expect(L.modules[0].fronts[0].x).toBe(19); // 16 + 3
-    expect(L.modules[1].x).toBe(616); // 16 + 600
-    expect(L.W).toBe(1216); // 16 + 600 + 600
-    expect(L.walls[0].plinths).toEqual([{ x: 16, w: 1200, depth: 560 }]);
+    expect(L.modules[0].fronts[0].x).toBe(21); // 18 + 3
+    expect(L.modules[1].x).toBe(618); // 18 + 600
+    expect(L.W).toBe(1218); // 18 + 600 + 600
+    expect(L.walls[0].plinths).toEqual([{ x: 18, w: 1200, depth: 560 }]);
   });
 
   it('єдиний модуль-ніша: боковини з обох боків', () => {
     const L = computeLayout(kitchen([dw(600)]));
-    expect(L.modules[0].endSides).toEqual([0, 616]); // 16 + 600
-    expect(L.W).toBe(632); // 600 + 2*16
-    expect(L.walls[0].plinths).toEqual([{ x: 16, w: 600, depth: 560 }]);
+    expect(L.modules[0].endSides).toEqual([0, 618]); // 18 + 600
+    expect(L.W).toBe(636); // 600 + 2*18
+    expect(L.walls[0].plinths).toEqual([{ x: 18, w: 600, depth: 560 }]);
   });
 
   it('перша без попередження, кожна наступна — з попередженням', () => {

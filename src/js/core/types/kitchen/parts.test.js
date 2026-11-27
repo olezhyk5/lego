@@ -4,18 +4,18 @@ import { partsList, summary, describe as describeModules } from './parts.js';
 import { kitchen as kitchenType } from './index.js';
 import { modelGeometry } from './geometry.js';
 import { annotations } from './annotations.js';
-import { kitchenPreset, kitchen, expectGeometryMatchesParts } from '../../test-fixtures.js';
+import { kitchenPreset, kitchen, expectGeometryMatchesParts, noEdges } from '../../test-fixtures.js';
 import uk from '../../../i18n/locales/uk.js';
 
 // Пресет «Кухня 1,8 м»: шухляди 600 (4), мийка 600, двері 600 (2). H 720, D 560, ніжки 100.
-// Всередині модуля 600 - 2*16 = 568.
+// Всередині модуля 600 - 2*18 = 564.
 describe('нетипова товщина стільниці', () => {
   const s = kitchen([{ width: 600, type: 'doors', count: 1 }], { worktop: { front: 30, left: 0, right: 0, t: 28 } });
   const L = computeLayout(s);
   const P = partsList(s, L);
 
   it('є в плиті специфікації (типова 38 — без поля, див. пресет нижче)', () => {
-    expect(P.panels).toContainEqual({ key: 'part.worktop', mat: 'worktop', a: 600, b: 590, q: 1, t: 28 }); // 560 + 30
+    expect(noEdges(P.panels)).toContainEqual({ key: 'part.worktop', mat: 'worktop', a: 600, b: 590, q: 1, t: 28 }); // 560 + 30
   });
 
   it('геометрія збігається зі специфікацією', () => {
@@ -36,17 +36,17 @@ describe('partsList — пресет «Кухня 1,8 м»', () => {
   const P = partsList(s, L);
 
   it('плити', () => {
-    expect(P.panels).toEqual([
+    expect(noEdges(P.panels)).toEqual([
       { key: 'part.side', mat: 'chipboard', a: 720, b: 560, q: 6 }, // по 2 на модуль
-      { key: 'part.bottom', mat: 'chipboard', a: 568, b: 560, q: 3 },
-      { key: 'part.rail', mat: 'chipboard', a: 568, b: 100, q: 6 }, // передня й задня царга
-      { key: 'part.shelf', mat: 'chipboard', a: 568, b: 540, q: 1 }, // лише в модулі з дверима; 560 - 20
+      { key: 'part.bottom', mat: 'chipboard', a: 564, b: 560, q: 3 },
+      { key: 'part.rail', mat: 'chipboard', a: 564, b: 100, q: 6 }, // передня й задня царга
+      { key: 'part.shelf', mat: 'chipboard', a: 564, b: 540, q: 1 }, // лише в модулі з дверима; 560 - 20
       { key: 'part.drawerFront', mat: 'chipboard', a: 594, b: 176, q: 4 }, // (720 - 5*3) / 4 = 176,25
       { key: 'part.door', mat: 'chipboard', a: 296, b: 714, q: 4 }, // (600 - 6 - 3) / 2 = 295,5; 2 у мийці + 2
-      // корпус шухляди: ширина 568 - 2*13 = 542, стінки 176,25 - 40 ≈ 136, глибина 560 - 50 = 510 → 500 (ряд)
+      // корпус шухляди: ширина 564 - 2*13 = 538, стінки 176,25 - 40 ≈ 136, глибина 560 - 50 = 510 → 500 (ряд)
       { key: 'part.drawerSide', mat: 'chipboard', a: 500, b: 136, q: 8 },
-      { key: 'part.drawerWall', mat: 'chipboard', a: 510, b: 136, q: 8 }, // 542 - 2*16
-      { key: 'part.drawerBottom', mat: 'hardboard', a: 542, b: 500, q: 4 },
+      { key: 'part.drawerWall', mat: 'chipboard', a: 502, b: 136, q: 8 }, // 538 - 2*18
+      { key: 'part.drawerBottom', mat: 'hardboard', a: 538, b: 500, q: 4 },
       { key: 'part.plinth', mat: 'chipboard', a: 1800, b: 100, q: 1 },
       { key: 'part.worktop', mat: 'worktop', a: 1800, b: 590, q: 1 }, // 560 + 30
       { key: 'part.back', mat: 'hardboard', a: 716, b: 596, q: 3 }, // 720 - 4, 600 - 4
@@ -94,14 +94,14 @@ describe('посудомийка (пресети її не містять)', () 
   const P = partsList(s, L);
 
   it('плити: фасад 444 × 714 і додаткова боковина скраю; корпус — тільки у відкритого модуля', () => {
-    expect(P.panels).toEqual([
+    expect(noEdges(P.panels)).toEqual([
       { key: 'part.side', mat: 'chipboard', a: 720, b: 560, q: 2 },
-      { key: 'part.bottom', mat: 'chipboard', a: 568, b: 560, q: 1 }, // 600 - 2*16
-      { key: 'part.rail', mat: 'chipboard', a: 568, b: 100, q: 2 },
+      { key: 'part.bottom', mat: 'chipboard', a: 564, b: 560, q: 1 }, // 600 - 2*18
+      { key: 'part.rail', mat: 'chipboard', a: 564, b: 100, q: 2 },
       { key: 'part.side', mat: 'chipboard', a: 820, b: 560, q: 1 }, // від підлоги: 100 + 720
       { key: 'part.dishwasherFront', mat: 'chipboard', a: 444, b: 714, q: 1 }, // 450 - 2*3, 720 - 2*3
       { key: 'part.plinth', mat: 'chipboard', a: 1050, b: 100, q: 1 }, // 600 + 450, до боковини
-      { key: 'part.worktop', mat: 'worktop', a: 1066, b: 590, q: 1 }, // 600 + 450 + 16
+      { key: 'part.worktop', mat: 'worktop', a: 1068, b: 590, q: 1 }, // 600 + 450 + 18
       { key: 'part.back', mat: 'hardboard', a: 716, b: 596, q: 1 }, // 720 - 4, 600 - 4
     ]);
   });

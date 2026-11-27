@@ -2,6 +2,7 @@ import { t, tm, formatNumber } from '../i18n/index.js';
 import { getType } from './registry.js';
 import { sheetTotals } from './common/sheets.js';
 import { sheetFitWarnings } from './common/production.js';
+import { edgeRuns, edgeTotals } from './common/edges.js';
 
 export const panelSize = p => `${p.a} × ${p.b}`;
 export const sheetLabel = r =>
@@ -11,6 +12,25 @@ export const sheetLabel = r =>
     area: formatNumber((r.sheet.a * r.sheet.b) / 1e6, 2),
   });
 export const areaText = r => formatNumber(r.area, 2);
+// Кромка плити: «ПВХ 1 мм: 2 × 2400, 1 × 600» (n торців довжиною l, мм) по кожному типу кромки
+export function edgeText(p) {
+  const runs = edgeRuns(p);
+  if (!runs.length) return t('edge.none');
+  const types = [...new Set(runs.map(r => r.edge))];
+  return types
+    .map(edge =>
+      t('edge.cell', {
+        name: t(`edge.${edge}`),
+        runs: runs
+          .filter(r => r.edge === edge)
+          .map(r => t('edge.run', r))
+          .join(', '),
+      }),
+    )
+    .join('; ');
+}
+export const edgeLabel = r => t(`edge.${r.edge}`);
+export const edgeLengthText = r => formatNumber(r.length, 2);
 // Значення з summary(): повідомлення {key, params}, число або готовий рядок без тексту
 export const valueText = v => (v && typeof v === 'object' ? tm(v) : v);
 // Рядок опису: дочірні повідомлення (зони тощо) — через «→»
@@ -32,6 +52,7 @@ export function projectReport(s) {
     // попередження типу + загальні виробничі (деталь більша за лист)
     warns: [...L.warns, ...sheetFitWarnings(P.panels)],
     sheets: sheetTotals(P.panels),
+    edges: edgeTotals(P.panels),
     summary: type.summary(s, L),
     describe: type.describe(s, L),
   };
@@ -43,11 +64,14 @@ export function exportRows(s) {
   return [
     ...R.summary.map(r => [tm(r.label), valueText(r.value), '']),
     [],
-    [t('report.part'), t('report.sizeMm'), t('report.qty')],
-    ...R.P.panels.map(p => [t(p.key), panelSize(p), p.q]),
+    [t('report.part'), t('report.sizeMm'), t('report.qty'), t('report.edge')],
+    ...R.P.panels.map(p => [t(p.key), panelSize(p), p.q, edgeText(p)]),
     [],
     [t('report.material'), t('report.area'), t('report.sheets')],
     ...R.sheets.map(r => [sheetLabel(r), areaText(r), r.sheets]),
+    [],
+    [t('report.edge'), t('report.edgeLength')],
+    ...R.edges.map(r => [edgeLabel(r), edgeLengthText(r)]),
     [],
     [t('report.item'), t('report.size'), t('report.qty')],
     ...R.P.items.map(p => [t(p.key), tm(p.size), p.q]),

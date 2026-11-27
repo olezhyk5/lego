@@ -18,6 +18,8 @@ describe('renderReport', () => {
     renderReport(R);
     expect($$('[data-ref="tP"] tr')).toHaveLength(R.P.panels.length + 1); // + заголовок
     expect($$('[data-ref="tS"] tr')).toHaveLength(R.sheets.length + 1);
+    expect($$('[data-ref="tE"] tr')).toHaveLength(R.edges.length + 1);
+    expect($$('[data-ref="tP"] tr:first-child th')).toHaveLength(4); // + колонка кромки
     expect($$('[data-ref="tI"] tr')).toHaveLength(R.P.items.length + 1);
     expect($$('[data-ref="desc"] li')).toHaveLength(3); // три секції
     expect(ref('descTitle').textContent).toBe('Опис секцій (зверху вниз)');
@@ -33,7 +35,8 @@ describe('renderReport', () => {
   });
 
   it('без фурнітури — рядок-заглушка', () => {
-    renderReport(projectReport(presetProject('wardrobe.tumba')));
+    const R = projectReport(presetProject('wardrobe.tumba'));
+    renderReport({ ...R, P: { ...R.P, items: [] } }); // у шафи завжди є ніжки боковин
     expect($$('[data-ref="tI"] tr')).toHaveLength(1);
   });
 });

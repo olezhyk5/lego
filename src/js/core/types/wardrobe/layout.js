@@ -4,6 +4,7 @@ import { carcass } from '../../common/carcass.js';
 import { msg } from '../../common/msg.js';
 import { drawerWarnings, drawerDepth } from '../../common/drawers.js';
 import { LEG, legRows, legsLowWarning } from '../../common/legs.js';
+import { SIDE_FOOT_OUT } from '../../common/side-feet.js';
 import { SLIDING_RECESS } from './constants.js';
 
 // Висота фасаду шухляди в зоні h: edges — зазори зверху й знизу зони разом, між фасадами — GAP
@@ -31,7 +32,7 @@ export function computeLayout(s) {
   if (!aW && Math.abs(fW - innerW) > 1)
     errs.push(msg('check.widthsMismatch', { sum: round(fW), avail: round(innerW) }));
 
-  const C = carcass(s);
+  const C = carcass(s, SIDE_FOOT_OUT); // боковини на ніжках у торці (core/common/side-feet.js)
   // глибина наповнення від задньої площини корпусу; корпус завжди на всю глибину D
   const inD = s.D - (s.doors === 'sliding' ? SLIDING_RECESS : 0);
   const y0 = s.plinth + T,

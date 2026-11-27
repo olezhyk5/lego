@@ -5,14 +5,14 @@ import { modelGeometry } from './geometry.js';
 import { annotations } from './annotations.js';
 import { placements, placeRect, placePoint, placeDir, placedBuilder } from './walls.js';
 import { geometryBuilder } from '../../common/geometry-builder.js';
-import { kitchen, kitchenPreset, keys, expectGeometryMatchesParts } from '../../test-fixtures.js';
+import { kitchen, kitchenPreset, keys, expectGeometryMatchesParts, noEdges } from '../../test-fixtures.js';
 
 const doors = (width = 600) => ({ width, type: 'doors', count: 1 });
 const blind = { type: 'blind', width: 1100, filler: 70, count: 1 };
 const lShape = { type: 'lShape', a: 900, b: 900, count: 1 };
 const withCorner = (corner, modules = [doors()], fields = {}) =>
   kitchen([doors()], { walls: [{ corner, modules }], ...fields });
-const panelOf = (P, key) => P.panels.filter(p => p.key === key);
+const panelOf = (P, key) => noEdges(P.panels.filter(p => p.key === key));
 
 describe('розміщення стін', () => {
   it('кожна наступна стіна починається в кінці попередньої, поворот на 90°', () => {
@@ -81,51 +81,51 @@ describe('глухий кут', () => {
   it('стоїть на кінці першої стіни; друга починається за фасадом і планкою', () => {
     expect(a.corner).toMatchObject({ x: 600, w: 1100, len: 1100 });
     expect(a.end).toBe(1700); // 600 + 1100
-    expect(b.start).toBe(646); // 560 + 16 + 70
-    expect(b.modules[0].x).toBe(646);
-    expect(b.end).toBe(1246);
+    expect(b.start).toBe(648); // 560 + 18 + 70
+    expect(b.modules[0].x).toBe(648);
+    expect(b.end).toBe(1248);
   });
 
-  it('двері 1100 - 560 - 16 - 70 - 2*3 = 448', () => {
-    expect(a.corner.fronts).toEqual([{ key: 'part.door', x: 603, y: 103, w: 448, h: 714 }]);
+  it('двері 1100 - 560 - 18 - 70 - 2*3 = 446', () => {
+    expect(a.corner.fronts).toEqual([{ key: 'part.door', x: 603, y: 103, w: 446, h: 714 }]);
     expect(L.errs).toEqual([]);
   });
 
   it('стільниця наступної стіни впирається в стільницю попередньої', () => {
     expect(a.worktops).toEqual([{ x: 0, w: 1700, d: 590, t: 38 }]);
-    expect(b.worktops).toEqual([{ x: 590, w: 656, d: 590, t: 38 }]); // 1246 - 590
+    expect(b.worktops).toEqual([{ x: 590, w: 658, d: 590, t: 38 }]); // 1248 - 590
   });
 
   it('цоколі сходяться у внутрішньому куті', () => {
-    expect(a.plinths).toEqual([{ x: 0, w: 1206, depth: 560 }]); // 1700 - (560 - 50) + 16
-    expect(b.plinths).toEqual([{ x: 510, w: 736, depth: 560 }]); // від 560 - 50 до 1246
+    expect(a.plinths).toEqual([{ x: 0, w: 1208, depth: 560 }]); // 1700 - (560 - 50) + 18
+    expect(b.plinths).toEqual([{ x: 510, w: 738, depth: 560 }]); // від 560 - 50 до 1248
   });
 
   it('габарити: перша стіна + глибина другої', () => {
-    expect(L.bounds).toMatchObject({ W: 1700, D: 1246 });
+    expect(L.bounds).toMatchObject({ W: 1700, D: 1248 });
   });
 
   it('специфікація: корпус як у звичайного модуля, дві доборні планки', () => {
     const P = partsList(s, L);
     expect(panelOf(P, 'part.filler')).toEqual([
-      { key: 'part.filler', mat: 'chipboard', a: 86, b: 720, q: 1 }, // 70 + 16
+      { key: 'part.filler', mat: 'chipboard', a: 88, b: 720, q: 1 }, // 70 + 18
       { key: 'part.filler', mat: 'chipboard', a: 70, b: 720, q: 1 },
     ]);
-    expect(panelOf(P, 'part.bottom')).toContainEqual({ key: 'part.bottom', mat: 'chipboard', a: 1068, b: 560, q: 1 }); // 1100 - 2*16
-    expect(panelOf(P, 'part.door')).toContainEqual({ key: 'part.door', mat: 'chipboard', a: 448, b: 714, q: 1 });
+    expect(panelOf(P, 'part.bottom')).toContainEqual({ key: 'part.bottom', mat: 'chipboard', a: 1064, b: 560, q: 1 }); // 1100 - 2*18
+    expect(panelOf(P, 'part.door')).toContainEqual({ key: 'part.door', mat: 'chipboard', a: 446, b: 714, q: 1 });
     expectGeometryMatchesParts(modelGeometry(s, L), P);
   });
 
   it('замалий корпус — помилка; без сусідньої стіни — попередження', () => {
     const small = computeLayout(withCorner({ ...blind, width: 700 }));
-    expect(keys(small.errs)).toContain('check.cornerNarrow'); // 700 - 560 - 16 - 70 - 6 = 48
-    expect(small.errs[0].params.w).toBe(48);
+    expect(keys(small.errs)).toContain('check.cornerNarrow'); // 700 - 560 - 18 - 70 - 6 = 46
+    expect(small.errs[0].params.w).toBe(46);
     expect(keys(computeLayout(withCorner(blind, [])).warns)).toContain('check.blindNoNeighbour');
   });
 
   it('посудомийка за кутом — без додаткової боковини', () => {
     const L2 = computeLayout(withCorner(blind, [{ width: 600, type: 'dishwasher' }]));
-    expect(L2.walls[1].modules[0].endSides).toEqual([1246]); // лише вільний правий край: 646 + 600
+    expect(L2.walls[1].modules[0].endSides).toEqual([1248]); // лише вільний правий край: 648 + 600
     const L3 = computeLayout(
       kitchen([{ width: 600, type: 'dishwasher' }], { walls: [{ corner: blind, modules: [doors()] }] }),
     );
@@ -144,20 +144,21 @@ describe('Г-подібний кут', () => {
     expect(b.modules[0].x).toBe(900);
   });
 
-  it('двері-книжка: 900 - 560 - 16 - 6 = 318 і 900 - 560 - 6 = 334', () => {
+  it('двері-книжка: 900 - 560 - 18 - 6 = 316 і 900 - 560 - 6 = 334', () => {
     expect(a.corner.doors.map(d => [d.w, d.d])).toEqual([
-      [318, 16],
-      [16, 334],
+      [316, 18],
+      [18, 334],
     ]);
     expect(L.errs).toEqual([]);
   });
 
-  it('специфікація: заготовки дна й полиці 884 × 884, чотири царги, дві задні стінки', () => {
+  it('специфікація: заготовки дна й полиці 882 × 882, чотири царги, дві задні стінки', () => {
     const P = partsList(s, L);
-    expect(panelOf(P, 'part.bottom')).toContainEqual({ key: 'part.bottom', mat: 'chipboard', a: 884, b: 884, q: 1 });
-    expect(panelOf(P, 'part.shelf')).toContainEqual({ key: 'part.shelf', mat: 'chipboard', a: 884, b: 884, q: 1 });
-    const rails = panelOf(P, 'part.rail').filter(p => p.a !== 568);
-    expect(rails.map(p => p.a).sort((x, y) => x - y)).toEqual([324, 424, 784, 884]);
+    expect(panelOf(P, 'part.bottom')).toContainEqual({ key: 'part.bottom', mat: 'chipboard', a: 882, b: 882, q: 1 }); // 900 - 18
+    expect(panelOf(P, 'part.shelf')).toContainEqual({ key: 'part.shelf', mat: 'chipboard', a: 882, b: 882, q: 1 });
+    const rails = panelOf(P, 'part.rail').filter(p => p.a !== 564);
+    // 900 - 18 - 560, 900 - 18 - 560 + 100, 900 - 18 - 100, 900 - 18
+    expect(rails.map(p => p.a).sort((x, y) => x - y)).toEqual([322, 422, 782, 882]);
     expect(panelOf(P, 'part.back')).toContainEqual({ key: 'part.back', mat: 'hardboard', a: 716, b: 896, q: 2 });
     expectGeometryMatchesParts(modelGeometry(s, L), P);
   });
@@ -172,8 +173,8 @@ describe('Г-подібний кут', () => {
 
   it('дно з вирізом у внутрішньому куті, у координатах моделі', () => {
     const bottom = modelGeometry(s, L).boxes.find(p => p.key === 'part.bottom' && p.notch);
-    expect(bottom).toMatchObject({ x: 616, z: 0, w: 884, d: 884 }); // 600 + 16
-    expect(bottom.notch).toEqual({ x: 616, z: 560, w: 324, d: 324 }); // 884 - 560
+    expect(bottom).toMatchObject({ x: 618, z: 0, w: 882, d: 882 }); // 600 + 18
+    expect(bottom.notch).toEqual({ x: 618, z: 560, w: 322, d: 322 }); // 882 - 560
   });
 
   it('стільниця другої стіни від краю першої', () => {
@@ -198,15 +199,15 @@ describe('пресети кутів', () => {
     expect(L.walls[0].end).toBe(2300); // 600 + 800 + 900
     expect(L.walls[1].end).toBe(2100); // 900 + 600 + 600
     expect(L.bounds).toMatchObject({ W: 2300, D: 2100 });
-    expect(L.walls[1].uppers[0].x).toBe(336); // 320 + 16
+    expect(L.walls[1].uppers[0].x).toBe(338); // 320 + 18
   });
 
   it('П-подібна кухня: третя стіна розвернута й лишається в межах моделі', () => {
     const s = kitchenPreset('cornerU');
     const L = computeLayout(s);
     expect(L.walls.map(w => w.place.r)).toEqual([0, 1, 2]);
-    expect(L.walls[2].place).toMatchObject({ ox: 2300, oz: 2346 }); // 600 + 600 + 1100; 646 + 800 + 900
-    expect(L.bounds.D).toBe(2346);
+    expect(L.walls[2].place).toMatchObject({ ox: 2300, oz: 2348 }); // 600 + 600 + 1100; 648 + 800 + 900
+    expect(L.bounds.D).toBe(2348);
     modelGeometry(s, L).boxes.forEach(b => {
       expect(b.x).toBeGreaterThanOrEqual(-4);
       expect(b.x + b.w).toBeLessThanOrEqual(L.bounds.W + 4);

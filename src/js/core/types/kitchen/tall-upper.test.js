@@ -2,13 +2,13 @@ import { describe, it, expect } from 'vitest';
 import { computeLayout, upperOf } from './layout.js';
 import { partsList, describe as describeModules } from './parts.js';
 import { modelGeometry } from './geometry.js';
-import { kitchen, kitchenPreset, keys, expectGeometryMatchesParts } from '../../test-fixtures.js';
+import { kitchen, kitchenPreset, keys, expectGeometryMatchesParts, noEdges } from '../../test-fixtures.js';
 import { hingesFor } from './base-module.js';
 
 const doors = (width = 600) => ({ width, type: 'doors', count: 1 });
 const fridge = (over = {}) => ({ width: 600, type: 'fridge', nicheH: 1800, nicheD: 550, ...over });
 const tall = zones => ({ width: 600, type: 'tall', zones });
-const panelOf = (P, key) => P.panels.filter(p => p.key === key);
+const panelOf = (P, key) => noEdges(P.panels.filter(p => p.key === key));
 
 describe('upperOf', () => {
   it('немає поля → типові; нульовий відступ дозволений', () => {
@@ -52,8 +52,8 @@ describe('верхні модулі', () => {
     const L = computeLayout(s);
     const P = partsList(s, L);
     expect(panelOf(P, 'part.side')).toContainEqual({ key: 'part.side', mat: 'chipboard', a: 720, b: 320, q: 2 });
-    expect(panelOf(P, 'part.top')).toEqual([{ key: 'part.top', mat: 'chipboard', a: 568, b: 320, q: 1 }]); // 600 - 2*16
-    expect(panelOf(P, 'part.shelf')).toContainEqual({ key: 'part.shelf', mat: 'chipboard', a: 568, b: 300, q: 1 }); // 320 - 20
+    expect(panelOf(P, 'part.top')).toEqual([{ key: 'part.top', mat: 'chipboard', a: 564, b: 320, q: 1 }]); // 600 - 2*18
+    expect(panelOf(P, 'part.shelf')).toContainEqual({ key: 'part.shelf', mat: 'chipboard', a: 564, b: 300, q: 1 }); // 320 - 20
     expect(P.items.find(i => i.key === 'part.hanger').q).toBe(2);
     expectGeometryMatchesParts(modelGeometry(s, L), P);
   });
@@ -79,25 +79,25 @@ describe('пресет «Кухня з пеналом і холодильник�
   const L = computeLayout(s);
   const wall = L.walls[0];
 
-  it('ширина: холодильник 600 + 2*16 = 632', () => {
-    expect(wall.modules.map(m => m.x)).toEqual([0, 632, 1232, 2032, 2632]);
-    expect(L.W).toBe(3232); // 2632 + 600
+  it('ширина: холодильник 600 + 2*18 = 636', () => {
+    expect(wall.modules.map(m => m.x)).toEqual([0, 636, 1236, 2036, 2636]);
+    expect(L.W).toBe(3236); // 2636 + 600
     expect(L.bounds.H).toBe(2128);
   });
 
   it('стільниця лише між високими модулями', () => {
-    expect(wall.worktops).toEqual([{ x: 632, w: 2000, d: 590, t: 38 }]); // 2632 - 632
+    expect(wall.worktops).toEqual([{ x: 636, w: 2000, d: 590, t: 38 }]); // 2636 - 636
   });
 
   it('верхні оминають холодильник і пенал', () => {
-    expect(wall.uppers.map(m => m.x)).toEqual([632, 1232, 2032]);
+    expect(wall.uppers.map(m => m.x)).toEqual([636, 1236, 2036]);
     expect(L.warns.filter(w => w.key === 'check.upperOverflow')).toEqual([]);
   });
 
   it('цоколь: холодильник мілкіший — окрема планка', () => {
     expect(wall.plinths).toEqual([
-      { x: 0, w: 632, depth: 550 },
-      { x: 632, w: 2600, depth: 560 },
+      { x: 0, w: 636, depth: 550 },
+      { x: 636, w: 2600, depth: 560 },
     ]);
   });
 
@@ -117,42 +117,43 @@ describe('пенал', () => {
   const L = computeLayout(s);
   const [m] = L.modules;
 
-  it('висоти зон: авто (2028 - 2*16 - 3*16 - 1000) / 2 = 474', () => {
+  it('висоти зон: авто (2028 - 2*18 - 3*18 - 1000) / 2 = 469', () => {
     expect(m.h).toBe(2028); // 2128 - 100
     expect(m.zones.map(z => [z.top, z.bottom])).toEqual([
-      [2112, 1638], // 100 + 2028 - 16
-      [1622, 1222],
-      [1206, 606],
-      [590, 116], // 100 + 16
+      [2110, 1641], // 100 + 2028 - 18
+      [1623, 1223],
+      [1205, 605],
+      [587, 118], // 100 + 18
     ]);
   });
 
   it('полиці між зонами', () => {
-    expect(m.dividers).toEqual([1622, 1206, 590]); // низ зони - 16
+    expect(m.dividers).toEqual([1623, 1205, 587]); // низ зони - 18
   });
 
-  it('фасади: двері до середини полиці; шухляди (493,5 - 3) / 2', () => {
+  it('фасади: двері до середини полиці; шухляди (491,5 - 3) / 2', () => {
     const door = m.fronts.find(f => f.key === 'part.door');
-    expect(door).toMatchObject({ y: 1631.5, h: 493.5 }); // 1638 - 8 + 1,5; 2125 - 1631,5
+    expect(door).toMatchObject({ y: 1633.5, h: 491.5 }); // 1641 - 9 + 1,5; 2125 - 1633,5
+    // шухляди: від 103 до 587 + 9 - 1,5 = 594,5 → 491,5
     const dr = m.fronts.filter(f => f.key === 'part.drawerFront');
     expect(dr.map(f => [f.y, f.h])).toEqual([
-      [103, 245.25],
-      [351.25, 245.25], // 103 + 245,25 + 3
+      [103, 244.25],
+      [350.25, 244.25], // 103 + 244,25 + 3
     ]);
   });
 
   it('техніка: без фасадів, позиція в специфікації з розміром ніші', () => {
     expect(m.appliances.map(a => a.key)).toEqual(['part.microwave', 'part.oven']);
     const P = partsList(s, L);
-    expect(P.items.find(i => i.key === 'part.oven').size.params).toEqual({ w: 568, h: 600, d: 560 });
-    expect(P.items.find(i => i.key === 'part.microwave').size.params).toEqual({ w: 568, h: 400, d: 560 });
+    expect(P.items.find(i => i.key === 'part.oven').size.params).toEqual({ w: 564, h: 600, d: 560 });
+    expect(P.items.find(i => i.key === 'part.microwave').size.params).toEqual({ w: 564, h: 400, d: 560 });
     expect(L.warns.filter(w => w.key === 'check.applianceNiche')).toEqual([]);
   });
 
   it('специфікація: боковина на всю висоту, задня стінка, геометрія збігається', () => {
     const P = partsList(s, L);
     expect(panelOf(P, 'part.side')).toEqual([{ key: 'part.side', mat: 'chipboard', a: 2028, b: 560, q: 2 }]);
-    expect(panelOf(P, 'part.zoneShelf')).toEqual([{ key: 'part.zoneShelf', mat: 'chipboard', a: 568, b: 560, q: 3 }]);
+    expect(panelOf(P, 'part.zoneShelf')).toEqual([{ key: 'part.zoneShelf', mat: 'chipboard', a: 564, b: 560, q: 3 }]);
     expect(panelOf(P, 'part.back')).toEqual([{ key: 'part.back', mat: 'hardboard', a: 2024, b: 596, q: 1 }]);
     expectGeometryMatchesParts(modelGeometry(s, L), P);
   });
@@ -160,7 +161,7 @@ describe('пенал', () => {
   it('вузька ніша під духовку — попередження', () => {
     const narrow = kitchen([{ ...tall([{ type: 'oven', height: 'auto' }]), width: 500 }]);
     expect(computeLayout(narrow).warns.find(w => w.key === 'check.applianceNiche').params).toMatchObject({
-      w: 468, // 500 - 2*16
+      w: 464, // 500 - 2*18
       minW: 560,
     });
   });
@@ -168,7 +169,7 @@ describe('пенал', () => {
   it('сума зон без авто не збігається — помилка', () => {
     const L2 = computeLayout(kitchen([tall([{ type: 'empty', height: 1000 }])]));
     expect(L2.errs).toContainEqual(expect.objectContaining({ key: 'check.heightsMismatch' }));
-    expect(L2.errs[0].params).toMatchObject({ sum: 1000, avail: 1996 }); // 2028 - 2*16
+    expect(L2.errs[0].params).toMatchObject({ sum: 1000, avail: 1992 }); // 2028 - 2*18
   });
 
   it('широкий пенал — двоє дверей на зону', () => {
@@ -195,23 +196,23 @@ describe('hingesFor', () => {
 describe('холодильник', () => {
   const layout = (m, fields) => computeLayout(kitchen([m], fields));
 
-  it('типова висота: антресоль 2028 - 1832 - 16 = 180', () => {
+  it('типова висота: антресоль 2028 - 1836 - 18 = 174', () => {
     const [m] = layout(fridge()).modules;
-    expect(m.w).toBe(632); // 600 + 2*16
+    expect(m.w).toBe(636); // 600 + 2*18
     expect(m.h).toBe(2028);
-    expect(m.antresolH).toBe(180);
-    expect(m.yShelf).toBe(1916); // 100 + 16 + 1800
+    expect(m.antresolH).toBe(174);
+    expect(m.yShelf).toBe(1918); // 100 + 18 + 1800
     expect(m.fronts.map(f => [f.key, f.y, f.h])).toEqual([
       ['part.freezerFront', 103, 650],
-      ['part.fridgeFront', 756, 1166.5], // 1916 + 8 - 1,5 - 756
-      ['part.door', 1925.5, 199.5], // 1916 + 8 + 1,5; 2125 - 1925,5
+      ['part.fridgeFront', 756, 1169.5], // 1918 + 9 - 1,5 - 756
+      ['part.door', 1928.5, 196.5], // 1918 + 9 + 1,5; 2125 - 1928,5
     ]);
   });
 
   it('малий відступ: без антресолі, фасад холодильника до верху', () => {
     const [m] = layout(fridge(), { upper: { H: 720, D: 320, gap: 400 } }).modules;
     expect(m.h).toBe(1878); // 100 + 720 + 38 + 400 + 720 - 100
-    expect(m.antresolH).toBe(0); // 1878 - 1832 - 16 = 30 < 150
+    expect(m.antresolH).toBe(0); // 1878 - 1836 - 18 = 24 < 150
     expect(m.yShelf).toBeNull();
     expect(m.fronts).toHaveLength(2);
     expect(m.fronts[1].h).toBe(1219); // 100 + 1878 - 3 - 756
@@ -219,23 +220,23 @@ describe('холодильник', () => {
 
   it('ніша вища за верх кухні: корпус виступає, попередження', () => {
     const L = layout(fridge({ nicheH: 2000 }));
-    expect(L.modules[0].h).toBe(2032); // 2*16 + 2000
+    expect(L.modules[0].h).toBe(2036); // 2*18 + 2000
     expect(L.warns).toContainEqual(expect.objectContaining({ key: 'check.fridgeAboveTop' }));
-    expect(L.warns.find(w => w.key === 'check.fridgeAboveTop').params).toMatchObject({ h: 2132, top: 2128 });
-    expect(L.bounds.H).toBe(2132);
+    expect(L.warns.find(w => w.key === 'check.fridgeAboveTop').params).toMatchObject({ h: 2136, top: 2128 });
+    expect(L.bounds.H).toBe(2136);
   });
 
   it('цоколь суцільний, якщо глибина ніші = глибина кухні', () => {
     const L = computeLayout(kitchen([doors(), fridge({ nicheD: 560 }), doors()]));
-    expect(L.walls[0].plinths).toEqual([{ x: 0, w: 1832, depth: 560 }]); // 600 + 632 + 600
+    expect(L.walls[0].plinths).toEqual([{ x: 0, w: 1836, depth: 560 }]); // 600 + 636 + 600
   });
 
   it('інша глибина: планка холодильника окремо', () => {
     const L = computeLayout(kitchen([doors(), fridge({ nicheD: 600 }), doors()]));
     expect(L.walls[0].plinths).toEqual([
       { x: 0, w: 600, depth: 560 },
-      { x: 600, w: 632, depth: 600 },
-      { x: 1232, w: 600, depth: 560 },
+      { x: 600, w: 636, depth: 600 },
+      { x: 1236, w: 600, depth: 560 },
     ]);
   });
 

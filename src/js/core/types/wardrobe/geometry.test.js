@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest';
 import { T } from '../../../config/constants.js';
-import { MATERIALS } from '../../../config/materials.js';
 import { computeLayout } from './layout.js';
 import { modelGeometry } from './geometry.js';
 import { partsList } from './parts.js';
@@ -10,21 +9,22 @@ const geomOf = s => modelGeometry(s, computeLayout(s));
 const byKey = (G, key) => G.boxes.filter(b => b.key === key);
 const at = ({ x, y, z, w, h, d }) => ({ x, y, z, w, h, d });
 
-// Пресет «Шафа 3 секції» (основа — цоколь): W 1800, H 2400, D 600, цоколь 80, T 16.
-// Внутрішня висота: y0 = 80 + 16 = 96, верх 2400 - 16 = 2384, Hin = 2288.
-// Ширини: (1800 - 2*16 - 2*16 - 600) / 2 = 568 → секції x = 16, 600, 1216.
+// Пресет «Шафа 3 секції» (основа — цоколь): W 1800, H 2400, D 600, цоколь 80, T 18.
+// Внутрішня висота: y0 = 80 + 18 = 98, верх 2400 - 18 = 2382, Hin = 2284.
+// Ширини: (1800 - 2*18 - 2*18 - 600) / 2 = 564 → секції x = 18, 600, 1218.
 describe('modelGeometry — пресет «Шафа 3 секції» на цоколі', () => {
   const G = geomOf(preset('wardrobe', PLINTH));
 
   it('корпус', () => {
     expect(byKey(G, 'part.side').map(at)).toEqual([
-      { x: 0, y: 0, z: 0, w: 16, h: 2400, d: 600 },
-      { x: 1784, y: 0, z: 0, w: 16, h: 2400, d: 600 }, // 1800 - 16
+      // на ніжках у торці: від 8 мм, 2400 - 8 = 2392
+      { x: 0, y: 8, z: 0, w: 18, h: 2392, d: 600 },
+      { x: 1782, y: 8, z: 0, w: 18, h: 2392, d: 600 }, // 1800 - 18
     ]);
-    expect(byKey(G, 'part.top').map(at)).toEqual([{ x: 16, y: 2384, z: 0, w: 1768, h: 16, d: 600 }]);
-    expect(byKey(G, 'part.bottom').map(at)).toEqual([{ x: 16, y: 80, z: 0, w: 1768, h: 16, d: 600 }]);
-    // цоколь на 30 мм глибше від фасаду: 600 - 16 - 30
-    expect(byKey(G, 'part.plinth').map(at)).toEqual([{ x: 16, y: 0, z: 554, w: 1768, h: 80, d: 16 }]);
+    expect(byKey(G, 'part.top').map(at)).toEqual([{ x: 18, y: 2382, z: 0, w: 1764, h: 18, d: 600 }]);
+    expect(byKey(G, 'part.bottom').map(at)).toEqual([{ x: 18, y: 80, z: 0, w: 1764, h: 18, d: 600 }]);
+    // цоколь на 30 мм глибше від фасаду: 600 - 18 - 30
+    expect(byKey(G, 'part.plinth').map(at)).toEqual([{ x: 18, y: 8, z: 552, w: 1764, h: 72, d: 18 }]); // 80 - 8
     // задня стінка за корпусом: знизу врівень із дном (y = 80), зверху й з боків відступ 2 мм:
     // 1800 - 4 = 1796, висота 2400 - 2 - 80 = 2318, товщина ДВП 3
     expect(byKey(G, 'part.back').map(at)).toEqual([{ x: 2, y: 80, z: -3, w: 1796, h: 2318, d: 3 }]);
@@ -33,41 +33,41 @@ describe('modelGeometry — пресет «Шафа 3 секції» на цок
 
   it('перегородки між секціями', () => {
     expect(byKey(G, 'part.divider').map(at)).toEqual([
-      { x: 584, y: 96, z: 0, w: 16, h: 2288, d: 600 }, // 16 + 568
-      { x: 1200, y: 96, z: 0, w: 16, h: 2288, d: 600 }, // 600 + 600
+      { x: 582, y: 98, z: 0, w: 18, h: 2284, d: 600 }, // 18 + 564
+      { x: 1200, y: 98, z: 0, w: 18, h: 2284, d: 600 }, // 600 + 600
     ]);
   });
 
   it('полиця між зонами — під нижнім краєм зони', () => {
-    // секція 1: зона «порожньо» 400 від верху 2384 → низ 1984, полиця 1984 - 16
+    // секція 1: зона «порожньо» 400 від верху 2382 → низ 1982, полиця 1982 - 18
     expect(byKey(G, 'part.zoneShelf')[0]).toEqual({
       key: 'part.zoneShelf',
       kind: 'panel',
       mat: 'chipboard',
       look: 'shelf',
-      ...{ x: 16, y: 1968, z: 0, w: 568, h: 16, d: 600 },
+      ...{ x: 18, y: 1964, z: 0, w: 564, h: 18, d: 600 },
     });
     expect(byKey(G, 'part.zoneShelf')).toHaveLength(4); // 2 + 1 + 1
   });
 
   it('полиці рівномірно в зоні', () => {
-    // секція 2, зона полиць: 2288 - 16 - 600 = 1672, низ 2384 - 1672 = 712
-    // проміжок (1672 - 3*16) / 4 = 406 → y = 712 + 406, + 406 + 16, + 2*(406 + 16)
-    expect(byKey(G, 'part.shelf').map(b => b.y)).toEqual([1118, 1540, 1962]);
-    expect(at(byKey(G, 'part.shelf')[0])).toEqual({ x: 600, y: 1118, z: 0, w: 600, h: 16, d: 580 });
+    // секція 2, зона полиць: 2284 - 18 - 600 = 1666, низ 2382 - 1666 = 716
+    // проміжок (1666 - 3*18) / 4 = 403 → y = 716 + 403, + 403 + 18, + 2*(403 + 18)
+    expect(byKey(G, 'part.shelf').map(b => b.y)).toEqual([1119, 1540, 1961]);
+    expect(at(byKey(G, 'part.shelf')[0])).toEqual({ x: 600, y: 1119, z: 0, w: 600, h: 18, d: 580 });
   });
 
   it('фасади шухляд і ручки', () => {
-    // зона шухляд 600 від низу 96; фасад (600 - 4*3) / 3 = 196, крок 196 + 3; товщина — ДСП 16
+    // зона шухляд 600 від низу 98; фасад (600 - 4*3) / 3 = 196, крок 196 + 3; товщина — ДСП 18
     expect(byKey(G, 'part.drawerFront').map(at)).toEqual(
-      [99, 298, 497].map(y => ({ x: 603, y, z: 584, w: 594, h: 196, d: 16 })), // z = 600 - 16
+      [101, 300, 499].map(y => ({ x: 603, y, z: 582, w: 594, h: 196, d: 18 })), // z = 600 - 18
     );
     const handles = byKey(G, 'part.handle');
     expect(handles).toHaveLength(3);
     expect(handles[0].kind).toBe('hardware');
     // ширина min(600*0.35, 180) = 180, по центру секції: 600 + 300 - 90
     expect(handles[0]).toMatchObject({ x: 810, z: 600, w: 180, h: 12, d: 18 });
-    expect(handles[0].y).toBeCloseTo(220.52); // 99 + 196*0.62
+    expect(handles[0].y).toBeCloseTo(222.52); // 101 + 196*0.62
   });
 
   it('на кожну шухляду: корпус із 5 плит і пара напрямних за фасадом', () => {
@@ -77,18 +77,18 @@ describe('modelGeometry — пресет «Шафа 3 секції» на цок
     const runners = byKey(G, 'part.runner');
     expect(runners).toHaveLength(6);
     expect(runners[0].kind).toBe('hardware');
-    // проріз секції 600..1200, зазор 13; z = 584 - 550; дно на 10 вище за низ фасаду: 99 + 10
-    expect(at(byKey(G, 'part.drawerBottom')[0])).toEqual({ x: 613, y: 109, z: 34, w: 574, h: 3, d: 550 });
+    // проріз секції 600..1200, зазор 13; z = 582 - 550; дно на 10 вище за низ фасаду: 101 + 10
+    expect(at(byKey(G, 'part.drawerBottom')[0])).toEqual({ x: 613, y: 111, z: 32, w: 574, h: 3, d: 550 });
     expect(runners.slice(0, 2).map(r => r.x)).toEqual([600, 1187]);
   });
 
   it('штанги на 60 мм нижче верху зони', () => {
-    // секція 1: (2288 - 2*16 - 400) / 2 = 928; верх зон 2384 - 400 - 16 = 1968 і 1968 - 928 - 16 = 1024
-    // секція 3: одна штанга, верх зони теж 1968
-    expect(G.rods).toEqual([
-      { key: 'part.rod', look: 'rod', x: 16, y: 1908, z: 300, len: 568, r: 12 },
-      { key: 'part.rod', look: 'rod', x: 16, y: 964, z: 300, len: 568, r: 12 },
-      { key: 'part.rod', look: 'rod', x: 1216, y: 1908, z: 300, len: 568, r: 12 },
+    // секція 1: (2284 - 2*18 - 400) / 2 = 924; верх зон 2382 - 400 - 18 = 1964 і 1964 - 924 - 18 = 1022
+    // секція 3: одна штанга, верх зони теж 1964
+    expect(G.rods.filter(r => r.key === 'part.rod')).toEqual([
+      { key: 'part.rod', look: 'rod', x: 18, y: 1904, z: 300, len: 564, r: 12 },
+      { key: 'part.rod', look: 'rod', x: 18, y: 962, z: 300, len: 564, r: 12 },
+      { key: 'part.rod', look: 'rod', x: 1218, y: 1904, z: 300, len: 564, r: 12 },
     ]);
   });
 });
@@ -125,14 +125,14 @@ describe('modelGeometry — відповідність специфікації'
     const rods = partsList(s, L)
       .items.filter(p => p.key === 'part.rod')
       .reduce((sum, p) => sum + p.q, 0);
-    expect(modelGeometry(s, L).rods.length).toBe(rods);
+    expect(modelGeometry(s, L).rods.filter(r => r.key === 'part.rod').length).toBe(rods);
   });
 
-  it('потовщена кришка — у 3D одна плита 2 × 16 мм, склеєна з двох', () => {
+  it('потовщена кришка — у 3D одна плита 2 × 18 мм, склеєна з двох', () => {
     const G = geomOf({ ...preset('wardrobe', PLINTH), top: { mount: 'between', double: true } });
     const tops = byKey(G, 'part.top');
-    // низ 2400 - 2*16 = 2368, товщина 2*16 = 32
-    expect(tops.map(at)).toEqual([{ x: 16, y: 2368, z: 0, w: 1768, h: 32, d: 600 }]);
+    // низ 2400 - 2*18 = 2364, товщина 2*18 = 36
+    expect(tops.map(at)).toEqual([{ x: 18, y: 2364, z: 0, w: 1764, h: 36, d: 600 }]);
     expect(tops[0].stack).toBe(2);
   });
 
@@ -148,11 +148,11 @@ describe('modelGeometry — кришка над боковинами з вист
       ...preset('wardrobe', PLINTH),
       top: { mount: 'over', overhang: { back: 10, front: 20, left: 30, right: 40 } },
     });
-    // 1800 + 30 + 40 = 1870; 600 + 10 + 20 = 630; y = 2400 - 16
-    expect(byKey(G, 'part.top').map(at)).toEqual([{ x: -30, y: 2384, z: -10, w: 1870, h: 16, d: 630 }]);
-    expect(byKey(G, 'part.side')[0].h).toBe(2384);
-    // виступ ззаду → задня стінка до верху боковин: 2384 - 2 - 80
-    expect(byKey(G, 'part.back')[0].h).toBe(2302);
+    // 1800 + 30 + 40 = 1870; 600 + 10 + 20 = 630; y = 2400 - 18
+    expect(byKey(G, 'part.top').map(at)).toEqual([{ x: -30, y: 2382, z: -10, w: 1870, h: 18, d: 630 }]);
+    expect(byKey(G, 'part.side')[0].h).toBe(2374); // 2400 - 18 - 8
+    // виступ ззаду → задня стінка до верху боковин: 2382 - 2 - 80
+    expect(byKey(G, 'part.back')[0].h).toBe(2300);
   });
 });
 
@@ -162,40 +162,34 @@ describe('modelGeometry — умовні деталі', () => {
   });
 });
 
-describe('товщини', () => {
-  it('T у розрахунку збігається з товщиною ДСП (товщина плит у 3D — з матеріалу)', () => {
-    expect(T).toBe(MATERIALS.chipboard.t);
-  });
-});
-
-// Пресет «Шафа 3 секції» на опорах 80: ряди ніжок 16, 572, 1188, 1744 (див. parts.test.js)
+// Пресет «Шафа 3 секції» на опорах 80: ряди ніжок 18, 571, 1189, 1742 (див. parts.test.js)
 describe('modelGeometry — опори', () => {
   const G = geomOf(preset('wardrobe'));
 
   it('боковини від підлоги, цоколь між ними, задня стінка від низу дна', () => {
     expect(byKey(G, 'part.side').map(at)).toEqual([
-      { x: 0, y: 0, z: 0, w: 16, h: 2400, d: 600 },
-      { x: 1784, y: 0, z: 0, w: 16, h: 2400, d: 600 },
+      { x: 0, y: 8, z: 0, w: 18, h: 2392, d: 600 },
+      { x: 1782, y: 8, z: 0, w: 18, h: 2392, d: 600 },
     ]);
-    expect(byKey(G, 'part.bottom').map(at)).toEqual([{ x: 16, y: 80, z: 0, w: 1768, h: 16, d: 600 }]);
-    expect(byKey(G, 'part.plinth').map(at)).toEqual([{ x: 16, y: 0, z: 554, w: 1768, h: 80, d: 16 }]);
+    expect(byKey(G, 'part.bottom').map(at)).toEqual([{ x: 18, y: 80, z: 0, w: 1764, h: 18, d: 600 }]);
+    expect(byKey(G, 'part.plinth').map(at)).toEqual([{ x: 18, y: 8, z: 552, w: 1764, h: 72, d: 18 }]);
     expect(byKey(G, 'part.back').map(at)).toEqual([{ x: 2, y: 80, z: -3, w: 1796, h: 2318, d: 3 }]);
   });
 
-  it('крайні ніжки не заходять у боковини: 16 і 1744 + 40 = 1784', () => {
+  it('крайні ніжки не заходять у боковини: 18 і 1742 + 40 = 1782', () => {
     const legs = byKey(G, 'part.leg');
-    expect(Math.min(...legs.map(b => b.x))).toBe(16);
-    expect(Math.max(...legs.map(b => b.x + b.w))).toBe(1784);
+    expect(Math.min(...legs.map(b => b.x))).toBe(18);
+    expect(Math.max(...legs.map(b => b.x + b.w))).toBe(1782);
   });
 
-  it('ніжки: у кожному ряду задня (z 40) і передня (554 - 40 - 10 = 504)', () => {
+  it('ніжки: у кожному ряду задня (z 40) і передня (552 - 40 - 10 = 502)', () => {
     const legs = byKey(G, 'part.leg');
     // бокс ніжки — пластина під дном: 80 - 4
     expect(legs.every(b => b.kind === 'hardware' && b.y === 76 && b.h === 4)).toBe(true);
     expect(legs.map(b => [b.x, b.z])).toEqual(
-      [16, 572, 1188, 1744].flatMap(x => [
+      [18, 571, 1189, 1742].flatMap(x => [
         [x, 40],
-        [x, 504],
+        [x, 502],
       ]),
     );
   });
@@ -250,13 +244,13 @@ describe('modelGeometry — розсувні двері', () => {
   });
 
   it('штанги посередині втопленої глибини: 500 / 2', () => {
-    expect(G.rods.map(r => r.z)).toEqual([250, 250, 250]);
+    expect(G.rods.filter(r => r.key === 'part.rod').map(r => r.z)).toEqual([250, 250, 250]);
   });
 
   it('шухляди: фасад на 100 мм глибше, ручка на ньому, корпус 450 за фасадом', () => {
-    expect(byKey(G, 'part.drawerFront').every(b => b.z === 484)).toBe(true); // 500 - 16
+    expect(byKey(G, 'part.drawerFront').every(b => b.z === 482)).toBe(true); // 500 - 18
     expect(byKey(G, 'part.handle').every(b => b.z === 500)).toBe(true);
-    expect(byKey(G, 'part.drawerBottom').map(b => [b.z, b.d])[0]).toEqual([34, 450]); // 484 - 450
+    expect(byKey(G, 'part.drawerBottom').map(b => [b.z, b.d])[0]).toEqual([32, 450]); // 482 - 450
     expect(G.moves.every(m => m.travel === 450)).toBe(true);
   });
 
@@ -280,18 +274,36 @@ describe('modelGeometry — сусідні зони шухляд', () => {
   const G = geomOf(s);
 
   it('плита між зонами — лише над полицями', () => {
-    expect(byKey(G, 'part.zoneShelf').map(b => b.y)).toEqual([1284 - T]); // низ 2-ї зони шухляд мінус T
+    expect(byKey(G, 'part.zoneShelf').map(b => b.y)).toEqual([1282 - T]); // низ 2-ї зони шухляд мінус T
   });
 
   it('фасади йдуть суцільним рядом із зазором GAP', () => {
     const fronts = byKey(G, 'part.drawerFront').sort((a, b) => a.y - b.y);
     const gaps = fronts.slice(1).map((f, k) => f.y - (fronts[k].y + fronts[k].h));
     gaps.forEach(g => expect(g).toBeCloseTo(3, 9));
-    expect(fronts[0].y).toBe(1287); // низ зони 1284 + GAP
-    expect(fronts.at(-1).y + fronts.at(-1).h).toBe(1981); // верх 1984 - GAP
+    expect(fronts[0].y).toBe(1285); // низ зони 1282 + GAP
+    expect(fronts.at(-1).y + fronts.at(-1).h).toBe(1979); // верх 1982 - GAP
   });
 
   it('відповідає специфікації', () => {
     expectGeometryMatchesParts(G, partsList(s, computeLayout(s)));
+  });
+});
+
+describe('modelGeometry — ніжки в торці боковин', () => {
+  it('пресет «Шафа 3 секції» (W 1800 ≥ 1400): по 3 опори під кожною боковиною, по одній на ніжку специфікації', () => {
+    const s = preset('wardrobe', PLINTH);
+    const L = computeLayout(s);
+    const feet = modelGeometry(s, L).rods.filter(r => r.key === 'part.sideFoot');
+    // осі: x = 18 / 2 = 9 і 1800 - 9; z = 50, 600 / 2, 600 - 50
+    expect(feet.map(r => [r.x, r.z])).toEqual([
+      [9, 50],
+      [9, 300],
+      [9, 550],
+      [1791, 50],
+      [1791, 300],
+      [1791, 550],
+    ]);
+    expect(partsList(s, L).items.find(i => i.key === 'part.sideFoot').q).toBe(feet.length);
   });
 });

@@ -1,12 +1,20 @@
-import { panelSize, sheetLabel, areaText, describeText } from '../core/export.js';
+import { panelSize, sheetLabel, areaText, describeText, edgeText, edgeLabel, edgeLengthText } from '../core/export.js';
 import { t, tm } from '../i18n/index.js';
 
 const row = cells => `<tr>${cells}</tr>`;
 const head = (first, size, qty = 'report.qty') =>
   row(`<th>${t(first)}</th><th>${t(size)}</th><th class="table__qty">${t(qty)}</th>`);
 const dataRow = (name, size, q) => row(`<td>${name}</td><td>${size}</td><td class="table__qty">${q}</td>`);
+// Плита: + колонка кромки після кількості
+const panelHead = () =>
+  row(
+    `<th>${t('report.part')}</th><th>${t('report.sizeMm')}</th>` +
+      `<th class="table__qty">${t('report.qty')}</th><th>${t('report.edge')}</th>`,
+  );
+const panelRow = p =>
+  row(`<td>${t(p.key)}</td><td>${panelSize(p)}</td><td class="table__qty">${p.q}</td><td>${edgeText(p)}</td>`);
 
-// Звіт під 3D: повідомлення, таблиці плит, листів і фурнітури, опис.
+// Звіт під 3D: повідомлення, таблиці плит, листів, кромки й фурнітури, опис.
 /** @param {import('./app.js').App} app */
 export function createReport({ store, ref }) {
   // R — projectReport(s) з core/export.js
@@ -15,11 +23,14 @@ export function createReport({ store, ref }) {
     ref('msgs').innerHTML =
       R.errs.map(e => `<div class="message message--error" data-msg="error">⛔ ${tm(e)}</div>`).join('') +
       R.warns.map(w => `<div class="message message--warn" data-msg="warn">⚠ ${tm(w)}</div>`).join('');
-    ref('tP').innerHTML =
-      head('report.part', 'report.sizeMm') + P.panels.map(p => dataRow(t(p.key), panelSize(p), p.q)).join('');
+    ref('tP').innerHTML = panelHead() + P.panels.map(panelRow).join('');
     ref('tS').innerHTML =
       head('report.material', 'report.area', 'report.sheets') +
       R.sheets.map(r => dataRow(sheetLabel(r), areaText(r), r.sheets)).join('');
+    ref('tE').innerHTML = R.edges.length
+      ? row(`<th>${t('report.edge')}</th><th class="table__qty">${t('report.edgeLength')}</th>`) +
+        R.edges.map(r => row(`<td>${edgeLabel(r)}</td><td class="table__qty">${edgeLengthText(r)}</td>`)).join('')
+      : '';
     ref('tI').innerHTML = P.items.length
       ? head('report.item', 'report.size') + P.items.map(p => dataRow(t(p.key), tm(p.size), p.q)).join('')
       : row(`<td class="table__empty">${t('report.noItems')}</td>`);

@@ -32,19 +32,22 @@ function overhangOf(top, mount) {
 // overhang (лише over) — виступи кришки за корпус: кришка (topW × topD) зсувається на topX / topZ
 // (z = 0 — задня площина корпусу). Виступ ззаду → задня стінка закінчується під кришкою (backH).
 // base (CARCASS_BASES) плит корпусу не змінює: на ніжках вони ті самі, додається лише фурнітура.
-export function carcass(s) {
+// lift — на скільки боковини й цокольна планка підняті над підлогою (ніжки в торці боковин): вони коротші
+// на lift і починаються з floorY = lift; решта плит — від підлоги, як і без нього (габарит H — з ніжками).
+export function carcass(s, lift = 0) {
   const top = s.top && typeof s.top === 'object' ? s.top : {};
   const mount = TOP_MOUNTS.includes(top.mount) ? top.mount : DEFAULT_TOP_MOUNT;
   const double = top.double === true;
   const topT = double ? 2 * T : T;
   const overhang = overhangOf(top, mount);
   const base = CARCASS_BASES.includes(s.base) ? s.base : DEFAULT_BASE;
-  const common = { base, mount, double, overhang, topT, topQ: double ? 2 : 1 };
+  const plinthH = Math.max(0, s.plinth - lift);
+  const common = { base, mount, double, overhang, topT, topQ: double ? 2 : 1, floorY: lift, plinthH };
   // задня стінка: від низу дна (y = plinth) до topY мінус відступ
   const backHTo = topY => topY - BACK_INSET - s.plinth;
   if (mount !== 'over')
-    return { ...common, sideH: s.H, topW: s.W - 2 * T, topX: T, topD: s.D, topZ: 0, backH: backHTo(s.H) };
-  const sideH = s.H - topT;
+    return { ...common, sideH: s.H - lift, topW: s.W - 2 * T, topX: T, topD: s.D, topZ: 0, backH: backHTo(s.H) };
+  const sideH = s.H - topT - lift;
   return {
     ...common,
     sideH,
@@ -53,7 +56,7 @@ export function carcass(s) {
     topD: s.D + overhang.back + overhang.front,
     topZ: 0 - overhang.back,
     // при виступі ззаду — лише до верху боковин
-    backH: backHTo(overhang.back > 0 ? sideH : s.H),
+    backH: backHTo(overhang.back > 0 ? s.H - topT : s.H),
   };
 }
 
@@ -68,7 +71,7 @@ export function addCarcassPanels(P, s, C) {
   P.panel('part.side', C.sideH, s.D, 2);
   P.panel('part.top', C.topW, C.topD, C.topQ);
   P.panel('part.bottom', s.W - 2 * T, s.D, 1);
-  if (s.plinth > 0) P.panel('part.plinth', s.W - 2 * T, s.plinth, 1);
+  if (C.plinthH > 0) P.panel('part.plinth', s.W - 2 * T, C.plinthH, 1);
 }
 
 // z задньої площини цокольної планки (за нею — передні ніжки)
@@ -88,13 +91,13 @@ export function addBackPanel(P, s, C) {
  * @param {Carcass} C
  */
 export function addCarcassGeometry(G, s, C) {
-  const { sideH, topW, topX, topD, topZ, topT, topQ, backH } = C;
-  G.panel('part.side', 'wood', 0, 0, 0, T, sideH, s.D);
-  G.panel('part.side', 'wood', s.W - T, 0, 0, T, sideH, s.D);
+  const { sideH, topW, topX, topD, topZ, topT, topQ, backH, floorY, plinthH } = C;
+  G.panel('part.side', 'wood', 0, floorY, 0, T, sideH, s.D);
+  G.panel('part.side', 'wood', s.W - T, floorY, 0, T, sideH, s.D);
   // потовщена кришка — у 3D одна плита товщиною topT (у специфікації topQ плит)
   G.panel('part.top', 'wood', topX, s.H - topT, topZ, topW, topT, topD, undefined, [], null, topQ);
   G.panel('part.bottom', 'wood', T, s.plinth, 0, s.W - 2 * T, T, s.D);
-  if (s.plinth > 0) G.panel('part.plinth', 'wood', T, 0, plinthZ(s), s.W - 2 * T, s.plinth, T);
+  if (plinthH > 0) G.panel('part.plinth', 'wood', T, floorY, plinthZ(s), s.W - 2 * T, plinthH, T);
   const backT = thickness('hardboard');
   G.panel('part.back', 'back', BACK_INSET, s.plinth, -backT, s.W - 2 * BACK_INSET, backH, backT, 'hardboard');
 }

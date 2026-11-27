@@ -34,7 +34,7 @@ export default {
     switchTypeTitle: 'Another furniture type',
     switchTypeText:
       'The current project has been changed. Open a preset of another type? Unsaved changes will be lost.',
-    hint: 'Empty field = “auto”: the remaining space is split evenly. Zones in a section are listed top to bottom; a shelf is placed between zones automatically. Panel thickness is 16 mm (chipboard).',
+    hint: 'Empty field = “auto”: the remaining space is split evenly. Zones in a section are listed top to bottom; a shelf is placed between zones automatically. Panel thickness is 18 mm (chipboard).',
   },
   type: {
     wardrobe: 'Wardrobes',
@@ -242,6 +242,14 @@ export default {
     area: 'Area, m²',
     sheets: 'Sheets',
     sheetsHint: 'Estimate: by total area, without cutting layout and offcuts.',
+    edge: 'Edge banding',
+    edgeLength: 'Length, m',
+  },
+  edge: {
+    pvc1: 'PVC 1 mm',
+    none: 'No edging',
+    cell: '{name}: {runs}',
+    run: '{n} × {l}',
   },
   material: {
     chipboard: 'Chipboard',
@@ -273,6 +281,7 @@ export default {
     sink: 'Sink',
     dishwasher: 'Dishwasher',
     leg: 'Leg',
+    sideFoot: 'Side panel foot',
     filler: 'Filler strip',
     fridgeFront: 'Fridge front',
     freezerFront: 'Freezer front',
@@ -289,6 +298,7 @@ export default {
     sink: 'inset, for a {w} mm module',
     dishwasher: 'built-in, for a {w} mm niche',
     leg: 'adjustable, height {h} mm',
+    sideFoot: 'M6, adjustable, {h} mm, with insert',
     fridge: 'built-in, niche {w} × {h} × {d} mm',
     appliance: 'built-in, niche {w} × {h} × {d} mm',
     hanger: 'adjustable, for a wall module',

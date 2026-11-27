@@ -2,26 +2,27 @@ import { describe, it, expect } from 'vitest';
 import { computeLayout } from './layout.js';
 import { partsList, summary, describe as describeSections } from './parts.js';
 import { sheetTotals } from '../../common/sheets.js';
+import { edgeTotals } from '../../common/edges.js';
 import { MATERIALS } from '../../../config/materials.js';
-import { preset, PLINTH, project } from '../../test-fixtures.js';
+import { preset, PLINTH, project, noEdges } from '../../test-fixtures.js';
 
 const specOf = s => partsList(s, computeLayout(s));
-const panel = (P, key, a, b) => P.panels.find(p => p.key === key && p.a === a && p.b === b);
+const panel = (P, key, a, b) => noEdges(P.panels).find(p => p.key === key && p.a === a && p.b === b);
 
 describe('partsList — пресет «Шафа 3 секції» на цоколі', () => {
   const P = specOf(preset('wardrobe', PLINTH));
 
   it('корпус', () => {
-    expect(panel(P, 'part.side', 2400, 600).q).toBe(2);
-    expect(panel(P, 'part.top', 1768, 600).q).toBe(1);
-    expect(panel(P, 'part.bottom', 1768, 600).q).toBe(1);
-    expect(panel(P, 'part.plinth', 1768, 80).q).toBe(1);
-    expect(panel(P, 'part.divider', 2288, 600).q).toBe(2);
+    expect(panel(P, 'part.side', 2392, 600).q).toBe(2); // 2400 - 8: боковини на ніжках у торці
+    expect(panel(P, 'part.top', 1764, 600).q).toBe(1);
+    expect(panel(P, 'part.bottom', 1764, 600).q).toBe(1);
+    expect(panel(P, 'part.plinth', 1764, 72).q).toBe(1); // 80 - 8
+    expect(panel(P, 'part.divider', 2284, 600).q).toBe(2);
     expect(panel(P, 'part.back', 2318, 1796).q).toBe(1); // 2400 - 2 - 80
   });
 
   it('групує однакові деталі й сумує кількість', () => {
-    expect(panel(P, 'part.zoneShelf', 568, 600).q).toBe(3); // 2 у секції 1 + 1 у секції 3
+    expect(panel(P, 'part.zoneShelf', 564, 600).q).toBe(3); // 2 у секції 1 + 1 у секції 3
     expect(panel(P, 'part.zoneShelf', 600, 600).q).toBe(1);
     expect(panel(P, 'part.shelf', 600, 580).q).toBe(3);
   });
@@ -39,9 +40,10 @@ describe('partsList — пресет «Шафа 3 секції» на цокол
 
   it('фурнітура та блоки', () => {
     expect(P.items).toEqual([
-      { key: 'part.rod', size: { key: 'itemSize.rod', params: { w: 568 } }, q: 3 },
+      { key: 'part.rod', size: { key: 'itemSize.rod', params: { w: 564 } }, q: 3 },
       { key: 'part.runner', size: { key: 'itemSize.runner', params: { l: 550 } }, q: 3 }, // пара на шухляду
       { key: 'part.handle', size: { key: 'itemSize.handle' }, q: 3 }, // по ручці на фасад
+      { key: 'part.sideFoot', size: { key: 'itemSize.sideFoot', params: { h: 25 } }, q: 6 }, // W 1800 ≥ 1400 → по 3 на боковину
     ]);
   });
 
@@ -58,14 +60,14 @@ describe('partsList — кришка над боковинами', () => {
   const P = specOf({ ...preset('wardrobe', PLINTH), top: { mount: 'over' } });
 
   it('боковини коротші на товщину кришки, кришка на всю ширину', () => {
-    expect(panel(P, 'part.side', 2384, 600).q).toBe(2); // 2400 - 16
+    expect(panel(P, 'part.side', 2374, 600).q).toBe(2); // 2400 - 18 - 8
     expect(panel(P, 'part.top', 1800, 600).q).toBe(1); // W
     expect(P.panels.some(p => p.key === 'part.side' && p.a === 2400)).toBe(false);
   });
 
   it('решта корпусу не змінюється', () => {
-    expect(panel(P, 'part.bottom', 1768, 600).q).toBe(1);
-    expect(panel(P, 'part.divider', 2288, 600).q).toBe(2);
+    expect(panel(P, 'part.bottom', 1764, 600).q).toBe(1);
+    expect(panel(P, 'part.divider', 2284, 600).q).toBe(2);
     expect(panel(P, 'part.back', 2318, 1796).q).toBe(1); // 2400 - 2 - 80
   });
 });
@@ -77,8 +79,8 @@ describe('partsList — виступи кришки', () => {
       top: { mount: 'over', overhang: { back: 10, front: 20, left: 30, right: 40 } },
     });
     expect(panel(P, 'part.top', 1870, 630).q).toBe(1); // 1800 + 30 + 40; 600 + 10 + 20
-    expect(panel(P, 'part.back', 2302, 1796).q).toBe(1); // 2400 - 16 - 2 - 80
-    expect(panel(P, 'part.side', 2384, 600).q).toBe(2);
+    expect(panel(P, 'part.back', 2300, 1796).q).toBe(1); // 2400 - 18 - 2 - 80
+    expect(panel(P, 'part.side', 2374, 600).q).toBe(2); // 2400 - 18 - 8
   });
 
   it('без виступу ззаду задня стінка як без виступів', () => {
@@ -89,17 +91,17 @@ describe('partsList — виступи кришки', () => {
 });
 
 describe('partsList — потовщена кришка', () => {
-  it('між боковинами: дві плити кришки, перегородки коротші на 16', () => {
+  it('між боковинами: дві плити кришки, перегородки коротші на 18', () => {
     const P = specOf({ ...preset('wardrobe', PLINTH), top: { mount: 'between', double: true } });
-    expect(panel(P, 'part.top', 1768, 600).q).toBe(2);
-    expect(panel(P, 'part.side', 2400, 600).q).toBe(2);
-    expect(panel(P, 'part.divider', 2272, 600).q).toBe(2); // 2400 - 80 - 16 - 2*16
+    expect(panel(P, 'part.top', 1764, 600).q).toBe(2);
+    expect(panel(P, 'part.side', 2392, 600).q).toBe(2); // 2400 - 8
+    expect(panel(P, 'part.divider', 2266, 600).q).toBe(2); // 2400 - 80 - 18 - 2*18
   });
 
-  it('над боковинами: дві плити на всю ширину, боковини 2400 - 2*16', () => {
+  it('над боковинами: дві плити на всю ширину, боковини 2400 - 2*18', () => {
     const P = specOf({ ...preset('wardrobe', PLINTH), top: { mount: 'over', double: true } });
     expect(panel(P, 'part.top', 1800, 600).q).toBe(2);
-    expect(panel(P, 'part.side', 2368, 600).q).toBe(2);
+    expect(panel(P, 'part.side', 2356, 600).q).toBe(2); // 2400 - 2*18 - 8
   });
 });
 
@@ -117,23 +119,40 @@ describe('partsList — умовні деталі', () => {
     expect(specOf(s).panels.some(p => p.key === 'part.drawerFront')).toBe(false);
   });
 
-  it('без штанг і шухляд список фурнітури порожній', () => {
+  it('без штанг і шухляд у фурнітурі лише ніжки боковин', () => {
     const s = project([{ width: 'auto', zones: [{ type: 'shelves', count: 2, height: 'auto' }] }]);
-    expect(specOf(s).items).toEqual([]);
+    // W 1000 < 1400 → по 2 на боковину
+    expect(specOf(s).items).toEqual([
+      { key: 'part.sideFoot', size: { key: 'itemSize.sideFoot', params: { h: 25 } }, q: 4 },
+    ]);
+  });
+});
+
+describe('кромка — пресет «Тумба»', () => {
+  // 600 × 700 × 400, без цоколя: боковина 692 × 400 ×2 (700 - 8 на ніжки), кришка й дно 564 × 400, полиці 564 × 380 ×2, ДВП.
+  // боковини без заднього торця: 2 × (692 + 400 + 400) = 2984; кришка й дно: 2 × (2 × 564 + 2 × 400) = 3856;
+  // полиці: 2 × (2 × 564 + 2 × 380) = 3776; задня стінка (ДВП) — 0. Разом 10 616 мм ≈ 10,62 м.
+  const P = specOf(preset('tumba'));
+
+  it('погонні метри ПВХ 1 мм', () => expect(edgeTotals(P.panels)).toEqual([{ edge: 'pvc1', length: 10.62 }]));
+
+  it('боковина — без заднього торця, ДВП — без кромки', () => {
+    expect(P.panels.find(p => p.key === 'part.side').edges).toEqual({ a1: 'pvc1', a2: null, b1: 'pvc1', b2: 'pvc1' });
+    expect(P.panels.find(p => p.key === 'part.back').edges).toEqual({ a1: null, a2: null, b1: null, b2: null });
   });
 });
 
 describe('sheetTotals', () => {
   it('пресет «Шафа 3 секції»: площа й листи по матеріалах', () => {
     const P = specOf(preset('wardrobe', PLINTH));
-    // ДСП, мм²: боковини 2400*600*2 = 2 880 000; кришка + дно 1768*600*2 = 2 121 600;
-    // цоколь 1768*80 = 141 440; перегородки 2288*600*2 = 2 745 600;
-    // полиці між зонами 568*600*3 + 600*600 = 1 382 400; полиці 600*580*3 = 1 044 000;
-    // фасади шухляд 594*196*3 = 349 272; корпуси шухляд: боковини 550*156*6 = 514 800, стінки 542*156*6 = 507 312
-    // разом 11 686 424 мм² ≈ 11.69 м²; лист 2800*2070 = 5 796 000 → 2.02 → 3 листи
+    // ДСП, мм²: боковини 2392*600*2 = 2 870 400; кришка + дно 1764*600*2 = 2 116 800;
+    // цоколь 1764*72 = 127 008; перегородки 2284*600*2 = 2 740 800;
+    // полиці між зонами 564*600*3 + 600*600 = 1 375 200; полиці 600*580*3 = 1 044 000;
+    // фасади шухляд 594*196*3 = 349 272; корпуси шухляд: боковини 550*156*6 = 514 800, стінки 538*156*6 = 503 568
+    // разом 11 641 848 мм² ≈ 11.64 м²; лист 2800*2070 = 5 796 000 → 2.01 → 3 листи
     // ДВП: задня стінка 2318*1796 = 4 163 128 + дна шухляд 574*550*3 = 947 100 → 5 110 228 мм² ≈ 5.11 м² → 1 лист
     expect(sheetTotals(P.panels)).toEqual([
-      { mat: 'chipboard', area: 11.69, sheet: { a: 2800, b: 2070 }, sheets: 3 },
+      { mat: 'chipboard', area: 11.64, sheet: { a: 2800, b: 2070 }, sheets: 3 },
       { mat: 'hardboard', area: 5.11, sheet: { a: 2800, b: 2070 }, sheets: 1 },
     ]);
   });
@@ -164,7 +183,7 @@ describe('describe', () => {
       key: 'describe.section',
       params: { n: 2, w: 600 },
       children: [
-        { key: 'describe.shelves', params: { cnt: 3, h: 1672 } },
+        { key: 'describe.shelves', params: { cnt: 3, h: 1666 } },
         { key: 'describe.drawers', params: { cnt: 3, front: 196, h: 600 } },
       ],
     });
@@ -172,8 +191,8 @@ describe('describe', () => {
 });
 
 // Пресет «Шафа 3 секції» на регульованих опорах 80 мм: плити ті самі, що на цоколі.
-// Ряди ніжок: впритул до боковин x = 16 і 1800 - 16 - 40 = 1744; по осях перегородок 584 + 8 - 20 = 572, 1200 + 8 - 20 = 1188.
-// Кроки 556, 616, 556 ≤ 700 — проміжних немає: 4 ряди × 2 = 8 ніжок.
+// Ряди ніжок: впритул до боковин x = 18 і 1800 - 18 - 40 = 1742; по осях перегородок 582 + 9 - 20 = 571, 1200 + 9 - 20 = 1189.
+// Кроки 553, 618, 553 ≤ 700 — проміжних немає: 4 ряди × 2 = 8 ніжок.
 describe('partsList — пресет «Шафа 3 секції» на опорах', () => {
   const s = preset('wardrobe');
   const L = computeLayout(s);
@@ -181,16 +200,16 @@ describe('partsList — пресет «Шафа 3 секції» на опора
 
   it('боковини до підлоги, цоколь між ними', () => {
     expect(s.base).toBe('legs');
-    expect(panel(P, 'part.side', 2400, 600).q).toBe(2);
-    expect(panel(P, 'part.top', 1768, 600).q).toBe(1);
-    expect(panel(P, 'part.bottom', 1768, 600).q).toBe(1);
-    expect(panel(P, 'part.plinth', 1768, 80).q).toBe(1); // 1800 - 2*16
-    expect(panel(P, 'part.divider', 2288, 600).q).toBe(2); // 2384 - 96
+    expect(panel(P, 'part.side', 2392, 600).q).toBe(2); // 2400 - 8: ніжки в торці є й на опорах
+    expect(panel(P, 'part.top', 1764, 600).q).toBe(1);
+    expect(panel(P, 'part.bottom', 1764, 600).q).toBe(1);
+    expect(panel(P, 'part.plinth', 1764, 72).q).toBe(1); // 1800 - 2*18; 80 - 8
+    expect(panel(P, 'part.divider', 2284, 600).q).toBe(2); // 2382 - 98
     expect(panel(P, 'part.back', 2318, 1796).q).toBe(1); // 2400 - 2 - 80
   });
 
   it('ніжки — останні у фурнітурі', () => {
-    expect(L.legs).toEqual([16, 572, 1188, 1744]);
+    expect(L.legs).toEqual([18, 571, 1189, 1742]);
     expect(P.items.at(-1)).toEqual({ key: 'part.leg', size: { key: 'itemSize.leg', params: { h: 80 } }, q: 8 });
   });
 
@@ -201,27 +220,28 @@ describe('partsList — пресет «Шафа 3 секції» на опора
     });
   });
 
-  it('кришка над боковинами: боковини 2400 - 16', () => {
-    expect(panel(specOf({ ...s, top: { mount: 'over' } }), 'part.side', 2384, 600).q).toBe(2);
+  it('кришка над боковинами: боковини 2400 - 18 - 8', () => {
+    expect(panel(specOf({ ...s, top: { mount: 'over' } }), 'part.side', 2374, 600).q).toBe(2);
   });
 });
 
 describe('partsList — ніжки за шириною', () => {
-  it('одна секція 2000: від 16 до 1944 — 1928 > 2*700 → 3 проміжки, 4 ряди', () => {
+  it('одна секція 2000: від 18 до 1942 — 1924 > 2*700 → 3 проміжки, 4 ряди', () => {
     const s = project([{ width: 'auto', zones: [{ type: 'empty', height: 'auto' }] }], { W: 2000, base: 'legs' });
     const L = computeLayout(s);
-    L.legs.forEach((x, k) => expect(x).toBeCloseTo([16, 658.67, 1301.33, 1944][k], 2)); // 16 + k * 1928 / 3
+    L.legs.forEach((x, k) => expect(x).toBeCloseTo([18, 659.33, 1300.67, 1942][k], 2)); // 18 + k * 1924 / 3
     expect(partsList(s, L).items).toEqual([
+      { key: 'part.sideFoot', size: { key: 'itemSize.sideFoot', params: { h: 25 } }, q: 6 }, // W 2000 → по 3 на боковину
       { key: 'part.leg', size: { key: 'itemSize.leg', params: { h: 80 } }, q: 8 },
     ]);
   });
 
-  it('висота 0 — ні ніжок, ні цоколя', () => {
+  it('висота 0 — ні ніжок під дном, ні цоколя; ніжки в торці боковин лишаються', () => {
     const s = project([{ width: 'auto', zones: [{ type: 'empty', height: 'auto' }] }], { plinth: 0, base: 'legs' });
     const P = specOf(s);
-    expect(P.items).toEqual([]);
+    expect(P.items).toEqual([{ key: 'part.sideFoot', size: { key: 'itemSize.sideFoot', params: { h: 25 } }, q: 4 }]);
     expect(P.panels.some(p => p.key === 'part.plinth')).toBe(false);
-    expect(panel(P, 'part.side', 2000, 600).q).toBe(2);
+    expect(panel(P, 'part.side', 1992, 600).q).toBe(2); // 2000 - 8
   });
 
   it('на цоколі ніжок немає', () => {
@@ -234,14 +254,14 @@ describe('partsList — розсувні двері', () => {
   const P = specOf({ ...preset('wardrobe', PLINTH), doors: 'sliding' });
 
   it('корпус на всю глибину', () => {
-    expect(panel(P, 'part.side', 2400, 600).q).toBe(2);
-    expect(panel(P, 'part.top', 1768, 600).q).toBe(1);
-    expect(panel(P, 'part.bottom', 1768, 600).q).toBe(1);
+    expect(panel(P, 'part.side', 2392, 600).q).toBe(2);
+    expect(panel(P, 'part.top', 1764, 600).q).toBe(1);
+    expect(panel(P, 'part.bottom', 1764, 600).q).toBe(1);
   });
 
   it('перегородки й полиці коротші на 100 мм', () => {
-    expect(panel(P, 'part.divider', 2288, 500).q).toBe(2);
-    expect(panel(P, 'part.zoneShelf', 568, 500).q).toBe(3);
+    expect(panel(P, 'part.divider', 2284, 500).q).toBe(2);
+    expect(panel(P, 'part.zoneShelf', 564, 500).q).toBe(3);
     expect(panel(P, 'part.zoneShelf', 600, 500).q).toBe(1);
     expect(panel(P, 'part.shelf', 600, 480).q).toBe(3); // 500 - 20
   });
@@ -257,7 +277,7 @@ describe('partsList — розсувні двері', () => {
 });
 
 describe('partsList — сусідні зони шухляд', () => {
-  // project(): W 1000 → секція 1000 - 2*16 = 968, фасад 968 - 2*3 = 962
+  // project(): W 1000 → секція 1000 - 2*18 = 964, фасад 964 - 2*3 = 958
   const s = project([
     {
       width: 'auto',
@@ -271,13 +291,13 @@ describe('partsList — сусідні зони шухляд', () => {
   const P = specOf(s);
 
   it('полиця між зонами — лише одна, між шухлядами й полицями', () => {
-    expect(P.panels.filter(p => p.key === 'part.zoneShelf')).toEqual([
-      { key: 'part.zoneShelf', mat: 'chipboard', a: 968, b: 600, q: 1 },
+    expect(noEdges(P.panels.filter(p => p.key === 'part.zoneShelf'))).toEqual([
+      { key: 'part.zoneShelf', mat: 'chipboard', a: 964, b: 600, q: 1 },
     ]);
   });
 
   it('фасади з половиною зазору на стику зон (специфікація округлює до мм)', () => {
-    expect(panel(P, 'part.drawerFront', 962, 296).q).toBe(1); // 300 - 3 - 1.5 = 295.5
-    expect(panel(P, 'part.drawerFront', 962, 196).q).toBe(2); // (400 - 1.5 - 3 - 3) / 2 = 196.25
+    expect(panel(P, 'part.drawerFront', 958, 296).q).toBe(1); // 300 - 3 - 1.5 = 295.5
+    expect(panel(P, 'part.drawerFront', 958, 196).q).toBe(2); // (400 - 1.5 - 3 - 3) / 2 = 196.25
   });
 });

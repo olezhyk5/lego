@@ -69,6 +69,7 @@ export const shellMarkup = (uid, ui) => `<header class="topbar">
             ${text('report.panels', 'h3', ' class="report__title"')}
             <div class="report__scroll"><table class="table" data-ref="tP"></table></div>
             <div class="report__scroll"><table class="table" data-ref="tS"></table></div>
+            <div class="report__scroll"><table class="table" data-ref="tE"></table></div>
             ${text('report.sheetsHint', 'p', ' class="hint"')}
           </div>
           <div>

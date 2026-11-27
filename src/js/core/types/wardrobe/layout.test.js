@@ -17,24 +17,24 @@ describe('computeLayout — пресет «Шафа 3 секції»', () => {
     expect(L.innerW).toBe(1800 - 4 * T); // 2 боковини + 2 перегородки
     expect(L.y0).toBe(80 + T);
     expect(L.yTop).toBe(2400 - T);
-    expect(L.Hin).toBe(2288);
+    expect(L.Hin).toBe(2284); // 2400 - 18 - (80 + 18)
   });
 
   it('ділить залишок ширини між «авто»-секціями', () => {
-    expect(L.secs.map(c => c.w)).toEqual([568, 600, 568]);
-    expect(L.secs.map(c => c.x)).toEqual([T, T + 568 + T, T + 568 + T + 600 + T]);
+    expect(L.secs.map(c => c.w)).toEqual([564, 600, 564]); // (1728 - 600) / 2
+    expect(L.secs.map(c => c.x)).toEqual([T, T + 564 + T, T + 564 + T + 600 + T]);
   });
 
   it('ділить залишок висоти між «авто»-зонами з урахуванням полиць між зонами', () => {
-    expect(L.secs[0].zones.map(z => z.h)).toEqual([400, 928, 928]);
-    expect(L.secs[1].zones.map(z => z.h)).toEqual([1672, 600]);
-    expect(L.secs[2].zones.map(z => z.h)).toEqual([400, 1872]);
+    expect(L.secs[0].zones.map(z => z.h)).toEqual([400, 924, 924]); // (2284 - 2*18 - 400) / 2
+    expect(L.secs[1].zones.map(z => z.h)).toEqual([1666, 600]); // 2284 - 18 - 600
+    expect(L.secs[2].zones.map(z => z.h)).toEqual([400, 1866]); // 2284 - 18 - 400
   });
 
   it('розставляє зони зверху вниз', () => {
     const [z1, z2] = L.secs[1].zones;
     expect(z1.top).toBe(L.yTop);
-    expect(z1.bottom).toBe(L.yTop - 1672);
+    expect(z1.bottom).toBe(L.yTop - 1666);
     expect(z2.top).toBe(z1.bottom - T);
     expect(z2.bottom).toBe(L.y0);
   });
@@ -51,7 +51,7 @@ describe('computeLayout — повідомлення', () => {
     const msg = L.warns.find(m => m.key === 'check.wideSection');
     expect(msg).toEqual({
       key: 'check.wideSection',
-      params: { name: { key: 'section.name', params: { n: 1 } }, w: 1468 },
+      params: { name: { key: 'section.name', params: { n: 1 } }, w: 1464 }, // 1500 - 2*18
     });
   });
 
@@ -66,7 +66,7 @@ describe('computeLayout — повідомлення', () => {
     const s = preset('wardrobe');
     s.sections[0].width = 1200;
     const err = computeLayout(s).errs.find(m => m.key === 'check.widthsOverflow');
-    expect(err.params.auto).toBe(-64);
+    expect(err.params.auto).toBe(-72); // 1800 - 4*18 - 600 - 1200
   });
 
   it('усі ширини фіксовані, але сума не збігається', () => {
@@ -83,7 +83,7 @@ describe('computeLayout — повідомлення', () => {
   });
 
   it('фіксовані висоти не вміщаються', () => {
-    // доступно 1872 мм (H 2000 − цоколь − 2 плити − полиця між зонами), на «авто» лишається 22 < 60
+    // доступно 1866 мм (H 2000 − цоколь − 2 плити − полиця між зонами), на «авто» лишається 16 < 60
     const s = project([
       {
         width: 'auto',
@@ -143,38 +143,50 @@ describe('carcass — кришка', () => {
   const s = { W: 1800, H: 2400, plinth: 80 };
 
   it('за замовчуванням (поля немає, старі файли) — між боковинами, одинарна', () => {
-    // боковини на всю висоту 2400; кришка 1800 - 2*16 = 1768, починається після лівої боковини
+    // боковини на всю висоту 2400; кришка 1800 - 2*18 = 1764, починається після лівої боковини
     // задня стінка від низу дна: 2400 - 2 - 80; глибина кришки = D
     expect(carcass({ ...s, D: 600 })).toEqual({
       base: 'plinth', // поля немає → цоколь
       mount: 'between',
       double: false,
       overhang: { back: 0, front: 0, left: 0, right: 0 },
-      topT: 16,
+      topT: 18,
       topQ: 1,
       sideH: 2400,
-      topW: 1768,
-      topX: 16,
+      topW: 1764,
+      topX: 18,
       topD: 600,
       topZ: 0,
       backH: 2318,
+      floorY: 0, // без lift — від підлоги
+      plinthH: 80,
+    });
+  });
+
+  it('lift (ніжки в торці боковин): боковини й цоколь коротші й підняті, задня стінка та кришка — ні', () => {
+    // 2400 - 8 = 2392; цоколь 80 - 8 = 72
+    expect(carcass({ ...s, D: 600 }, 8)).toMatchObject({ floorY: 8, sideH: 2392, plinthH: 72, backH: 2318 });
+    // над боковинами з виступом ззаду: боковини 2400 - 18 - 8 = 2374, задня стінка до верху боковин 2400 - 18 - 2 - 80
+    expect(carcass({ ...s, D: 600, top: { mount: 'over', overhang: { back: 10 } } }, 8)).toMatchObject({
+      sideH: 2374,
+      backH: 2300,
     });
   });
 
   it('над боковинами', () => {
-    // кришка на всю ширину 1800 від x = 0; боковини 2400 - 16 = 2384
-    expect(carcass({ ...s, top: { mount: 'over' } })).toMatchObject({ sideH: 2384, topW: 1800, topX: 0 });
+    // кришка на всю ширину 1800 від x = 0; боковини 2400 - 18 = 2382
+    expect(carcass({ ...s, top: { mount: 'over' } })).toMatchObject({ sideH: 2382, topW: 1800, topX: 0 });
   });
 
-  it('потовщена між боковинами — товщина 2 × 16, дві плити, боковини не змінюються', () => {
-    expect(carcass({ ...s, top: { double: true } })).toMatchObject({ topT: 32, topQ: 2, sideH: 2400, topW: 1768 });
+  it('потовщена між боковинами — товщина 2 × 18, дві плити, боковини не змінюються', () => {
+    expect(carcass({ ...s, top: { double: true } })).toMatchObject({ topT: 36, topQ: 2, sideH: 2400, topW: 1764 });
   });
 
-  it('потовщена над боковинами — боковини коротші на 2 × 16', () => {
-    // 2400 - 32 = 2368
+  it('потовщена над боковинами — боковини коротші на 2 × 18', () => {
+    // 2400 - 36 = 2364
     expect(carcass({ ...s, top: { mount: 'over', double: true } })).toMatchObject({
-      topT: 32,
-      sideH: 2368,
+      topT: 36,
+      sideH: 2364,
       topW: 1800,
     });
   });
@@ -194,12 +206,12 @@ describe('carcass — кришка', () => {
       expect(c.topX).toBe(-30);
       expect(c.topD).toBe(630); // 600 + 10 + 20
       expect(c.topZ).toBe(-10);
-      expect(c.sideH).toBe(2384); // боковини не змінюються
+      expect(c.sideH).toBe(2382); // боковини не змінюються
     });
 
     it('виступ ззаду — задня стінка закінчується під кришкою', () => {
-      expect(over({ back: 10 }).backH).toBe(2302); // 2400 - 16 - 2 - 80
-      expect(carcass({ ...s, top: { mount: 'over', double: true, overhang: { back: 5 } } }).backH).toBe(2286); // 2400 - 32 - 2 - 80
+      expect(over({ back: 10 }).backH).toBe(2300); // 2400 - 18 - 2 - 80
+      expect(carcass({ ...s, top: { mount: 'over', double: true, overhang: { back: 5 } } }).backH).toBe(2282); // 2400 - 36 - 2 - 80
     });
 
     it('без виступу ззаду задня стінка до верху корпусу, навіть з іншими виступами', () => {
@@ -209,7 +221,7 @@ describe('carcass — кришка', () => {
     it('між боковинами виступи ігноруються', () => {
       const c = carcass({ ...s, D: 600, top: { mount: 'between', overhang: { back: 10, front: 20, left: 30 } } });
       expect(c.overhang).toEqual({ back: 0, front: 0, left: 0, right: 0 });
-      expect(c).toMatchObject({ topW: 1768, topX: 16, topD: 600, topZ: 0, backH: 2318 });
+      expect(c).toMatchObject({ topW: 1764, topX: 18, topD: 600, topZ: 0, backH: 2318 });
     });
 
     it("від'ємні, нечислові й відсутні значення → 0", () => {
@@ -226,11 +238,11 @@ describe('carcass — кришка', () => {
     expect(b.secs.map(c => c.w)).toEqual(a.secs.map(c => c.w));
   });
 
-  it('потовщена кришка забирає 16 мм внутрішньої висоти', () => {
+  it('потовщена кришка забирає 18 мм внутрішньої висоти', () => {
     const L = computeLayout({ ...preset('wardrobe'), top: { double: true } });
-    expect(L.yTop).toBe(2368); // 2400 - 2*16
-    expect(L.Hin).toBe(2272); // 2368 - (80 + 16)
-    expect(L.secs[0].zones[0].top).toBe(2368);
+    expect(L.yTop).toBe(2364); // 2400 - 2*18
+    expect(L.Hin).toBe(2266); // 2364 - (80 + 18)
+    expect(L.secs[0].zones[0].top).toBe(2364);
   });
 });
 
@@ -242,12 +254,12 @@ describe('computeLayout — шухляди на напрямних', () => {
     expect(keys(L.warns)).toContain('check.drawerShallow');
   });
 
-  it('широка секція: фасад 1200 - 2*16 - 2*3 = 1162 > 1000', () => {
+  it('широка секція: фасад 1200 - 2*18 - 2*3 = 1158 > 1000', () => {
     const L = computeLayout(
       project([{ width: 'auto', zones: [{ type: 'drawers', count: 3, height: 'auto' }] }], { W: 1200 }),
     );
     expect(L.warns).toContainEqual(
-      expect.objectContaining({ key: 'check.drawerWide', params: expect.objectContaining({ w: 1162 }) }),
+      expect.objectContaining({ key: 'check.drawerWide', params: expect.objectContaining({ w: 1158 }) }),
     );
   });
 });
@@ -264,9 +276,9 @@ describe('computeLayout — опори', () => {
     expect(keys(one({ plinth: 60 }).warns)).not.toContain('check.legsLow');
   });
 
-  it('внутрішня висота не залежить від основи: 2000 - 16 - (80 + 16)', () => {
-    expect(one({ base: 'legs' }).Hin).toBe(1888);
-    expect(one({}).Hin).toBe(1888);
+  it('внутрішня висота не залежить від основи: 2000 - 18 - (80 + 18)', () => {
+    expect(one({ base: 'legs' }).Hin).toBe(1884);
+    expect(one({}).Hin).toBe(1884);
   });
 
   it('на цоколі рядів ніжок немає', () => expect(one({}).legs).toEqual([]));
@@ -299,7 +311,7 @@ describe('computeLayout — розсувні двері', () => {
 });
 
 // Дві зони шухляд підряд: плити між ними немає, фасади йдуть суцільним рядом із зазором GAP.
-// project(): W 1000, H 2000, цоколь 80 → y0 = 96, верх 2000 - 16 = 1984, Hin = 1888.
+// project(): W 1000, H 2000, цоколь 80 → y0 = 98, верх 2000 - 18 = 1982, Hin = 1884.
 describe('computeLayout — сусідні зони шухляд', () => {
   const s = project([
     {
@@ -315,13 +327,13 @@ describe('computeLayout — сусідні зони шухляд', () => {
 
   it('плита лише між шухлядами й полицями', () => {
     expect([z1.shelfBelow, z2.shelfBelow, z3.shelfBelow]).toEqual([false, true, false]);
-    expect(z3.h).toBe(1172); // 1888 - 1*T - 300 - 400
+    expect(z3.h).toBe(1166); // 1884 - 1*T - 300 - 400
   });
 
   it('зони шухляд стикуються без плити', () => {
-    expect(z1.top).toBe(1984);
-    expect(z2.top).toBe(z1.bottom); // 1684
-    expect(z3.top).toBe(z2.bottom - T); // 1284 - 16
+    expect(z1.top).toBe(1982);
+    expect(z2.top).toBe(z1.bottom); // 1682
+    expect(z3.top).toBe(z2.bottom - T); // 1282 - 18
   });
 
   it('на стику зон — половина зазору з кожного боку', () => {

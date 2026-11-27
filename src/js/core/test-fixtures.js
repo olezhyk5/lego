@@ -55,3 +55,11 @@ export const kitchen = (modules, fields = {}) =>
     ...fields,
     modules,
   });
+
+// Плити без поля edges — для тестів розмірів (кромку перевіряє core/common/edges.test.js)
+export const noEdges = panels =>
+  panels.map(p => {
+    const c = { ...p };
+    delete c.edges;
+    return c;
+  });

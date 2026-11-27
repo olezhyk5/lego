@@ -12,9 +12,14 @@
  */
 
 /**
- * Плита специфікації: розміри в мм (цілі), mat — ключ з MATERIALS.
- * t — товщина, лише якщо відрізняється від типової MATERIALS[mat].t.
- * @typedef {{ key: string, mat: string, a: number, b: number, q: number, t?: number }} Panel
+ * Кромка торців плити: ключ з EDGES або null. a1, a2 — торці довжиною a; b1, b2 — довжиною b.
+ * @typedef {{ a1: string | null, a2: string | null, b1: string | null, b2: string | null }} Edges
+ */
+
+/**
+ * Плита специфікації: розміри в мм (цілі, готові — з кромкою), mat — ключ з MATERIALS.
+ * t — товщина, лише якщо відрізняється від типової MATERIALS[mat].t. edges — кромка торців.
+ * @typedef {{ key: string, mat: string, a: number, b: number, q: number, t?: number, edges: Edges }} Panel
  */
 
 /**

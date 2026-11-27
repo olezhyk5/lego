@@ -123,7 +123,7 @@ describe('форма кухні', () => {
     typeInto(mod(0, '[data-field="mType"]'), 'fridge', 'change');
     expect(store.state.modules[0]).toEqual({ width: 600, type: 'fridge', nicheH: 1800, nicheD: 550 });
     render();
-    expect($('[data-calc="fridge-0"]').textContent).toContain('180'); // 2028 - 1832 - 16
+    expect($('[data-calc="fridge-0"]').textContent).toContain('174'); // 2028 - 1836 - 18
     typeInto(mod(0, '[data-field="fNicheD"]'), '560');
     expect(store.state.modules[0].nicheD).toBe(560);
     typeInto(mod(0, '[data-field="mType"]'), 'doors', 'change');

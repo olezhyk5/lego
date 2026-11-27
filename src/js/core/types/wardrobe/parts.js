@@ -5,6 +5,7 @@ import { addCarcassPanels, addBackPanel } from '../../common/carcass.js';
 import { msg } from '../../common/msg.js';
 import { drawerBox, addDrawerParts } from '../../common/drawers.js';
 import { legCount } from '../../common/legs.js';
+import { addSideFeetParts } from '../../common/side-feet.js';
 
 // Специфікація без тексту (перекладає ui/ або core/export.js):
 //   panels — плити {key, mat, a, b, q}, розміри в мм, mat — ключ з MATERIALS;
@@ -28,6 +29,7 @@ export function partsList(s, L) {
       }
     }),
   );
+  addSideFeetParts(P, s.W);
   if (L.legs.length) P.item('part.leg', msg('itemSize.leg', { h: round(s.plinth) }), legCount(L.legs));
   addBackPanel(P, s, L.carcass);
   return P.result();

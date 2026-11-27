@@ -1,0 +1,67 @@
+import { describe, it, expect } from 'vitest';
+import { EDGES, MATERIALS } from '../../config/materials.js';
+import uk from '../../i18n/locales/uk.js';
+import { defaultEdges, cutSize, edgeRuns, edgeTotals } from './edges.js';
+import { partsBuilder } from './parts-builder.js';
+
+const ALL = { a1: 'pvc1', a2: 'pvc1', b1: 'pvc1', b2: 'pvc1' };
+const NONE = { a1: null, a2: null, b1: null, b2: null };
+
+describe('defaultEdges', () => {
+  it('ДСП — ПВХ 1 мм з усіх боків', () => expect(defaultEdges('part.shelf', 'chipboard')).toEqual(ALL));
+  it('боковина — без заднього торця a2', () =>
+    expect(defaultEdges('part.side', 'chipboard')).toEqual({ ...ALL, a2: null }));
+  it('ДВП і стільниця — без кромки', () => {
+    expect(defaultEdges('part.back', 'hardboard')).toEqual(NONE);
+    expect(defaultEdges('part.worktop', 'worktop')).toEqual(NONE);
+  });
+  it('кромка матеріалу відома, назва є в словнику', () => {
+    Object.values(MATERIALS).forEach(m => m.edge && expect(Object.hasOwn(EDGES, m.edge)).toBe(true));
+    Object.keys(EDGES).forEach(e => expect(uk.edge[e], e).toBeTypeOf('string'));
+  });
+});
+
+describe('cutSize', () => {
+  it('усі торці: мінус 1 мм з кожного боку', () =>
+    expect(cutSize({ a: 568, b: 380, edges: ALL })).toEqual({ a: 566, b: 378 }));
+  it('боковина: a — мінус b1 і b2, b — мінус лише a1', () =>
+    expect(cutSize({ a: 700, b: 400, edges: { ...ALL, a2: null } })).toEqual({ a: 698, b: 399 }));
+  it('без кромки — розмір не змінюється', () =>
+    expect(cutSize({ a: 698, b: 596, edges: NONE })).toEqual({ a: 698, b: 596 }));
+});
+
+describe('edgeRuns', () => {
+  it('однакові торці зливаються', () =>
+    expect(edgeRuns({ a: 700, b: 400, edges: { ...ALL, a2: null } })).toEqual([
+      { edge: 'pvc1', n: 1, l: 700 },
+      { edge: 'pvc1', n: 2, l: 400 },
+    ]));
+  it('без кромки — порожньо', () => expect(edgeRuns({ a: 1, b: 1, edges: NONE })).toEqual([]));
+});
+
+describe('partsBuilder і кромка', () => {
+  it('кожна плита має кромку за замовчуванням; різна кромка — різні рядки', () => {
+    const P = partsBuilder();
+    P.panel('part.shelf', 500, 300, 1);
+    P.panel('part.shelf', 500, 300, 1);
+    P.panel('part.shelf', 500, 300, 1, 'chipboard', 18, NONE);
+    expect(P.result().panels).toEqual([
+      { key: 'part.shelf', mat: 'chipboard', a: 500, b: 300, q: 2, edges: ALL },
+      { key: 'part.shelf', mat: 'chipboard', a: 500, b: 300, q: 1, edges: NONE },
+    ]);
+  });
+});
+
+describe('edgeTotals', () => {
+  // боковина 700 × 400 ×2 без заднього торця: 2 × (700 + 2 × 400) = 3000; полиця 500 × 300 ×3: 3 × 1600 = 4800
+  // → 7800 мм = 7,8 м
+  it('сума погонних метрів за типами, ×q', () =>
+    expect(
+      edgeTotals([
+        { key: 'part.side', mat: 'chipboard', a: 700, b: 400, q: 2, edges: { ...ALL, a2: null } },
+        { key: 'part.shelf', mat: 'chipboard', a: 500, b: 300, q: 3, edges: ALL },
+      ]),
+    ).toEqual([{ edge: 'pvc1', length: 7.8 }]));
+  it('без кромки — порожньо', () =>
+    expect(edgeTotals([{ key: 'part.back', mat: 'hardboard', a: 1, b: 1, q: 1, edges: NONE }])).toEqual([]));
+});
