@@ -34,6 +34,7 @@ function overhangOf(top, mount) {
 // base (CARCASS_BASES) плит корпусу не змінює: на ніжках вони ті самі, додається лише фурнітура.
 // lift — на скільки боковини й цокольна планка підняті над підлогою (ніжки в торці боковин): вони коротші
 // на lift і починаються з floorY = lift; решта плит — від підлоги, як і без нього (габарит H — з ніжками).
+// bottomY — низ дна: на висоті основи, але не нижче низу боковин (без цоколя дно врівень із ними).
 export function carcass(s, lift = 0) {
   const top = s.top && typeof s.top === 'object' ? s.top : {};
   const mount = TOP_MOUNTS.includes(top.mount) ? top.mount : DEFAULT_TOP_MOUNT;
@@ -42,9 +43,10 @@ export function carcass(s, lift = 0) {
   const overhang = overhangOf(top, mount);
   const base = CARCASS_BASES.includes(s.base) ? s.base : DEFAULT_BASE;
   const plinthH = Math.max(0, s.plinth - lift);
-  const common = { base, mount, double, overhang, topT, topQ: double ? 2 : 1, floorY: lift, plinthH };
-  // задня стінка: від низу дна (y = plinth) до topY мінус відступ
-  const backHTo = topY => topY - BACK_INSET - s.plinth;
+  const bottomY = Math.max(s.plinth, lift);
+  const common = { base, mount, double, overhang, topT, topQ: double ? 2 : 1, floorY: lift, plinthH, bottomY };
+  // задня стінка: від низу дна (bottomY) до topY мінус відступ
+  const backHTo = topY => topY - BACK_INSET - bottomY;
   if (mount !== 'over')
     return { ...common, sideH: s.H - lift, topW: s.W - 2 * T, topX: T, topD: s.D, topZ: 0, backH: backHTo(s.H) };
   const sideH = s.H - topT - lift;
@@ -91,13 +93,13 @@ export function addBackPanel(P, s, C) {
  * @param {Carcass} C
  */
 export function addCarcassGeometry(G, s, C) {
-  const { sideH, topW, topX, topD, topZ, topT, topQ, backH, floorY, plinthH } = C;
+  const { sideH, topW, topX, topD, topZ, topT, topQ, backH, floorY, plinthH, bottomY } = C;
   G.panel('part.side', 'wood', 0, floorY, 0, T, sideH, s.D);
   G.panel('part.side', 'wood', s.W - T, floorY, 0, T, sideH, s.D);
   // потовщена кришка — у 3D одна плита товщиною topT (у специфікації topQ плит)
   G.panel('part.top', 'wood', topX, s.H - topT, topZ, topW, topT, topD, undefined, [], null, topQ);
-  G.panel('part.bottom', 'wood', T, s.plinth, 0, s.W - 2 * T, T, s.D);
+  G.panel('part.bottom', 'wood', T, bottomY, 0, s.W - 2 * T, T, s.D);
   if (plinthH > 0) G.panel('part.plinth', 'wood', T, floorY, plinthZ(s), s.W - 2 * T, plinthH, T);
   const backT = thickness('hardboard');
-  G.panel('part.back', 'back', BACK_INSET, s.plinth, -backT, s.W - 2 * BACK_INSET, backH, backT, 'hardboard');
+  G.panel('part.back', 'back', BACK_INSET, bottomY, -backT, s.W - 2 * BACK_INSET, backH, backT, 'hardboard');
 }

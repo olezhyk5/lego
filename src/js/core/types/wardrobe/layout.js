@@ -35,7 +35,7 @@ export function computeLayout(s) {
   const C = carcass(s, SIDE_FOOT_OUT); // боковини на ніжках у торці (core/common/side-feet.js)
   // глибина наповнення від задньої площини корпусу; корпус завжди на всю глибину D
   const inD = s.D - (s.doors === 'sliding' ? SLIDING_RECESS : 0);
-  const y0 = s.plinth + T,
+  const y0 = C.bottomY + T,
     yTop = s.H - C.topT,
     Hin = yTop - y0;
   let x = T;

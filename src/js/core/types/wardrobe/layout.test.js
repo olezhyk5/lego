@@ -160,6 +160,7 @@ describe('carcass — кришка', () => {
       backH: 2318,
       floorY: 0, // без lift — від підлоги
       plinthH: 80,
+      bottomY: 80, // дно на цоколі
     });
   });
 
@@ -171,6 +172,13 @@ describe('carcass — кришка', () => {
       sideH: 2374,
       backH: 2300,
     });
+  });
+
+  it('без цоколя дно не нижче низу боковин: bottomY = lift, задня стінка від нього', () => {
+    // max(0, 8) = 8; задня стінка 2400 - 2 - 8 = 2390
+    expect(carcass({ ...s, D: 600, plinth: 0 }, 8)).toMatchObject({ bottomY: 8, plinthH: 0, backH: 2390 });
+    // основа нижча за ніжку (5 < 8): теж 8
+    expect(carcass({ ...s, D: 600, plinth: 5 }, 8)).toMatchObject({ bottomY: 8, plinthH: 0 });
   });
 
   it('над боковинами', () => {

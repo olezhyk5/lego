@@ -119,6 +119,18 @@ describe('modelGeometry — відповідність специфікації'
     expectGeometryMatchesParts(modelGeometry(s, L), partsList(s, L));
   });
 
+  it('без цоколя дно врівень із низом боковин (на ніжках у торці), а не на підлозі', () => {
+    const G = geomOf({ ...preset('wardrobe', PLINTH), plinth: 0 });
+    // боковини від 8 мм (опора ніжки), дно й задня стінка — теж від 8
+    expect(byKey(G, 'part.side')[0]).toMatchObject({ y: 8 });
+    expect(byKey(G, 'part.bottom').map(at)).toEqual([{ x: 18, y: 8, z: 0, w: 1764, h: 18, d: 600 }]);
+    // задня стінка: 2400 - 2 - 8 = 2390
+    expect(byKey(G, 'part.back')[0]).toMatchObject({ y: 8, h: 2390 });
+    expect(byKey(G, 'part.plinth')).toEqual([]);
+    // наповнення над дном: 8 + 18 = 26, Hin = 2382 - 26 = 2356
+    expect(byKey(G, 'part.divider')[0]).toMatchObject({ y: 26, h: 2356 });
+  });
+
   it('штанги — по одній на зону зі штангою', () => {
     const s = preset('wardrobe', PLINTH);
     const L = computeLayout(s);

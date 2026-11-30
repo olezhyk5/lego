@@ -54,7 +54,8 @@ describe('exportRows — кромка', () => {
   const rows = exportRows(createProject('wardrobe', clone(PRESETS.tumba.data)));
 
   it('плита без кромки (ДВП)', () => {
-    expect(rows).toContainEqual(['Задня стінка (ДВП)', '698 × 596', 1, 'Без кромки']);
+    // тумба без цоколя: від низу дна на ніжках у торці (8) до верху мінус 2 — 700 - 2 - 8 = 690
+    expect(rows).toContainEqual(['Задня стінка (ДВП)', '690 × 596', 1, 'Без кромки']);
   });
 
   // Тумба: 10 616 мм кромки (розрахунок — core/types/wardrobe/parts.test.js)
