@@ -130,14 +130,14 @@ describe('partsList — умовні деталі', () => {
 
 describe('кромка — пресет «Тумба»', () => {
   // 600 × 700 × 400, без цоколя: боковина 692 × 400 ×2 (700 - 8 на ніжки), кришка й дно 564 × 400, полиці 564 × 380 ×2, ДВП.
-  // боковини без заднього торця: 2 × (692 + 400 + 400) = 2984; кришка й дно: 2 × (2 × 564 + 2 × 400) = 3856;
-  // полиці: 2 × (2 × 564 + 2 × 380) = 3776; задня стінка (ДВП) — 0. Разом 10 616 мм ≈ 10,62 м.
+  // боковини — спереду й зверху: 2 × (692 + 400) = 2184; кришка, дно й дві полиці — спереду: 4 × 564 = 2256;
+  // задня стінка (ДВП) — 0. Разом 4440 мм = 4,44 м.
   const P = specOf(preset('tumba'));
 
-  it('погонні метри ПВХ 1 мм', () => expect(edgeTotals(P.panels)).toEqual([{ edge: 'pvc1', length: 10.62 }]));
+  it('погонні метри ПВХ 1 мм', () => expect(edgeTotals(P.panels)).toEqual([{ edge: 'pvc1', length: 4.44 }]));
 
-  it('боковина — без заднього торця, ДВП — без кромки', () => {
-    expect(P.panels.find(p => p.key === 'part.side').edges).toEqual({ a1: 'pvc1', a2: null, b1: 'pvc1', b2: 'pvc1' });
+  it('боковина — без заднього й нижнього торців, ДВП — без кромки', () => {
+    expect(P.panels.find(p => p.key === 'part.side').edges).toEqual({ a1: 'pvc1', a2: null, b1: 'pvc1', b2: null });
     expect(P.panels.find(p => p.key === 'part.back').edges).toEqual({ a1: null, a2: null, b1: null, b2: null });
   });
 });
@@ -273,6 +273,23 @@ describe('partsList — розсувні двері', () => {
 
   it('розпашні двері поки нічого не змінюють', () => {
     expect(specOf({ ...preset('wardrobe', PLINTH), doors: 'hinged' })).toEqual(specOf(preset('wardrobe', PLINTH)));
+  });
+});
+
+describe('partsList — кромка боковин і кришки', () => {
+  const edges = (top, key) =>
+    specOf({ ...preset('wardrobe', PLINTH), ...(top && { top }) }).panels.find(p => p.key === key).edges;
+  const NO = { a1: null, a2: null, b1: null, b2: null };
+
+  it('кришка між боковинами: кришка — лише спереду, боковини — спереду й зверху', () => {
+    expect(edges(null, 'part.top')).toEqual({ ...NO, a1: 'pvc1' });
+    expect(edges(null, 'part.side')).toEqual({ ...NO, a1: 'pvc1', b1: 'pvc1' });
+  });
+
+  it('кришка над боковинами: кришка — усе, крім заду, боковини — лише спереду', () => {
+    const top = { mount: 'over' };
+    expect(edges(top, 'part.top')).toEqual({ a1: 'pvc1', a2: null, b1: 'pvc1', b2: 'pvc1' });
+    expect(edges(top, 'part.side')).toEqual({ ...NO, a1: 'pvc1' });
   });
 });
 

@@ -8,9 +8,16 @@ const ALL = { a1: 'pvc1', a2: 'pvc1', b1: 'pvc1', b2: 'pvc1' };
 const NONE = { a1: null, a2: null, b1: null, b2: null };
 
 describe('defaultEdges', () => {
-  it('ДСП — ПВХ 1 мм з усіх боків', () => expect(defaultEdges('part.shelf', 'chipboard')).toEqual(ALL));
-  it('боковина — без заднього торця a2', () =>
-    expect(defaultEdges('part.side', 'chipboard')).toEqual({ ...ALL, a2: null }));
+  it('фасади — з усіх боків', () => {
+    ['part.drawerFront', 'part.door', 'part.filler'].forEach(k => expect(defaultEdges(k, 'chipboard'), k).toEqual(ALL));
+  });
+  it('наповнення, дно й кришка між боковинами — лише спереду', () => {
+    const keys = ['top', 'bottom', 'divider', 'topZoneShelf', 'zoneShelf', 'shelf', 'rail', 'drawerSide', 'drawerWall'];
+    keys.forEach(k => expect(defaultEdges(`part.${k}`, 'chipboard'), k).toEqual({ ...NONE, a1: 'pvc1' }));
+  });
+  it('цоколь — без кромки', () => expect(defaultEdges('part.plinth', 'chipboard')).toEqual(NONE));
+  it('боковина — без заднього (a2) і нижнього (b2) торців', () =>
+    expect(defaultEdges('part.side', 'chipboard')).toEqual({ ...ALL, a2: null, b2: null }));
   it('ДВП і стільниця — без кромки', () => {
     expect(defaultEdges('part.back', 'hardboard')).toEqual(NONE);
     expect(defaultEdges('part.worktop', 'worktop')).toEqual(NONE);
@@ -44,9 +51,9 @@ describe('partsBuilder і кромка', () => {
     const P = partsBuilder();
     P.panel('part.shelf', 500, 300, 1);
     P.panel('part.shelf', 500, 300, 1);
-    P.panel('part.shelf', 500, 300, 1, 'chipboard', 18, NONE);
+    P.edgedPanel('part.shelf', 500, 300, 1, []);
     expect(P.result().panels).toEqual([
-      { key: 'part.shelf', mat: 'chipboard', a: 500, b: 300, q: 2, edges: ALL },
+      { key: 'part.shelf', mat: 'chipboard', a: 500, b: 300, q: 2, edges: { ...NONE, a1: 'pvc1' } },
       { key: 'part.shelf', mat: 'chipboard', a: 500, b: 300, q: 1, edges: NONE },
     ]);
   });

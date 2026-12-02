@@ -1,21 +1,53 @@
-import { EDGES, MATERIALS } from '../../config/materials.js';
+import { EDGES, MATERIALS, DEFAULT_MATERIAL } from '../../config/materials.js';
 
 // Кромка торців плит. edges — { a1, a2, b1, b2 }: ключ з EDGES або null по кожному торцю.
 // a1, a2 — два торці довжиною a; b1, b2 — довжиною b. Розміри плити в специфікації — готові, з кромкою.
 
 /** @typedef {import('../types.js').Edges} Edges */
 
+// Кромкуються лише видимі торці. Домовленість про сторони: a1 — передній торець (у стінок шухляди — верхній),
+// a2 — протилежний; у боковини b1 — верхній, b2 — нижній.
+
+/** @typedef {keyof Edges} EdgeSide */
+
+/** @type {EdgeSide[]} */
+const ALL_SIDES = ['a1', 'a2', 'b1', 'b2'];
+/** @type {EdgeSide[]} */
+const FRONT = ['a1'];
+
+// Видимі торці за ключем деталі; деталі, якої тут немає (фасади, доборна планка), — усі чотири
+/** @type {Record<string, EdgeSide[]>} */
+const VISIBLE_SIDES = {
+  'part.side': ['a1', 'b1'], // кришка між боковинами; ззаду — задня стінка, знизу — підлога
+  'part.top': FRONT, // між боковинами
+  'part.bottom': FRONT,
+  'part.plinth': [], // між боковинами, під дном
+  'part.divider': FRONT,
+  'part.topZoneShelf': FRONT,
+  'part.zoneShelf': FRONT,
+  'part.shelf': FRONT,
+  'part.rail': FRONT,
+  'part.drawerSide': FRONT,
+  'part.drawerWall': FRONT,
+};
+
 /**
- * Кромка за замовчуванням: усі торці — кромкою матеріалу (MATERIALS[mat].edge, немає — без кромки).
- * Боковина (part.side; a — висота, b — глибина) — без кромки по задньому торцю a2: він під задньою стінкою.
- * @param {string} key
- * @param {string} mat
+ * Кромка матеріалу (MATERIALS[mat].edge, немає — без кромки) на торцях sides.
+ * @param {EdgeSide[]} sides
+ * @param {string} [mat]
  * @returns {Edges}
  */
-export function defaultEdges(key, mat) {
-  const e = MATERIALS[mat].edge ?? null;
-  return { a1: e, a2: key === 'part.side' ? null : e, b1: e, b2: e };
+export function edgesOn(sides, mat = DEFAULT_MATERIAL) {
+  const on = side => (sides.includes(side) ? (MATERIALS[mat].edge ?? null) : null);
+  return { a1: on('a1'), a2: on('a2'), b1: on('b1'), b2: on('b2') };
 }
+
+/**
+ * Кромка за замовчуванням — на видимих торцях деталі. Інше розташування деталі передає кромку явно (edgesOn).
+ * @param {string} key
+ * @param {string} mat
+ */
+export const defaultEdges = (key, mat) => edgesOn(VISIBLE_SIDES[key] ?? ALL_SIDES, mat);
 
 const edgeT = e => (e ? EDGES[e].t : 0);
 

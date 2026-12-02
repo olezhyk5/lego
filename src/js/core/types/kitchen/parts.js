@@ -11,15 +11,22 @@ import { L_SHAPE_LEGS } from './corner-geometry.js';
 
 const HANGERS = 2; // навіси на верхній модуль
 
+// Видимі торці боковин (сторони — core/common/edges.js)
+/** @type {import('../../common/edges.js').EdgeSide[]} */
+const UNDER_WORKTOP = ['a1']; // верх закриває стільниця
+/** @type {import('../../common/edges.js').EdgeSide[]} */
+const HANGING = ['a1', 'b1', 'b2']; // верхній модуль видно знизу
+
 const doorsHinges = fronts => fronts.filter(f => f.key === 'part.door').reduce((n, f) => n + hingesFor(f.h), 0);
 
 // Г-подібний модуль: дно й полиці — заготовки з вирізом, царги й задні стінки — по обох стінах
+// Видимі торці дна й полиць — у вирізі, вздовж обох стін: кромку записано на торці заготовки, тож метраж із запасом.
 function addLShapeParts(P, s, c) {
-  P.panel('part.side', s.H, s.D, 2);
+  P.edgedPanel('part.side', s.H, s.D, 2, UNDER_WORKTOP);
   const blankA = c.a - T;
   const blankB = c.b - T;
-  P.panel('part.bottom', blankA, blankB, 1);
-  P.panel('part.shelf', blankA, blankB, c.shelves.length);
+  P.edgedPanel('part.bottom', blankA, blankB, 1, ['a1', 'b1']);
+  P.edgedPanel('part.shelf', blankA, blankB, c.shelves.length, ['a1', 'b1']);
   P.panel('part.rail', c.a - T, RAIL_W, 1);
   P.panel('part.rail', c.b - T - RAIL_W, RAIL_W, 1);
   P.panel('part.rail', c.a - T - s.D, RAIL_W, 1);
@@ -41,7 +48,7 @@ function addTallCarcass(P, m) {
 function addUpperParts(P, m, up) {
   if (m.type === 'gap') return;
   const inner = m.w - 2 * T;
-  P.panel('part.side', up.H, up.D, 2);
+  P.edgedPanel('part.side', up.H, up.D, 2, HANGING);
   P.panel('part.bottom', inner, up.D, 1);
   P.panel('part.top', inner, up.D, 1);
   P.panel('part.shelf', inner, up.D - SHELF_SETBACK, m.shelves.length);
@@ -59,13 +66,13 @@ export function partsList(s, L) {
   const cabinets = [...L.modules.filter(m => !isNiche(m) && !isTall(m)), ...blinds];
   const withFronts = [...L.modules, ...blinds];
   cabinets.forEach(m => {
-    P.panel('part.side', s.H, s.D, 2);
+    P.edgedPanel('part.side', s.H, s.D, 2, UNDER_WORKTOP);
     P.panel('part.bottom', inner(m), s.D, 1);
     P.panel('part.rail', inner(m), RAIL_W, 2);
   });
   L.modules.filter(isTall).forEach(m => addTallCarcass(P, m));
   // додаткові боковини ніші: від підлоги до стільниці
-  L.modules.forEach(m => P.panel('part.side', s.legs + s.H, s.D, m.endSides.length));
+  L.modules.forEach(m => P.edgedPanel('part.side', s.legs + s.H, s.D, m.endSides.length, UNDER_WORKTOP));
   withFronts.forEach(m => P.panel('part.shelf', inner(m), m.depth - SHELF_SETBACK, m.shelves.length));
   withFronts.forEach(m => m.fronts.forEach(f => P.panel(f.key, f.w, f.h, 1)));
   withFronts.forEach(m =>
@@ -75,7 +82,9 @@ export function partsList(s, L) {
   );
   blinds.forEach(c => c.fillers.forEach(f => P.panel('part.filler', Math.max(f.w, f.d), s.H, 1)));
   lShapes.forEach(c => addLShapeParts(P, s, c));
-  if (s.legs > 0) L.walls.forEach(w => w.plinths.forEach(p => P.panel('part.plinth', p.w, s.legs, 1)));
+  // боковин до підлоги немає, тож торці цоколя по краях ряду видно
+  if (s.legs > 0)
+    L.walls.forEach(w => w.plinths.forEach(p => P.edgedPanel('part.plinth', p.w, s.legs, 1, ['b1', 'b2'])));
   L.walls.forEach(w => w.worktops.forEach(p => P.panel('part.worktop', p.w, p.d, 1, 'worktop', p.t)));
   cabinets.forEach(m => P.panel('part.back', s.H - 4, m.w - 4, 1, 'hardboard'));
   L.modules.filter(m => m.type === 'tall').forEach(m => P.panel('part.back', m.h - 4, m.w - 4, 1, 'hardboard'));

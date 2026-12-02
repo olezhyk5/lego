@@ -70,8 +70,10 @@ export function carcass(s, lift = 0) {
  * @param {Carcass} C
  */
 export function addCarcassPanels(P, s, C) {
-  P.panel('part.side', C.sideH, s.D, 2);
-  P.panel('part.top', C.topW, C.topD, C.topQ);
+  // кришка над боковинами закриває їхній верх, а сама видима з усіх боків, крім заднього
+  const over = C.mount === 'over';
+  P.edgedPanel('part.side', C.sideH, s.D, 2, over ? ['a1'] : ['a1', 'b1']);
+  P.edgedPanel('part.top', C.topW, C.topD, C.topQ, over ? ['a1', 'b1', 'b2'] : ['a1']);
   P.panel('part.bottom', s.W - 2 * T, s.D, 1);
   if (C.plinthH > 0) P.panel('part.plinth', s.W - 2 * T, C.plinthH, 1);
 }

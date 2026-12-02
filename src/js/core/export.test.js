@@ -21,8 +21,8 @@ describe('exportRows', () => {
     const r = exportRows({ ...presetProject('wardrobe', PLINTH), top: { mount: 'over', double: true } });
     expect(r[2]).toEqual(['Кришка', 'Над боковинами, потовщена (2 плити)', '']);
     // деталі відповідають налаштуванню (розрахунок — див. parts.test.js)
-    expect(r).toContainEqual(['Кришка', '1800 × 600', 2, 'ПВХ 1 мм: 2 × 1800, 2 × 600']);
-    expect(r).toContainEqual(['Боковина', '2356 × 600', 2, 'ПВХ 1 мм: 1 × 2356, 2 × 600']); // 2400 - 2*18 - 8; без заднього торця
+    expect(r).toContainEqual(['Кришка', '1800 × 600', 2, 'ПВХ 1 мм: 1 × 1800, 2 × 600']);
+    expect(r).toContainEqual(['Боковина', '2356 × 600', 2, 'ПВХ 1 мм: 1 × 2356']); // 2400 - 2*18 - 8; лише передній торець
   });
 
   it('кришка: виступи у рядку кришки', () => {
@@ -31,12 +31,12 @@ describe('exportRows', () => {
       top: { mount: 'over', overhang: { back: 0, front: 20, left: 0, right: 0 } },
     });
     expect(r[2]).toEqual(['Кришка', 'Над боковинами; виступи: ззаду 0, спереду 20, зліва 0, справа 0 мм', '']);
-    expect(r).toContainEqual(['Кришка', '1800 × 620', 1, 'ПВХ 1 мм: 2 × 1800, 2 × 620']); // 600 + 20
+    expect(r).toContainEqual(['Кришка', '1800 × 620', 1, 'ПВХ 1 мм: 1 × 1800, 2 × 620']); // 600 + 20
   });
 
   it('містить перекладені деталі та опис', () => {
     expect(rows).toContainEqual(['Деталь', 'Розмір, мм', 'К-сть', 'Кромка']);
-    expect(rows).toContainEqual(['Боковина', '2392 × 600', 2, 'ПВХ 1 мм: 1 × 2392, 2 × 600']); // 2400 - 8 (ніжки в торці)
+    expect(rows).toContainEqual(['Боковина', '2392 × 600', 2, 'ПВХ 1 мм: 1 × 2392, 1 × 600']); // 2400 - 8 (ніжки в торці)
     expect(rows).toContainEqual(['Ніжка в торець боковини', 'М6, регульована, 25 мм, з муфтою', 6]);
     expect(rows).toContainEqual(['Напрямні (пара)', '550 мм', 3]);
   });
@@ -58,10 +58,10 @@ describe('exportRows — кромка', () => {
     expect(rows).toContainEqual(['Задня стінка (ДВП)', '690 × 596', 1, 'Без кромки']);
   });
 
-  // Тумба: 10 616 мм кромки (розрахунок — core/types/wardrobe/parts.test.js)
+  // Тумба: 4440 мм кромки (розрахунок — core/types/wardrobe/parts.test.js)
   it('підсумок погонних метрів за типами', () => {
     expect(rows).toContainEqual(['Кромка', 'Довжина, м']);
-    expect(rows).toContainEqual(['ПВХ 1 мм', '10,62']);
+    expect(rows).toContainEqual(['ПВХ 1 мм', '4,44']);
   });
 });
 

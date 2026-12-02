@@ -145,3 +145,18 @@ describe('partsList — умовні деталі', () => {
     expect(leg.q).toBe(10); // 600: 2 ряди, 900: 3 ряди (900 - 120 > 700); по 2 ніжки в ряду
   });
 });
+
+describe('partsList — кромка кухні', () => {
+  const s = kitchen([{ width: 600, type: 'doors', count: 2 }], { uppers: [{ width: 600, type: 'doors', count: 2 }] });
+  const { panels } = partsList(s, computeLayout(s));
+  const edged = p => Object.keys(p.edges).filter(k => p.edges[k]);
+
+  it('нижні боковини під стільницею — лише спереду, цоколь — по торцях', () => {
+    expect(edged(panels.find(p => p.key === 'part.side' && p.b === 560))).toEqual(['a1']);
+    expect(edged(panels.find(p => p.key === 'part.plinth'))).toEqual(['b1', 'b2']);
+  });
+
+  it('боковини верхніх модулів — усе, крім заду', () => {
+    expect(edged(panels.find(p => p.key === 'part.side' && p.b === 320))).toEqual(['a1', 'b1', 'b2']);
+  });
+});

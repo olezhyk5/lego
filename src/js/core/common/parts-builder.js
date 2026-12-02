@@ -1,6 +1,6 @@
 import { DEFAULT_MATERIAL, MATERIALS } from '../../config/materials.js';
 import { round, deepEqual } from '../../utils/helpers.js';
-import { defaultEdges } from './edges.js';
+import { defaultEdges, edgesOn } from './edges.js';
 
 /** @typedef {import('../types.js').PartsList} PartsList */
 
@@ -26,6 +26,13 @@ export function partsBuilder() {
       f
         ? (f.q += q)
         : panels.push({ key, mat, a, b, q, ...(own === undefined ? {} : { t: own }), edges: { ...edges } });
+    },
+    /**
+     * Плита ДСП типової товщини з кромкою лише на торцях sides.
+     * @param {import('./edges.js').EdgeSide[]} sides
+     */
+    edgedPanel(key, a, b, q, sides) {
+      this.panel(key, a, b, q, DEFAULT_MATERIAL, undefined, edgesOn(sides));
     },
     /** Фурнітура / блок; size — {key, params} */
     item(key, size, q) {
