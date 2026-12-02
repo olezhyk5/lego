@@ -1,5 +1,5 @@
 // Шафа (type: 'wardrobe'). Назви типів зон — у словнику: zoneType.<тип>
-export const ZONE_TYPES = ['empty', 'shelves', 'rod', 'drawers'];
+export const ZONE_TYPES = ['empty', 'shelves', 'rod', 'pulloutRod', 'drawers'];
 
 // Тип дверей шафи; немає поля → none. Назви — у словнику: doorType.<тип>.
 // Розсувні втоплюють наповнення (SLIDING_RECESS); розпашні поки лише зберігаються.

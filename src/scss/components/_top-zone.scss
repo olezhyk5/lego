@@ -1,0 +1,15 @@
+@use "../abstracts" as *;
+
+// Спільна верхня зона шафи: чекбокс і поле висоти над списком секцій
+.top-zone {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 10px;
+
+  // display: flex перебиває атрибут hidden
+  &[hidden],
+  & > [hidden] {
+    display: none;
+  }
+}

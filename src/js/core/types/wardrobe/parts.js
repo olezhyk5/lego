@@ -6,6 +6,7 @@ import { msg } from '../../common/msg.js';
 import { drawerBox, addDrawerParts } from '../../common/drawers.js';
 import { legCount } from '../../common/legs.js';
 import { addSideFeetParts } from '../../common/side-feet.js';
+import { pulloutRodLength } from './pullout-rod.js';
 
 // Специфікація без тексту (перекладає ui/ або core/export.js):
 //   panels — плити {key, mat, a, b, q}, розміри в мм, mat — ключ з MATERIALS;
@@ -14,12 +15,15 @@ import { addSideFeetParts } from '../../common/side-feet.js';
 export function partsList(s, L) {
   const P = partsBuilder();
   addCarcassPanels(P, s, L.carcass);
-  P.panel('part.divider', L.Hin, L.inD, L.secs.length - 1);
+  P.panel('part.divider', L.secH, L.inD, L.secs.length - 1);
+  if (L.topZone) P.panel('part.topZoneShelf', L.topZone.w, L.inD, 1);
   L.secs.forEach(c =>
     c.zones.forEach(z => {
       if (z.shelfBelow) P.panel('part.zoneShelf', c.w, L.inD, 1);
       if (z.type === 'shelves') P.panel('part.shelf', c.w, L.inD - 20, z.cnt);
       if (z.type === 'rod') P.item('part.rod', msg('itemSize.rod', { w: round(c.w) }), 1);
+      if (z.type === 'pulloutRod')
+        P.item('part.pulloutRod', msg('itemSize.pulloutRod', { l: pulloutRodLength(L.inD) }), 1);
       if (z.type === 'drawers') {
         const fw = c.w - 2 * GAP,
           fh = z.front;
@@ -44,19 +48,23 @@ function zoneMsg(z) {
       return msg('describe.shelves', { cnt: z.cnt, h });
     case 'rod':
       return msg('describe.rod', { h });
+    case 'pulloutRod':
+      return msg('describe.pulloutRod', { h });
     case 'drawers':
       return msg('describe.drawers', { cnt: z.cnt, front: round(z.front), h });
   }
   return null;
 }
 
-// Опис секцій: [{key, params, children: [{key, params}]}]
+// Опис спільної верхньої зони (якщо є) і секцій: [{key, params, children: [{key, params}]}]
 export function describe(s, L) {
-  return L.secs.map(c => ({
+  const sections = L.secs.map(c => ({
     key: 'describe.section',
     params: { n: c.i + 1, w: round(c.w) },
     children: c.zones.map(zoneMsg).filter(Boolean),
   }));
+  if (!L.topZone) return sections;
+  return [msg('describe.topZone', { w: round(L.topZone.w), h: round(L.topZone.h) }), ...sections];
 }
 
 // Кришка одним повідомленням: «Над боковинами», «…, потовщена (2 плити)», + виступи, якщо є

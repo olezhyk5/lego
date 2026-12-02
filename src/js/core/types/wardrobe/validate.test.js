@@ -26,6 +26,11 @@ describe('validateWardrobe', () => {
     expect(res.ok && res.project.doors).toBe(doors);
   });
 
+  it('спільна верхня зона зберігається, невідомі поля в ній відкидаються', () => {
+    const res = validateWardrobe({ ...base(), topZone: { height: 400, junk: 1 } });
+    expect(res.ok && res.project.topZone).toEqual({ height: 400 });
+  });
+
   it('кришка з виступами зберігається', () => {
     const top = { mount: 'over', double: true, overhang: { back: 0, front: 20, left: 10, right: 10 } };
     const res = validateWardrobe({ ...base(), top });

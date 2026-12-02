@@ -204,14 +204,15 @@ Vitest, середовище `node`. Тести лежать **поряд з м�
           overhang?: { back, front, left, right } },      // виступи, мм; лише для over, немає → 0
   doors?: 'none' | 'sliding' | 'hinged',                 // тип дверей; немає поля → none (попап «Налаштування дверей»). sliding — перегородки, полиці,
                                     // штанги й шухляди втоплені на 100 мм від переднього краю (SLIDING_RECESS), корпус на всю глибину; hinged поки лише зберігається
+  topZone?: { height: number },                          // спільна верхня зона; немає поля → перегородки до кришки
   sections: [{
     width: number | 'auto',
-    zones: [{ type: 'empty'|'shelves'|'rod'|'drawers', height: number | 'auto', count? }]
+    zones: [{ type: 'empty'|'shelves'|'rod'|'pulloutRod'|'drawers', height: number | 'auto', count? }]
   }]
 }
 ```
 
-Секції йдуть зліва направо, зони — зверху вниз. `'auto'` ділить залишок порівну.
+Секції йдуть зліва направо, зони — зверху вниз. `'auto'` ділить залишок порівну. `pulloutRod` — торцева висувна штанга (уздовж глибини, довжина за глибиною наповнення, `core/types/wardrobe/pullout-rod.js`). `topZone` — вільний простір на всю ширину під кришкою (`height` — у світлі): під ним суцільна полиця `part.topZoneShelf`, перегородки й зони секцій — лише до неї (`core/types/wardrobe/top-zone.js`).
 
 Кухня (`type: 'kitchen'`) — ряд нижніх модулів на ніжках зі спільною стільницею й цокольною планкою:
 

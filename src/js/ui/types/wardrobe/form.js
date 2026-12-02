@@ -5,6 +5,7 @@ import { calcMm } from '../../templates.js';
 import { DIMS, setupMarkup, mainMarkup, sectionCard, sectionSummary } from './templates.js';
 import { initTopSettings } from './top-settings.js';
 import { initDoorSettings } from './door-settings.js';
+import { initTopZone } from './top-zone.js';
 
 // Форма шафи: габарити, кришка, секції й зони. Контракт форми — див. ui/forms.js.
 
@@ -146,6 +147,7 @@ export function createWardrobeForm({ setup, main }, app) {
   bind(app);
   initTopSettings(app);
   initDoorSettings(app);
+  const topZone = initTopZone(app);
   const box = ref('sections');
   const calc = key => box.querySelector(`[data-calc="${key}"]`);
 
@@ -157,6 +159,7 @@ export function createWardrobeForm({ setup, main }, app) {
     },
 
     render(L) {
+      topZone.render();
       const S = store.state.sections;
       if (store.ui.sel >= S.length) store.ui.sel = S.length - 1;
       box.innerHTML = S.map((c, i) =>

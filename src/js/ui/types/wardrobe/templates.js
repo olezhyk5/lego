@@ -36,6 +36,16 @@ export const setupMarkup = () => `<section class="card">
 // Під 3D на мобільному: секції
 export const mainMarkup = () => `<section class="card">
     <h2 class="card__title">${t('sidebar.sections')}</h2>
+    <div class="top-zone" data-ref="topZoneBox">
+      <label class="check">
+        <input class="check__input" type="checkbox" data-ref="topZone">
+        <span>${t('sidebar.topZone')}</span>
+      </label>
+      <label class="field" data-ref="topZoneField">
+        <span>${t('sidebar.topZoneHeight')}</span>
+        <input class="input" data-ref="topZoneHeight" type="number" inputmode="numeric" min="1" max="3000" step="any">
+      </label>
+    </div>
     <div data-ref="sections"></div>
     <button class="btn" data-ref="addSec">${t('sidebar.addSection')}</button>
     <p class="hint">${t('sidebar.hint')}</p>

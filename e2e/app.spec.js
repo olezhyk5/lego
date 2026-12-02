@@ -60,6 +60,24 @@ test('редагування секцій і зон', async ({ page }) => {
   await expect(page.locator(ref('W'))).toHaveValue('1300');
 });
 
+test('спільна верхня зона: вмикання, висота, збереження, вимикання', async ({ page }) => {
+  await preset(page, 'wardrobe');
+  await page.check(ref('topZone'));
+  await expect(page.locator(ref('topZoneHeight'))).toHaveValue('400');
+  await expect(zones(page, 0)).toHaveCount(2); // порожня верхня зона перейшла в спільну
+  await expect(page.locator('[data-msg="error"]')).toHaveCount(0);
+  await page.fill(ref('topZoneHeight'), '350');
+
+  const json = JSON.parse((await download(page, ref('saveJson'))).text);
+  expect(json.topZone).toEqual({ height: 350 });
+  await page.reload();
+  await expect(page.locator(ref('topZoneHeight'))).toHaveValue('350');
+
+  await page.uncheck(ref('topZone'));
+  await expect(page.locator(ref('topZoneHeight'))).toBeHidden();
+  await expect(zones(page, 0)).toHaveCount(3);
+});
+
 test('еталонні CSV і JSON для кожного пресета', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'еталони перевіряємо в одному браузері');
   for (const key of Object.keys(PRESETS)) {

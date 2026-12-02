@@ -6,6 +6,8 @@ import { drawerWarnings, drawerDepth } from '../../common/drawers.js';
 import { LEG, legRows, legsLowWarning } from '../../common/legs.js';
 import { SIDE_FOOT_OUT } from '../../common/side-feet.js';
 import { SLIDING_RECESS } from './constants.js';
+import { pulloutRodWarnings } from './pullout-rod.js';
+import { topZoneOf, topZoneWarnings } from './top-zone.js';
 
 // Висота фасаду шухляди в зоні h: edges — зазори зверху й знизу зони разом, між фасадами — GAP
 export function drawerFront(h, cnt, edges = 2 * GAP) {
@@ -38,6 +40,11 @@ export function computeLayout(s) {
   const y0 = C.bottomY + T,
     yTop = s.H - C.topT,
     Hin = yTop - y0;
+  const topZone = topZoneOf(s, yTop);
+  if (topZone) warns.push(...topZoneWarnings(topZone, { double: C.double, sections: n }));
+  // верх і висота секцій (і перегородок): до кришки або до полиці спільної верхньої зони
+  const secTop = topZone ? topZone.bottom - T : yTop;
+  const secH = secTop - y0;
   let x = T;
   const secs = s.sections.map((c, i) => {
     const name = msg('section.name', { n: i + 1 });
@@ -46,7 +53,7 @@ export function computeLayout(s) {
       aH = 0;
     c.zones.forEach(z => (isAuto(z.height) ? aH++ : (fH += +z.height || 0)));
     const shelves = c.zones.filter((_, j) => hasShelfBelow(c.zones, j)).length;
-    const avail = Hin - shelves * T;
+    const avail = secH - shelves * T;
     const autoH = aH ? (avail - fH) / aH : 0;
     if (aH && autoH < 60) errs.push(msg('check.heightsOverflow', { name, auto: round(autoH) }));
     if (!aH && c.zones.length && Math.abs(fH - avail) > 1)
@@ -54,7 +61,7 @@ export function computeLayout(s) {
     if (w > 0 && w < 250) warns.push(msg('check.narrowSection', { name, w: round(w) }));
     if (w > 1000) warns.push(msg('check.wideSection', { name, w: round(w) }));
 
-    let y = yTop;
+    let y = secTop;
     const zones = c.zones.map((z, j) => {
       const h = isAuto(z.height) ? autoH : +z.height || 0;
       const top = y,
@@ -67,8 +74,10 @@ export function computeLayout(s) {
       const gapTop = j > 0 && !hasShelfBelow(c.zones, j - 1) ? GAP / 2 : GAP;
       const gapBottom = j < c.zones.length - 1 && !shelfBelow ? GAP / 2 : GAP;
       const front = z.type === 'drawers' ? drawerFront(h, cnt, gapTop + gapBottom) : 0;
-      if (z.type === 'rod' && h < 900) warns.push(msg('check.rodLow', { name: zn, h: round(h) }));
+      if ((z.type === 'rod' || z.type === 'pulloutRod') && h < 900)
+        warns.push(msg('check.rodLow', { name: zn, h: round(h) }));
       if (z.type === 'rod' && w > 1000) warns.push(msg('check.rodLong', { name: zn, w: round(w) }));
+      if (z.type === 'pulloutRod') warns.push(...pulloutRodWarnings({ name: zn, w, inD }));
       if (z.type === 'drawers') {
         if (front < 100) warns.push(msg('check.drawerSmall', { name: zn, h: round(front) }));
         if (front > 350) warns.push(msg('check.drawerLarge', { name: zn, h: round(front) }));
@@ -90,7 +99,8 @@ export function computeLayout(s) {
     const low = legsLowWarning(s.plinth);
     if (low) warns.push(low);
   }
-  return { secs, innerW, Hin, y0, yTop, inD, carcass: C, legs, bounds: { W: s.W, H: s.H, D: s.D }, errs, warns };
+  const bounds = { W: s.W, H: s.H, D: s.D };
+  return { secs, innerW, Hin, y0, yTop, secH, topZone, inD, carcass: C, legs, bounds, errs, warns };
 }
 
 // Ряди ніжок (ліві краї): обов'язкові — впритул до боковин (ті йдуть до підлоги) і по осях перегородок,

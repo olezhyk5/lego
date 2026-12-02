@@ -4,6 +4,7 @@ import { addCarcassGeometry, plinthZ } from '../../common/carcass.js';
 import { drawerBox, addDrawerGeometry } from '../../common/drawers.js';
 import { addLegGeometry } from '../../common/legs.js';
 import { addSideFeetGeometry } from '../../common/side-feet.js';
+import { addPulloutRodGeometry } from './pullout-rod.js';
 
 // Розміри, потрібні лише для моделі (у специфікації їх немає), мм
 const SHELF_SETBACK = 20; // полиці коротші за глибину корпусу
@@ -23,8 +24,13 @@ export function modelGeometry(s, L) {
   addSideFeetGeometry(G, s.W, s.D);
   if (L.legs.length) addLegGeometry(G, L.legs, s.plinth, plinthZ(s));
 
+  if (L.topZone) {
+    const { x, bottom, w } = L.topZone;
+    G.panel('part.topZoneShelf', 'shelf', x, bottom - T, 0, w, T, D);
+  }
+
   L.secs.forEach((c, idx) => {
-    if (idx < L.secs.length - 1) G.panel('part.divider', 'wood', c.x + c.w, L.y0, 0, T, L.Hin, D);
+    if (idx < L.secs.length - 1) G.panel('part.divider', 'wood', c.x + c.w, L.y0, 0, T, L.secH, D);
     c.zones.forEach(z => {
       if (z.shelfBelow) G.panel('part.zoneShelf', 'shelf', c.x, z.bottom - T, 0, c.w, T, D);
       if (z.type === 'shelves') {
@@ -33,6 +39,7 @@ export function modelGeometry(s, L) {
           G.panel('part.shelf', 'shelf', c.x, z.bottom + gap * (k + 1) + T * k, 0, c.w, T, D - SHELF_SETBACK);
       }
       if (z.type === 'rod' && c.w > 0) G.rod('part.rod', 'rod', c.x, z.top - ROD_DROP, D / 2, c.w, ROD_R);
+      if (z.type === 'pulloutRod') addPulloutRodGeometry(G, c, z.top, D);
       if (z.type === 'drawers') {
         const fh = z.front;
         const frontT = thickness(); // фасад з ДСП, як у специфікації

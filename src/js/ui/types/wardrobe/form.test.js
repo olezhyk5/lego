@@ -70,6 +70,42 @@ describe('форма шафи', () => {
     expect(ref('modalBody').querySelector('[data-field="doors"]:checked').value).toBe('sliding');
   });
 
+  it('спільна верхня зона: вмикання забирає порожні зони, висота редагується, вимикання повертає їх', () => {
+    const toggle = on => {
+      ref('topZone').checked = on;
+      ref('topZone').dispatchEvent(new Event('change', { bubbles: true }));
+      expect(app.update).toHaveBeenLastCalledWith(true);
+      render();
+    };
+    expect(ref('topZoneField').hidden).toBe(true);
+    toggle(true);
+    expect(store.state.topZone).toEqual({ height: 350 });
+    expect(ref('topZoneField').hidden).toBe(false);
+    expect(ref('topZoneHeight').value).toBe('350');
+    expect($$('[data-section="0"] [data-zone]')).toHaveLength(1);
+
+    typeInto(ref('topZoneHeight'), '420');
+    expect(store.state.topZone.height).toBe(420);
+    expect(app.update).toHaveBeenLastCalledWith(false);
+    typeInto(ref('topZoneHeight'), ''); // порожнє поле проєкт не змінює
+    expect(store.state.topZone.height).toBe(420);
+    ref('topZoneHeight').dispatchEvent(new Event('change', { bubbles: true }));
+    expect(ref('topZoneHeight').value).toBe('420');
+
+    toggle(false);
+    expect(store.state.topZone).toBeUndefined();
+    expect(store.state.sections[0].zones[0]).toEqual({ type: 'empty', height: 420 });
+  });
+
+  it('спільна верхня зона: з однією секцією опції немає, але увімкнену можна вимкнути', () => {
+    store.setProject(presetProject('wardrobe.penal'), 'wardrobe.penal');
+    render();
+    expect(ref('topZoneBox').hidden).toBe(true);
+    store.state.topZone = { height: 400 };
+    render();
+    expect(ref('topZoneBox').hidden).toBe(false);
+  });
+
   it('введення габариту → store, update(false)', () => {
     typeInto(ref('W'), '1300');
     expect(store.state.W).toBe(1300);

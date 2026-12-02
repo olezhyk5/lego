@@ -23,6 +23,7 @@ export function annotations(s, L, { sel }) {
       if (z.type === 'empty') lines = [`${round(z.h)}`];
       else if (z.type === 'shelves') lines = [msg('viewer.label.shelves', { cnt: z.cnt }), `${round(z.h)}`];
       else if (z.type === 'rod') lines = [msg('viewer.label.rod'), `${round(z.h)}`];
+      else if (z.type === 'pulloutRod') lines = [msg('viewer.label.pulloutRod'), `${round(z.h)}`];
       else
         lines = [
           msg('viewer.label.drawers', { cnt: z.cnt }),
@@ -32,9 +33,15 @@ export function annotations(s, L, { sel }) {
     }),
   );
 
+  if (L.topZone) {
+    const { x, w, top, bottom, h } = L.topZone;
+    const pos = [x + w / 2, (top + bottom) / 2, s.D + 25];
+    labels.push({ lines: [`${round(h)}`], pos, size: lh * 0.8, style: 'zone' });
+  }
+
   const selSec = L.secs[sel];
   const highlight =
-    selSec && L.secs.length > 1 ? { x: selSec.x, y: L.y0, z: 0, w: selSec.w, h: L.Hin, d: s.D + 2 } : null;
+    selSec && L.secs.length > 1 ? { x: selSec.x, y: L.y0, z: 0, w: selSec.w, h: L.secH, d: s.D + 2 } : null;
 
   return { dims, labels, highlight };
 }
