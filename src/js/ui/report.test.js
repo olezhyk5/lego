@@ -26,6 +26,16 @@ describe('renderReport', () => {
     expect($$('[data-msg]')).toHaveLength(0);
   });
 
+  it('кромка плити — без назви типу, поки тип один', () => {
+    const R = projectReport(presetProject('wardrobe.tumba'));
+    const cells = () => $$('[data-ref="tP"] td:last-child').map(td => td.textContent);
+    renderReport(R);
+    expect(cells()[0]).toBe('1 × 692, 1 × 400'); // боковина: передній і верхній торці
+    expect(cells().at(-1)).toBe('Без кромки'); // ДВП
+    renderReport({ ...R, edges: [...R.edges, ...R.edges] });
+    expect(cells()[0]).toBe('ПВХ 1 мм: 1 × 692, 1 × 400');
+  });
+
   it('повідомлення з data-msg і заголовок опису кухні', () => {
     const s = presetProject('kitchen.line240');
     s.modules[0].width = 100; // вузький модуль — помилка

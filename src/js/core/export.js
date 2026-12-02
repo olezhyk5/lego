@@ -12,21 +12,20 @@ export const sheetLabel = r =>
     area: formatNumber((r.sheet.a * r.sheet.b) / 1e6, 2),
   });
 export const areaText = r => formatNumber(r.area, 2);
-// Кромка плити: «ПВХ 1 мм: 2 × 2400, 1 × 600» (n торців довжиною l, мм) по кожному типу кромки
-export function edgeText(p) {
+// Кромка плити: «ПВХ 1 мм: 2 × 2400, 1 × 600» (n торців довжиною l, мм) по кожному типу кромки;
+// named = false — без назви типу: «2 × 2400, 1 × 600»
+export function edgeText(p, named = true) {
   const runs = edgeRuns(p);
   if (!runs.length) return t('edge.none');
   const types = [...new Set(runs.map(r => r.edge))];
   return types
-    .map(edge =>
-      t('edge.cell', {
-        name: t(`edge.${edge}`),
-        runs: runs
-          .filter(r => r.edge === edge)
-          .map(r => t('edge.run', r))
-          .join(', '),
-      }),
-    )
+    .map(edge => {
+      const list = runs
+        .filter(r => r.edge === edge)
+        .map(r => t('edge.run', r))
+        .join(', ');
+      return named ? t('edge.cell', { name: t(`edge.${edge}`), runs: list }) : list;
+    })
     .join('; ');
 }
 export const edgeLabel = r => t(`edge.${r.edge}`);

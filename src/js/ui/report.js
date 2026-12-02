@@ -11,8 +11,9 @@ const panelHead = () =>
     `<th>${t('report.part')}</th><th>${t('report.sizeMm')}</th>` +
       `<th class="table__qty">${t('report.qty')}</th><th>${t('report.edge')}</th>`,
   );
-const panelRow = p =>
-  row(`<td>${t(p.key)}</td><td>${panelSize(p)}</td><td class="table__qty">${p.q}</td><td>${edgeText(p)}</td>`);
+// named — з назвою типу кромки: потрібна, лише коли типів кілька (єдиний названо в підсумку кромки)
+const panelRow = (p, named) =>
+  row(`<td>${t(p.key)}</td><td>${panelSize(p)}</td><td class="table__qty">${p.q}</td><td>${edgeText(p, named)}</td>`);
 
 // Звіт під 3D: повідомлення, таблиці плит, листів, кромки й фурнітури, опис.
 /** @param {import('./app.js').App} app */
@@ -23,7 +24,7 @@ export function createReport({ store, ref }) {
     ref('msgs').innerHTML =
       R.errs.map(e => `<div class="message message--error" data-msg="error">⛔ ${tm(e)}</div>`).join('') +
       R.warns.map(w => `<div class="message message--warn" data-msg="warn">⚠ ${tm(w)}</div>`).join('');
-    ref('tP').innerHTML = panelHead() + P.panels.map(panelRow).join('');
+    ref('tP').innerHTML = panelHead() + P.panels.map(p => panelRow(p, R.edges.length > 1)).join('');
     ref('tS').innerHTML =
       head('report.material', 'report.area', 'report.sheets') +
       R.sheets.map(r => dataRow(sheetLabel(r), areaText(r), r.sheets)).join('');
