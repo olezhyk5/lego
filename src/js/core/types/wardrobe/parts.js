@@ -7,6 +7,7 @@ import { drawerBox, addDrawerParts } from '../../common/drawers.js';
 import { legCount } from '../../common/legs.js';
 import { addSideFeetParts } from '../../common/side-feet.js';
 import { pulloutRodLength } from './pullout-rod.js';
+import { BACK_SCREW_STEP } from './constants.js';
 
 // Специфікація без тексту (перекладає ui/ або core/export.js):
 //   panels — плити {key, mat, a, b, q}, розміри в мм, mat — ключ з MATERIALS;
@@ -36,8 +37,12 @@ export function partsList(s, L) {
   addSideFeetParts(P, s.W);
   if (L.legs.length) P.item('part.leg', msg('itemSize.leg', { h: round(s.plinth) }), legCount(L.legs));
   addBackPanel(P, s, L.carcass);
+  P.item('part.backScrew', msg('itemSize.backScrew'), backScrewCount(s));
   return P.result();
 }
+
+// Шурупи задньої стінки: периметр 2 × (W + H) / BACK_SCREW_STEP, вгору до цілого
+export const backScrewCount = s => Math.ceil((2 * (s.W + s.H)) / BACK_SCREW_STEP);
 
 function zoneMsg(z) {
   const h = round(z.h);

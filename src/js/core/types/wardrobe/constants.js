@@ -10,3 +10,6 @@ export const SLIDING_RECESS = 100;
 
 // типи зон, у яких є поле «кількість»
 export const COUNTABLE_ZONES = ['shelves', 'drawers'];
+
+// Шурупи 3,5 × 16 мм задньої стінки: один на кожні BACK_SCREW_STEP мм периметра 2 × (W + H), вгору до цілого
+export const BACK_SCREW_STEP = 130;

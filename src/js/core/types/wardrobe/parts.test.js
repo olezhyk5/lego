@@ -44,6 +44,7 @@ describe('partsList — пресет «Шафа 3 секції» на цокол
       { key: 'part.runner', size: { key: 'itemSize.runner', params: { l: 550 } }, q: 3 }, // пара на шухляду
       { key: 'part.handle', size: { key: 'itemSize.handle' }, q: 3 }, // по ручці на фасад
       { key: 'part.sideFoot', size: { key: 'itemSize.sideFoot', params: { h: 25 } }, q: 6 }, // W 1800 ≥ 1400 → по 3 на боковину
+      { key: 'part.backScrew', size: { key: 'itemSize.backScrew' }, q: 65 }, // 2 × (1800 + 2400) / 130 = 64,6 → 65
     ]);
   });
 
@@ -119,11 +120,12 @@ describe('partsList — умовні деталі', () => {
     expect(specOf(s).panels.some(p => p.key === 'part.drawerFront')).toBe(false);
   });
 
-  it('без штанг і шухляд у фурнітурі лише ніжки боковин', () => {
+  it('без штанг і шухляд у фурнітурі лише ніжки боковин і шурупи задньої стінки', () => {
     const s = project([{ width: 'auto', zones: [{ type: 'shelves', count: 2, height: 'auto' }] }]);
     // W 1000 < 1400 → по 2 на боковину
     expect(specOf(s).items).toEqual([
       { key: 'part.sideFoot', size: { key: 'itemSize.sideFoot', params: { h: 25 } }, q: 4 },
+      { key: 'part.backScrew', size: { key: 'itemSize.backScrew' }, q: 47 }, // 2 × (1000 + 2000) / 130 = 46,2 → 47
     ]);
   });
 });
@@ -208,9 +210,9 @@ describe('partsList — пресет «Шафа 3 секції» на опора
     expect(panel(P, 'part.back', 2318, 1796).q).toBe(1); // 2400 - 2 - 80
   });
 
-  it('ніжки — останні у фурнітурі', () => {
+  it('ніжки — останні у фурнітурі перед шурупами задньої стінки', () => {
     expect(L.legs).toEqual([18, 571, 1189, 1742]);
-    expect(P.items.at(-1)).toEqual({ key: 'part.leg', size: { key: 'itemSize.leg', params: { h: 80 } }, q: 8 });
+    expect(P.items.at(-2)).toEqual({ key: 'part.leg', size: { key: 'itemSize.leg', params: { h: 80 } }, q: 8 });
   });
 
   it('у шапці — цоколь на опорах', () => {
@@ -233,13 +235,17 @@ describe('partsList — ніжки за шириною', () => {
     expect(partsList(s, L).items).toEqual([
       { key: 'part.sideFoot', size: { key: 'itemSize.sideFoot', params: { h: 25 } }, q: 6 }, // W 2000 → по 3 на боковину
       { key: 'part.leg', size: { key: 'itemSize.leg', params: { h: 80 } }, q: 8 },
+      { key: 'part.backScrew', size: { key: 'itemSize.backScrew' }, q: 62 }, // 2 × (2000 + 2000) / 130 = 61,5 → 62
     ]);
   });
 
   it('висота 0 — ні ніжок під дном, ні цоколя; ніжки в торці боковин лишаються', () => {
     const s = project([{ width: 'auto', zones: [{ type: 'empty', height: 'auto' }] }], { plinth: 0, base: 'legs' });
     const P = specOf(s);
-    expect(P.items).toEqual([{ key: 'part.sideFoot', size: { key: 'itemSize.sideFoot', params: { h: 25 } }, q: 4 }]);
+    expect(P.items).toEqual([
+      { key: 'part.sideFoot', size: { key: 'itemSize.sideFoot', params: { h: 25 } }, q: 4 },
+      { key: 'part.backScrew', size: { key: 'itemSize.backScrew' }, q: 47 }, // 2 × (1000 + 2000) / 130 = 46,2 → 47
+    ]);
     expect(P.panels.some(p => p.key === 'part.plinth')).toBe(false);
     expect(panel(P, 'part.side', 1992, 600).q).toBe(2); // 2000 - 8
   });
@@ -316,5 +322,25 @@ describe('partsList — сусідні зони шухляд', () => {
   it('фасади з половиною зазору на стику зон (специфікація округлює до мм)', () => {
     expect(panel(P, 'part.drawerFront', 958, 296).q).toBe(1); // 300 - 3 - 1.5 = 295.5
     expect(panel(P, 'part.drawerFront', 958, 196).q).toBe(2); // (400 - 1.5 - 3 - 3) / 2 = 196.25
+  });
+});
+
+describe('partsList — шурупи задньої стінки', () => {
+  const screws = dims =>
+    specOf(project([{ width: 'auto', zones: [{ type: 'empty', height: 'auto' }] }], dims)).items.find(
+      i => i.key === 'part.backScrew',
+    );
+
+  it('периметр кратний кроку — без округлення', () => {
+    expect(screws({ W: 1000, H: 950 }).q).toBe(30); // 2 × (1000 + 950) / 130 = 30
+  });
+
+  it('залишок — вгору до цілого', () => {
+    expect(screws({ W: 1001, H: 950 }).q).toBe(31); // 2 × (1001 + 950) / 130 = 30,02 → 31
+  });
+
+  it('рахуються від габаритів W і H незалежно від основи й кришки', () => {
+    const dims = { W: 1000, H: 950, plinth: 100, base: 'legs', top: { mount: 'over', double: true } };
+    expect(screws(dims).q).toBe(30); // 2 × (1000 + 950) / 130 = 30
   });
 });
