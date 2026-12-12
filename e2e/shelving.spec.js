@@ -19,14 +19,13 @@ test('пресети стелажа заповнюють габарити й с�
     await preset(page, key);
     for (const k of ['W', 'H', 'D', 'plinth']) await expect(page.locator(ref(k))).toHaveValue(String(p[k]));
     await expect(sections(page)).toHaveCount(p.sections);
-    await expect(page.locator(ref('back'))).toBeChecked();
     await expect(page.locator(`[data-preset="shelving.${key}"]`)).toHaveAttribute('aria-pressed', 'true');
     // кнопок кришки й дверей шафи немає
     await expect(page.locator(ref('topSettings'))).toHaveCount(0);
   }
 });
 
-test('редагування: зони, секції, задня стінка', async ({ page }) => {
+test('редагування: зони, секції, задня стінка в налаштуваннях', async ({ page }) => {
   await preset(page, 'open');
   await page.selectOption(sec(0, '[data-zone="0"] [data-field="zType"]'), 'drawers');
   await expect(page.locator(sec(0, '[data-zone="0"] [data-field="zCount"]'))).toHaveValue('3');
@@ -42,9 +41,19 @@ test('редагування: зони, секції, задня стінка', 
   await page.fill(sec(1, '[data-field="secWidth"]'), '');
   await expect(page.locator('[data-msg="error"]')).toHaveCount(0);
 
-  await page.uncheck(ref('back'));
+  // задня стінка — у налаштуваннях проєкту: прибрали → у підсумку листів немає білої ДВП
+  await expect(page.locator(ref('tS'))).toContainText('ДВП, білий');
+  await page.click(ref('settings'));
+  await page.click('[data-settings-tab="back"]');
+  await expect(page.locator('[data-field="backEnabled"]')).toBeChecked();
+  await page.uncheck('[data-field="backEnabled"]');
+  await page.click(ref('modalSubmit'));
+  await expect(page.locator(ref('tS'))).not.toContainText('ДВП, білий'); // ДВП дна шухляд лишається
   const json = await download(page, ref('saveJson'));
-  expect(JSON.parse(json.text)).toMatchObject({ type: 'shelving', back: false });
+  expect(JSON.parse(json.text)).toMatchObject({
+    type: 'shelving',
+    settings: { back: { enabled: false, color: 'white' } },
+  });
 });
 
 test('еталонні JSON стелажа', async ({ page }, info) => {

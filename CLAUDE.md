@@ -193,7 +193,12 @@ Vitest, середовище `node`. Тести лежать **поряд з м�
 
 Спільні для всіх типів лише `version`, `type` і необов'язкове `settings`; решту полів визначає тип (схема — `schema/types/<тип>.v2.schema.json`).
 
-`settings` — налаштування проєкту, що впливають на специфікацію (і згодом на ціну): попап «Налаштування» в тулбарі з розділами ліворуч і опціями праворуч (`ui/settings.js`; новий розділ — рядок у `SECTIONS` + шаблон у `ui/templates/settings.js`), логіка — `core/settings.js`, схема — `$defs/settings` у `project.v2.schema.json`. Зараз це `edges: { visible, hidden }`: товщина кромки ДСП на видимих і невидимих торцях, мм, зі списку товщин `EDGES` (`config/materials.js`); 0 — без кромки. Немає поля → `{ visible: 1, hidden: 0 }`, тобто як без налаштувань; значення за замовчуванням не записуються. Застосовує їх `projectReport` (`applyEdgeSettings` у `core/common/edges.js`) поверх специфікації типу: видимі — торці, які кромкує тип, невидимі — решта торців плит матеріалів з кромкою.
+`settings` — налаштування проєкту, що впливають на специфікацію (і згодом на ціну): попап «Налаштування» в тулбарі з розділами ліворуч і опціями праворуч (`ui/settings.js`; новий розділ — рядок у `SECTIONS` + шаблон у `ui/templates/settings.js`), логіка — `core/settings.js`, схема — `$defs/settings` у `project.v2.schema.json`. Розділи:
+
+- `edges: { visible, hidden }` — товщина кромки ДСП на видимих і невидимих торцях, мм, зі списку товщин `EDGES` (`config/materials.js`); 0 — без кромки. Немає → `{ visible: 1, hidden: 0 }`. Застосовує `projectReport` (`applyEdgeSettings` у `core/common/edges.js`) поверх специфікації типу: видимі — торці, які кромкує тип, невидимі — решта торців плит матеріалів з кромкою.
+- `back: { enabled, color }` — задня стінка ДВП для всіх типів: `enabled: false` — без неї, `color` — `'white' | 'carcass'` (`BACK_COLORS`). Немає → `{ enabled: true, color: 'white' }`. Типи завжди будують `part.back` і `part.backScrew`, а `core/common/back.js` застосовує налаштування поверх: у специфікації (`projectReport`) — колір плити (`color` у Panel, окремий рядок у підсумку листів) або без стінки й шурупів і з кромкою на задніх торцях (`a2`) корпусу, перегородок і полиць; у геометрії (`projectGeometry`, нею будує 3D `app/configurator.js`) — роль 3D за кольором або без боксу стінки.
+
+Немає поля `settings` → як без налаштувань; значення за замовчуванням не записуються.
 
 Шафа (`type: 'wardrobe'`):
 
@@ -225,7 +230,6 @@ Vitest, середовище `node`. Тести лежать **поряд з м�
   version: 2,
   type: 'shelving',
   W, H, D, plinth, base?,           // як у шафи
-  back?: boolean,                   // задня стінка ДВП; немає поля → є, false — без неї (і без шурупів)
   sections: [{ width: number | 'auto', zones: [{ type: 'empty'|'shelves'|'drawers', height: number | 'auto', count? }] }]
 }
 ```

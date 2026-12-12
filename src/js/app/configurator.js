@@ -1,7 +1,7 @@
 import { createStore } from '../core/store.js';
 import { localStorageAdapter, memoryStorage } from '../core/storage.js';
 import { resolvePresets } from '../core/presets.js';
-import { projectReport } from '../core/export.js';
+import { projectReport, projectGeometry } from '../core/export.js';
 import { getType, registerType } from '../core/registry.js';
 import { createViewer } from '../viewer/viewer.js';
 import { getForm, registerForm } from '../ui/forms.js';
@@ -115,7 +115,7 @@ export function createConfigurator(root, options = {}) {
       const type = getType(s.type);
       const L = type.layout(s);
       viewer.rebuild(
-        { geometry: type.geometry(s, L), annotations: type.annotations(s, L, store.ui), bounds: L.bounds },
+        { geometry: projectGeometry(s, L), annotations: type.annotations(s, L, store.ui), bounds: L.bounds },
         store,
       );
     });

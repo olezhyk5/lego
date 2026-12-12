@@ -3,7 +3,7 @@ import { LEGS_MIN_H, LEGS_DEFAULT_H } from '../../../core/common/legs.js';
 import { initSections } from '../../sections.js';
 import { DIMS, setupMarkup, mainMarkup } from './templates.js';
 
-// Форма стелажа: габарити, основа, задня стінка, секції й зони. Контракт форми — див. ui/forms.js.
+// Форма стелажа: габарити, основа, секції й зони (задня стінка — у налаштуваннях проєкту, ui/settings.js). Контракт форми — див. ui/forms.js.
 
 function bind({ store, ref, update, fit }) {
   DIMS.forEach(({ id }) =>
@@ -24,13 +24,6 @@ function bind({ store, ref, update, fit }) {
     } else delete s.base;
     update(false);
   });
-
-  // Задня стінка: є — поля немає (як у пресетах), без неї — back: false
-  ref('back').addEventListener('change', e => {
-    if (e.target.checked) delete store.state.back;
-    else store.state.back = false;
-    update(false);
-  });
 }
 
 /** @type {import('../../forms.js').CreateForm} */
@@ -45,7 +38,6 @@ export function createShelvingForm({ setup, main }, app) {
     sync() {
       DIMS.forEach(({ id }) => (ref(id).value = store.state[id]));
       ref('baseLegs').checked = store.state.base === 'legs';
-      ref('back').checked = store.state.back !== false;
     },
     render: L => sections.render(L),
     refresh: L => sections.refresh(L),

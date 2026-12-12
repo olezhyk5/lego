@@ -8,7 +8,7 @@ export const SCENE_COLORS = {
 };
 
 // Плити, що стають напівпрозорими в прозорому режимі; фурнітура (ручки, штанги) і ребра лишаються видимими.
-const SHEET_MATERIALS = ['wood', 'shelf', 'back', 'front', 'worktop'];
+const SHEET_MATERIALS = ['wood', 'shelf', 'back', 'backWhite', 'front', 'worktop'];
 const SHEET_OPACITY = 0.18;
 const EDGE_OPACITY = { normal: 0.5, transparent: 0.9 };
 
@@ -28,6 +28,7 @@ export function createMaterials() {
     wood: new THREE.MeshStandardMaterial({ color: 0xdcc29a, roughness: 0.85 }),
     shelf: new THREE.MeshStandardMaterial({ color: 0xe6d2ae, roughness: 0.85 }),
     back: new THREE.MeshStandardMaterial({ color: 0xc4ab86, roughness: 0.95 }),
+    backWhite: new THREE.MeshStandardMaterial({ color: 0xf5f5f2, roughness: 0.9 }),
     front: new THREE.MeshStandardMaterial({ color: 0xf2ebdf, roughness: 0.7 }),
     worktop: new THREE.MeshStandardMaterial({ color: 0x8a8580, roughness: 0.55 }),
     handle: new THREE.MeshStandardMaterial({ color: 0x4b5563, metalness: 0.6, roughness: 0.4 }),

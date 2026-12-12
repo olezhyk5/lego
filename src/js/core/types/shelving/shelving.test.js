@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { computeLayout } from './layout.js';
 import { partsList, summary, describe as describeSections } from './parts.js';
-import { modelGeometry } from './geometry.js';
 import { annotations } from './annotations.js';
 import { validateShelving } from './validate.js';
 import { PRESETS } from './presets.js';
@@ -39,7 +38,7 @@ describe('стелаж «Стелаж 3 секції» (1200 × 1800 × 350, ц�
     expect(panel(P, 'part.shelf')).toMatchObject([{ a: 376, b: 330, q: 9 }]); // 3 секції × 3
   });
 
-  it('задня стінка ДВП зі шурупами — за замовчуванням', () => {
+  it('задня стінка ДВП зі шурупами (прибирають її налаштування проєкту, core/common/back.js)', () => {
     expect(panel(P, 'part.back')).toMatchObject([{ mat: 'hardboard', a: 1738, b: 1196, q: 1 }]); // 1800 - 2 - 60; 1200 - 4
     expect(item(P, 'part.backScrew').q).toBe(47); // 2 × (1200 + 1800) / 130 = 46,2 → 47
     expect(item(P, 'part.sideFoot').q).toBe(4); // ширина < 1400: по 2 на боковину
@@ -51,32 +50,13 @@ describe('стелаж «Стелаж 3 секції» (1200 × 1800 × 350, ц�
       params: { n: 1, w: 376 },
       children: [{ key: 'describe.shelves', params: { cnt: 3, h: 1704 } }],
     });
-    expect(summary(s, L).at(-1)).toEqual({
-      label: { key: 'export.back' },
-      value: { key: 'export.backHardboard' },
-    });
+    expect(summary(s, L).map(r => r.label.key)).toEqual(['export.overall', 'export.plinth']);
   });
 
   it('підписи зон і підсвітка вибраної секції', () => {
     const A = annotations(s, L, { sel: 1 });
     expect(A.labels).toHaveLength(3);
     expect(A.highlight).toMatchObject({ x: 18 + 376 + 18, w: 376 });
-  });
-});
-
-describe('стелаж без задньої стінки (back: false)', () => {
-  const s = preset('open', { back: false });
-  const L = computeLayout(s);
-  const P = specOf(s);
-
-  it('ні стінки, ні шурупів — ні в специфікації, ні в моделі', () => {
-    expect(panel(P, 'part.back')).toEqual([]);
-    expect(item(P, 'part.backScrew')).toBeUndefined();
-    expect(modelGeometry(s, L).boxes.filter(b => b.key === 'part.back')).toEqual([]);
-  });
-
-  it('у підсумку — без задньої стінки', () => {
-    expect(summary(s, L).at(-1).value).toEqual({ key: 'export.backNone' });
   });
 });
 
@@ -120,10 +100,9 @@ describe('validateShelving', () => {
     expect(res.errors[0].path).toEqual(['sections', 0, 'zones', 0, 'type']);
   });
 
-  it('back — лише boolean; невідомі поля відкидаються', () => {
-    expect(validateShelving(preset('open', { back: 'no' })).errors[0].path).toEqual(['back']);
+  it('невідомі поля відкидаються (задня стінка — у settings.back, а не в полі back)', () => {
     const res = validateShelving(preset('open', { back: false, top: { mount: 'over' } }));
-    expect(res.ok && res.project.back).toBe(false);
+    expect(res.ok && 'back' in res.project).toBe(false);
     expect(res.ok && 'top' in res.project).toBe(false);
   });
 });

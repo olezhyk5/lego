@@ -1,4 +1,13 @@
-import { panelSize, sheetLabel, areaText, describeText, edgeText, edgeLabel, edgeLengthText } from '../core/export.js';
+import {
+  panelSize,
+  panelName,
+  sheetLabel,
+  areaText,
+  describeText,
+  edgeText,
+  edgeLabel,
+  edgeLengthText,
+} from '../core/export.js';
 import { t, tm } from '../i18n/index.js';
 
 const row = cells => `<tr>${cells}</tr>`;
@@ -13,7 +22,9 @@ const panelHead = () =>
   );
 // named — з назвою типу кромки: потрібна, лише коли типів кілька (єдиний названо в підсумку кромки)
 const panelRow = (p, named) =>
-  row(`<td>${t(p.key)}</td><td>${panelSize(p)}</td><td class="table__qty">${p.q}</td><td>${edgeText(p, named)}</td>`);
+  row(
+    `<td>${panelName(p)}</td><td>${panelSize(p)}</td><td class="table__qty">${p.q}</td><td>${edgeText(p, named)}</td>`,
+  );
 
 // Звіт під 3D: повідомлення, таблиці плит, листів, кромки й фурнітури, опис.
 /** @param {import('./app.js').App} app */

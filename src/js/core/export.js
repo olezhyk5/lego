@@ -3,12 +3,16 @@ import { getType } from './registry.js';
 import { sheetTotals } from './common/sheets.js';
 import { sheetFitWarnings } from './common/production.js';
 import { edgeRuns, edgeTotals, applyEdgeSettings } from './common/edges.js';
+import { applyBackParts, applyBackGeometry } from './common/back.js';
 import { settingsOf } from './settings.js';
 
 export const panelSize = p => `${p.a} × ${p.b}`;
+// Назва з кольором плити, якщо він є (color — core/common/back.js): «Задня стінка (ДВП), білий»
+const withColor = (name, color) => (color ? t('report.colored', { name, color: t(`color.${color}`) }) : name);
+export const panelName = p => withColor(t(p.key), p.color);
 export const sheetLabel = r =>
   t('material.sheet', {
-    name: t(`material.${r.mat}`),
+    name: withColor(t(`material.${r.mat}`), r.color),
     ...r.sheet,
     area: formatNumber((r.sheet.a * r.sheet.b) / 1e6, 2),
   });
@@ -41,9 +45,10 @@ export const describeText = d => t(d.key, { ...d.params, children: (d.children |
 export function projectReport(s) {
   const type = getType(s.type);
   const L = type.layout(s);
-  const parts = type.parts(s, L);
-  // специфікація з урахуванням налаштувань проєкту (кромка)
-  const P = { ...parts, panels: applyEdgeSettings(parts.panels, settingsOf(s).edges) };
+  const settings = settingsOf(s);
+  // специфікація з урахуванням налаштувань проєкту: задня стінка (і задні торці без неї), потім кромка
+  const parts = applyBackParts(type.parts(s, L), settings.back);
+  const P = { ...parts, panels: applyEdgeSettings(parts.panels, settings.edges) };
   return {
     type,
     L,
@@ -57,5 +62,12 @@ export function projectReport(s) {
     describe: type.describe(s, L),
   };
 }
+
+/**
+ * Геометрія для 3D і експорту з урахуванням налаштувань проєкту (задня стінка) — пара до projectReport.
+ * @param {import('./types.js').Project} s
+ * @param {any} L розрахунок type.layout(s)
+ */
+export const projectGeometry = (s, L) => applyBackGeometry(getType(s.type).geometry(s, L), settingsOf(s).back);
 
 export const fileBase = s => getType(s.type).fileBase(s);

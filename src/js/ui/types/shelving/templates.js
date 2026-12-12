@@ -10,17 +10,13 @@ export const DIMS = [
   { id: 'plinth', labelKey: 'sidebar.plinth', min: 0, max: 200 },
 ];
 
-// Над 3D на мобільному: габарити, основа (цоколь / регульовані опори) і задня стінка
+// Над 3D на мобільному: габарити й основа (цоколь / регульовані опори); задня стінка — у налаштуваннях проєкту
 export const setupMarkup = () => `<section class="card">
     <h2 class="card__title">${t('sidebar.dimensions')}</h2>
     <div class="dims">${DIMS.map(dimField).join('')}</div>
     <label class="check">
       <input class="check__input" type="checkbox" data-ref="baseLegs">
       <span>${t('sidebar.baseLegs')}</span>
-    </label>
-    <label class="check">
-      <input class="check__input" type="checkbox" data-ref="back">
-      <span>${t('sidebar.back')}</span>
     </label>
   </section>`;
 

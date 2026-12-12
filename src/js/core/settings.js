@@ -1,12 +1,14 @@
 import { EDGES, MATERIALS, DEFAULT_MATERIAL } from '../config/materials.js';
 import { deepEqual } from '../utils/helpers.js';
+import { BACK_COLORS } from './common/back.js';
 
 // Налаштування проєкту (поле settings, спільне для всіх типів): впливають на специфікацію, а згодом і на ціну.
-// Поки лише кромка: товщина на видимих і невидимих торцях ДСП, мм; 0 — без кромки.
-// Немає поля (або частини) → значення за замовчуванням, тобто як без налаштувань.
+// edges — товщина кромки на видимих і невидимих торцях ДСП, мм; 0 — без кромки.
+// back — задня стінка: enabled — чи є вона, color — колір (BACK_COLORS); застосовує core/common/back.js.
+// Немає поля (або розділу) → значення за замовчуванням, тобто як без налаштувань.
 
 /**
- * @typedef {{ edges: { visible: number, hidden: number } }} Settings
+ * @typedef {{ edges: { visible: number, hidden: number }, back: import('./common/back.js').BackSettings }} Settings
  */
 
 // Товщини на вибір: без кромки + товщини з EDGES, за зростанням
@@ -15,6 +17,7 @@ export const EDGE_THICKNESSES = [0, ...Object.values(EDGES).map(e => e.t)].sort(
 /** @type {Settings} */
 export const DEFAULT_SETTINGS = {
   edges: { visible: EDGES[MATERIALS[DEFAULT_MATERIAL].edge].t, hidden: 0 },
+  back: { enabled: true, color: 'white' },
 };
 
 /**
@@ -22,7 +25,10 @@ export const DEFAULT_SETTINGS = {
  * @param {import('./types.js').Project} s
  * @returns {Settings}
  */
-export const settingsOf = s => ({ edges: { ...DEFAULT_SETTINGS.edges, ...s.settings?.edges } });
+export const settingsOf = s => ({
+  edges: { ...DEFAULT_SETTINGS.edges, ...s.settings?.edges },
+  back: { ...DEFAULT_SETTINGS.back, ...s.settings?.back },
+});
 
 /**
  * Що записати в поле settings проєкту: undefined, якщо все за замовчуванням (поля тоді немає,
@@ -31,6 +37,24 @@ export const settingsOf = s => ({ edges: { ...DEFAULT_SETTINGS.edges, ...s.setti
  * @returns {Settings | undefined}
  */
 export const compactSettings = settings => (deepEqual(settings, DEFAULT_SETTINGS) ? undefined : settings);
+
+// Розділ edges: { visible, hidden } або null, якщо з помилкою
+function normalizeEdges(e, path, check) {
+  if (!check.object(e, path, { key: 'validate.field.settingsEdges' })) return null;
+  const visible = check.oneOf(e.visible, EDGE_THICKNESSES, [...path, 'visible'], { key: 'validate.field.edgeVisible' });
+  const hidden = check.oneOf(e.hidden, EDGE_THICKNESSES, [...path, 'hidden'], { key: 'validate.field.edgeHidden' });
+  return visible && hidden ? { visible: e.visible, hidden: e.hidden } : null;
+}
+
+// Розділ back: { enabled, color } або null, якщо з помилкою
+function normalizeBack(b, path, check) {
+  if (!check.object(b, path, { key: 'validate.field.settingsBack' })) return null;
+  const enabled = check.boolean(b.enabled, [...path, 'enabled'], { key: 'validate.field.backEnabled' });
+  const color = check.oneOf(b.color, BACK_COLORS, [...path, 'color'], { key: 'validate.field.backColor' });
+  return enabled && color ? { enabled: b.enabled, color: b.color } : null;
+}
+
+const SECTION_NORMALIZERS = { edges: normalizeEdges, back: normalizeBack };
 
 /**
  * Перевірка й нормалізація поля settings (без невідомих полів). Помилки — у check.
@@ -41,14 +65,12 @@ export const compactSettings = settings => (deepEqual(settings, DEFAULT_SETTINGS
 export function normalizeSettings(v, check) {
   const path = ['settings'];
   if (!check.object(v, path, { key: 'validate.field.settings' })) return {};
-  if (!('edges' in v)) return {};
-  const e = v.edges;
-  if (!check.object(e, [...path, 'edges'], { key: 'validate.field.settingsEdges' })) return {};
-  const visible = check.oneOf(e.visible, EDGE_THICKNESSES, [...path, 'edges', 'visible'], {
-    key: 'validate.field.edgeVisible',
+  /** @type {Partial<Settings>} */
+  const out = {};
+  Object.entries(SECTION_NORMALIZERS).forEach(([k, normalize]) => {
+    if (!(k in v)) return;
+    const section = normalize(v[k], [...path, k], check);
+    if (section) out[k] = section;
   });
-  const hidden = check.oneOf(e.hidden, EDGE_THICKNESSES, [...path, 'edges', 'hidden'], {
-    key: 'validate.field.edgeHidden',
-  });
-  return visible && hidden ? { edges: { visible: e.visible, hidden: e.hidden } } : {};
+  return out;
 }

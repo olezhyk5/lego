@@ -70,6 +70,20 @@
               "enum": [0, 0.4, 0.6, 0.8, 1, 2]
             }
           }
+        },
+        "back": {
+          "description": "Задня стінка (ДВП). enabled — чи є вона (за замовчуванням true; false — без неї й без шурупів, задні торці кромкуються як видимі), color — колір: white — білий (за замовчуванням), carcass — у колір корпусу.",
+          "type": "object",
+          "required": ["enabled", "color"],
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "color": {
+              "enum": ["white", "carcass"]
+            }
+          }
         }
       }
     }

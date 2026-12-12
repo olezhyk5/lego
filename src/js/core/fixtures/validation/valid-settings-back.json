@@ -31,6 +31,11 @@
       ]
     }
   ],
-  "back": false,
-  "base": "legs"
+  "base": "legs",
+  "settings": {
+    "back": {
+      "enabled": false,
+      "color": "carcass"
+    }
+  }
 }

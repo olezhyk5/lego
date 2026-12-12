@@ -36,7 +36,10 @@ describe('попап налаштувань', () => {
     open();
     typeInto($('[data-field="edgeHidden"]'), '0.4', 'change');
     save();
-    expect(app.store.state.settings).toEqual({ edges: { visible: 1, hidden: 0.4 } });
+    expect(app.store.state.settings).toEqual({
+      edges: { visible: 1, hidden: 0.4 },
+      back: { enabled: true, color: 'white' },
+    });
     expect(app.update).toHaveBeenCalledWith(false);
     expect(ref('modal').open).toBe(false);
   });
@@ -57,11 +60,34 @@ describe('попап налаштувань', () => {
     expect('settings' in app.store.state).toBe(false);
     expect(app.update).not.toHaveBeenCalled();
   });
+
+  it('задня стінка: за замовчуванням є, біла; кольори — білий і в колір корпусу', () => {
+    open();
+    expect($('[data-field="backEnabled"]').checked).toBe(true);
+    expect($('[data-field="backColor"]').value).toBe('white');
+    expect($$('[data-field="backColor"] option').map(o => o.textContent)).toEqual(['білий', 'у колір корпусу']);
+  });
+
+  it('задня стінка: прибрати й вибрати колір → settings.back', () => {
+    open();
+    click($('[data-field="backEnabled"]'));
+    typeInto($('[data-field="backColor"]'), 'carcass', 'change');
+    save();
+    expect(app.store.state.settings).toEqual({
+      edges: { visible: 1, hidden: 0 },
+      back: { enabled: false, color: 'carcass' },
+    });
+  });
+
+  it('збережені налаштування задньої стінки показуються в попапі', () => {
+    app.store.state.settings = { back: { enabled: false, color: 'carcass' } };
+    open();
+    expect($('[data-field="backEnabled"]').checked).toBe(false);
+    expect($('[data-field="backColor"]').value).toBe('carcass');
+  });
 });
 
 describe('розділи', () => {
-  // другий розділ — лише для перевірки перемикання (справжній поки один)
-  const OTHER = { id: 'other', titleKey: 'settings.title', body: () => '<p></p>', read: () => ({}) };
   const tab = id => $(`[data-settings-tab="${id}"]`);
   const panel = id => $(`[data-settings-panel="${id}"]`);
   const key = k => $('[role="tablist"]').dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true }));
@@ -70,44 +96,47 @@ describe('розділи', () => {
     setupDom();
     app = createTestApp();
     app.store.setProject(presetProject('wardrobe.komod'), 'wardrobe.komod');
-    initSettings(app, [...SECTIONS, OTHER]);
+    initSettings(app, SECTIONS);
     open();
   });
 
   it('ліворуч розділи, вибрано перший — «Кромка ДСП»; панель вибраного видима', () => {
-    expect($$('[data-settings-tab]').map(b => b.textContent)).toEqual(['Кромка ДСП', 'Налаштування конфігуратора']);
+    expect($$('[data-settings-tab]').map(b => b.textContent)).toEqual(['Кромка ДСП', 'Задня стінка']);
     expect(tab('edges').getAttribute('aria-selected')).toBe('true');
     expect(panel('edges').hidden).toBe(false);
-    expect(panel('other').hidden).toBe(true);
+    expect(panel('back').hidden).toBe(true);
     expect(ref('modalForm').classList.contains('is-wide')).toBe(true);
   });
 
   it('клік по розділу показує його опції', () => {
-    click(tab('other'));
-    expect(tab('other').getAttribute('aria-selected')).toBe('true');
+    click(tab('back'));
+    expect(tab('back').getAttribute('aria-selected')).toBe('true');
     expect(tab('edges').getAttribute('aria-selected')).toBe('false');
-    expect(panel('other').hidden).toBe(false);
+    expect(panel('back').hidden).toBe(false);
     expect(panel('edges').hidden).toBe(true);
   });
 
   it('стрілки перемикають розділи по колу', () => {
     key('ArrowDown');
-    expect(panel('other').hidden).toBe(false);
+    expect(panel('back').hidden).toBe(false);
     key('ArrowDown');
     expect(panel('edges').hidden).toBe(false);
   });
 
   it('зміни з прихованого розділу теж зберігаються', () => {
     typeInto($('[data-field="edgeVisible"]'), '0.8', 'change');
-    click(tab('other'));
+    click(tab('back'));
     save();
-    expect(app.store.state.settings).toEqual({ edges: { visible: 0.8, hidden: 0 } });
+    expect(app.store.state.settings).toEqual({
+      edges: { visible: 0.8, hidden: 0 },
+      back: { enabled: true, color: 'white' },
+    });
   });
 
   it('повторне відкриття — на останньому розділі', () => {
-    click(tab('other'));
+    click(tab('back'));
     click($('button[data-modal-close]'));
     open();
-    expect(panel('other').hidden).toBe(false);
+    expect(panel('back').hidden).toBe(false);
   });
 });

@@ -20,9 +20,8 @@ beforeEach(() => {
 });
 
 describe('форма стелажа', () => {
-  it('габарити, задня стінка за замовчуванням і картки секцій', () => {
+  it('габарити, основа і картки секцій', () => {
     expect(ref('W').value).toBe('1200');
-    expect(ref('back').checked).toBe(true);
     expect(ref('baseLegs').checked).toBe(false);
     expect($$('[data-section]')).toHaveLength(3);
   });
@@ -30,14 +29,6 @@ describe('форма стелажа', () => {
   it('у зоні лише види стелажа: порожня, полиці, шухляди', () => {
     const opts = [...$('[data-section="0"] [data-field="zType"]').options].map(o => o.value);
     expect(opts).toEqual(['empty', 'shelves', 'drawers']);
-  });
-
-  it('без задньої стінки → back: false, з нею — поля немає', () => {
-    click(ref('back'));
-    expect(store.state.back).toBe(false);
-    expect(app.update).toHaveBeenLastCalledWith(false);
-    click(ref('back'));
-    expect('back' in store.state).toBe(false);
   });
 
   it('«Додати секцію» додає й вибирає нову', () => {

@@ -19,7 +19,8 @@
 /**
  * Плита специфікації: розміри в мм (цілі, готові — з кромкою), mat — ключ з MATERIALS.
  * t — товщина, лише якщо відрізняється від типової MATERIALS[mat].t. edges — кромка торців.
- * @typedef {{ key: string, mat: string, a: number, b: number, q: number, t?: number, edges: Edges }} Panel
+ * color — колір плити, якщо він не колір матеріалу (зараз лише задня стінка, BACK_COLORS у core/common/back.js).
+ * @typedef {{ key: string, mat: string, a: number, b: number, q: number, t?: number, edges: Edges, color?: string }} Panel
  */
 
 /**

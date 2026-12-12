@@ -1,12 +1,13 @@
 import { settingsOf, compactSettings } from '../core/settings.js';
 import { t } from '../i18n/index.js';
-import { settingsDialog, edgesSettings } from './templates/settings.js';
+import { settingsDialog, edgesSettings, backSettings } from './templates/settings.js';
 
 // Попап «Налаштування конфігуратора» (кнопка в тулбарі): ліворуч розділи, праворуч опції розділу.
 // Налаштування — частина проєкту (поле settings, core/settings.js): зберігаються з ним у файл і сховище.
 // Вибір — чернетка: у проєкт потрапляє лише після «Зберегти», разом з усіх розділів; значення за замовчуванням — поля немає.
 
-const fieldValue = (body, field) => Number(body.querySelector(`[data-field="${field}"]`).value);
+const fieldOf = (body, field) => body.querySelector(`[data-field="${field}"]`);
+const fieldValue = (body, field) => Number(fieldOf(body, field).value);
 
 // Розділи по порядку. Новий розділ: шаблон у ui/templates/settings.js, поле в core/settings.js і рядок тут;
 // read(body) повертає свою частину налаштувань.
@@ -16,6 +17,14 @@ export const SECTIONS = [
     titleKey: 'settings.edges',
     body: edgesSettings,
     read: body => ({ edges: { visible: fieldValue(body, 'edgeVisible'), hidden: fieldValue(body, 'edgeHidden') } }),
+  },
+  {
+    id: 'back',
+    titleKey: 'settings.back',
+    body: backSettings,
+    read: body => ({
+      back: { enabled: fieldOf(body, 'backEnabled').checked, color: fieldOf(body, 'backColor').value },
+    }),
   },
 ];
 

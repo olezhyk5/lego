@@ -19,7 +19,6 @@ export function normalizeShelving(s, check) {
   for (const k of ['W', 'H', 'D']) if (check.number(s[k], [k], field(k), 1, MAX_MM)) out[k] = s[k];
   if (check.number(s.plinth, ['plinth'], field('plinth'), 0, MAX_SMALL_MM)) out.plinth = s.plinth;
   if (s.base !== undefined && check.oneOf(s.base, CARCASS_BASES, ['base'], field('base'))) out.base = s.base;
-  if (s.back !== undefined && check.boolean(s.back, ['back'], field('back'))) out.back = s.back;
   const sections = normalizeSections(s.sections, check, { zoneTypes: ZONE_TYPES, countable: COUNTABLE_ZONES });
   if (sections) out.sections = sections;
   return out;

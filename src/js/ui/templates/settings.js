@@ -1,5 +1,6 @@
 import { t, formatNumber } from '../../i18n/index.js';
 import { EDGE_THICKNESSES } from '../../core/settings.js';
+import { BACK_COLORS } from '../../core/common/back.js';
 
 // Розмітка попапу «Налаштування конфігуратора»: ліворуч розділи (вкладки), праворуч опції вибраного розділу.
 // Панелі всіх розділів рендеряться одразу, невибрані — hidden: зміни в кількох розділах зберігаються разом.
@@ -25,6 +26,20 @@ export const edgesSettings = settings => `<div class="field-grid">
     ${edgeSelect('edgeHidden', 'settings.edgeHidden', settings.edges.hidden)}
   </div>
   <p class="hint">${t('settings.edgesHint')}</p>`;
+
+// Розділ «Задня стінка»: чи є вона і її колір
+export const backSettings = settings => `<label class="check">
+    <input class="check__input" type="checkbox" data-field="backEnabled"${settings.back.enabled ? ' checked' : ''}>
+    <span>${t('settings.backEnabled')}</span>
+  </label>
+  <div class="field-grid">
+    <label class="field">${t('settings.backColor')}
+      <select class="select" data-field="backColor">${BACK_COLORS.map(
+        c => `<option value="${c}"${c === settings.back.color ? ' selected' : ''}>${t(`color.${c}`)}</option>`,
+      ).join('')}</select>
+    </label>
+  </div>
+  <p class="hint">${t('settings.backHint')}</p>`;
 
 const tabId = (uid, id) => `${uid}-settings-tab-${id}`;
 const panelId = (uid, id) => `${uid}-settings-${id}`;

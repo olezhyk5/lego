@@ -5,9 +5,6 @@ import { layoutSections, sectionLegRows } from '../../common/sections.js';
 import { legsLowWarning } from '../../common/legs.js';
 import { SIDE_FOOT_OUT } from '../../common/side-feet.js';
 
-// Задня стінка: немає поля → є (ДВП), back: false — без неї
-export const hasBack = s => s.back !== false;
-
 // Розраховує фактичні розміри секцій і зон + помилки/попередження.
 // Корпус — як у шафи (кришка між боковинами, цоколь або ніжки), наповнення на всю глибину D.
 export function computeLayout(s) {
@@ -27,5 +24,5 @@ export function computeLayout(s) {
     if (low) warns.push(low);
   }
   const bounds = { W: s.W, H: s.H, D: s.D };
-  return { secs, innerW, Hin, y0, yTop, secH, inD, back: hasBack(s), carcass: C, legs, bounds, errs, warns };
+  return { secs, innerW, Hin, y0, yTop, secH, inD, carcass: C, legs, bounds, errs, warns };
 }

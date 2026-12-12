@@ -15,7 +15,7 @@ export function partsList(s, L) {
   L.secs.forEach(c => c.zones.forEach(z => addZoneParts(P, c, z, L.inD)));
   addSideFeetParts(P, s.W);
   if (L.legs.length) P.item('part.leg', msg('itemSize.leg', { h: round(s.plinth) }), legCount(L.legs));
-  if (L.back) addBackParts(P, s, L.carcass);
+  addBackParts(P, s, L.carcass);
   return P.result();
 }
 
@@ -30,6 +30,5 @@ export function summary(s, L) {
       label: msg('export.plinth'),
       value: L.carcass.base === 'legs' ? msg('export.plinthOnLegs', { h: s.plinth }) : s.plinth,
     },
-    { label: msg('export.back'), value: msg(L.back ? 'export.backHardboard' : 'export.backNone') },
   ];
 }

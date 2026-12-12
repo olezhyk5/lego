@@ -8,7 +8,7 @@ import { addZoneGeometry, addDividersGeometry } from '../../common/sections.js';
 export function modelGeometry(s, L) {
   const G = geometryBuilder();
   const D = L.inD;
-  addCarcassGeometry(G, s, L.carcass, { back: L.back });
+  addCarcassGeometry(G, s, L.carcass);
   addSideFeetGeometry(G, s.W, s.D);
   if (L.legs.length) addLegGeometry(G, L.legs, s.plinth, plinthZ(s));
   addDividersGeometry(G, L, D);

@@ -28,7 +28,6 @@ export default {
     depth: 'Глибина',
     plinth: 'Цоколь',
     baseLegs: 'Регульовані опори',
-    back: 'Задня стінка (ДВП)',
     sections: 'Секції (зліва направо)',
     addSection: '+ Додати секцію',
     topZone: 'Спільна верхня зона',
@@ -207,6 +206,11 @@ export default {
     edgeHidden: 'Невидимі торці',
     edgeNone: 'Без кромки',
     edgeMm: '{t} мм',
+    back: 'Задня стінка',
+    backEnabled: 'Задня стінка (ДВП)',
+    backColor: 'Колір',
+    backHint:
+      'Без задньої стінки в специфікації немає ДВП і шурупів, а задні торці корпусу, перегородок і полиць кромкуються як видимі.',
   },
   topSettings: {
     double: 'Потовщена кришка (2 плити)',
@@ -245,6 +249,7 @@ export default {
     },
   },
   report: {
+    colored: '{name}, {color}',
     toggle: 'Специфікація',
     collapse: 'Згорнути плити й елементи',
     expand: 'Розгорнути плити й елементи',
@@ -283,6 +288,11 @@ export default {
     hardboard: 'ДВП',
     worktop: 'Стільниця',
     sheet: '{name}, лист {a} × {b} ({area} м²)',
+  },
+  // Кольори плит (зараз — задньої стінки, core/common/back.js)
+  color: {
+    white: 'білий',
+    carcass: 'у колір корпусу',
   },
   part: {
     side: 'Боковина',
@@ -368,9 +378,6 @@ export default {
       kitchen: 'Опис модулів (зліва направо)',
       shelving: 'Опис секцій (зліва направо, зони зверху вниз)',
     },
-    back: 'Задня стінка',
-    backHardboard: 'ДВП',
-    backNone: 'без задньої стінки',
     kitchenCarcass: 'Корпус модулів (В × Г), мм',
     legs: 'Ніжки, мм',
     worktop: 'Стільниця',
@@ -410,6 +417,9 @@ export default {
       project: 'Проєкт',
       settings: 'Налаштування',
       settingsEdges: 'Налаштування кромки',
+      settingsBack: 'Налаштування задньої стінки',
+      backEnabled: 'Задня стінка',
+      backColor: 'Колір задньої стінки',
       edgeVisible: 'Кромка видимих торців',
       edgeHidden: 'Кромка невидимих торців',
       W: 'Ширина',
@@ -417,7 +427,6 @@ export default {
       D: 'Глибина',
       plinth: 'Цоколь',
       base: 'Основа корпусу',
-      back: 'Задня стінка',
       top: 'Кришка',
       topMount: 'Кріплення кришки',
       topDouble: 'Потовщена кришка',

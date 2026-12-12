@@ -107,11 +107,11 @@ export function addBackParts(P, s, C) {
 }
 
 /**
- * Геометрія корпусу разом із задньою стінкою (back: false — без неї). Кожна плита — окремий бокс, як у специфікації.
+ * Геометрія корпусу разом із задньою стінкою (без неї — налаштування проєкту, core/common/back.js). Кожна плита — окремий бокс, як у специфікації.
  * @param {import('./geometry-builder.js').GeometryBuilder} G
  * @param {Carcass} C
  */
-export function addCarcassGeometry(G, s, C, { back = true } = {}) {
+export function addCarcassGeometry(G, s, C) {
   const { sideH, topW, topX, topD, topZ, topT, topQ, backH, floorY, plinthH, bottomY } = C;
   G.panel('part.side', 'wood', 0, floorY, 0, T, sideH, s.D);
   G.panel('part.side', 'wood', s.W - T, floorY, 0, T, sideH, s.D);
@@ -119,7 +119,6 @@ export function addCarcassGeometry(G, s, C, { back = true } = {}) {
   G.panel('part.top', 'wood', topX, s.H - topT, topZ, topW, topT, topD, undefined, [], null, topQ);
   G.panel('part.bottom', 'wood', T, bottomY, 0, s.W - 2 * T, T, s.D);
   if (plinthH > 0) G.panel('part.plinth', 'wood', T, floorY, plinthZ(s), s.W - 2 * T, plinthH, T);
-  if (!back) return;
   const backT = thickness('hardboard');
   G.panel('part.back', 'back', BACK_INSET, bottomY, -backT, s.W - 2 * BACK_INSET, backH, backT, 'hardboard');
 }
