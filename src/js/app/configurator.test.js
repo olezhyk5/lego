@@ -128,7 +128,7 @@ describe('мова', () => {
     const onLocaleChange = vi.fn();
     const { root } = mount({ locale: 'en', onLocaleChange });
     expect(getLocale()).toBe('en');
-    expect(ref(root, 'csv').textContent).toBe('CSV for designer');
+    expect(ref(root, 'saveJson').textContent).toBe('Save');
     expect(onLocaleChange).toHaveBeenLastCalledWith('en', expect.any(Function));
     expect(onLocaleChange.mock.lastCall[1]('app.title')).toBe('Furniture builder');
     typeInto(ref(root, 'locale'), 'uk', 'change');
@@ -146,7 +146,7 @@ describe('мова', () => {
     const a = mount();
     const b = mount();
     typeInto(ref(a.root, 'locale'), 'en', 'change');
-    expect(ref(b.root, 'csv').textContent).toBe('CSV for designer');
+    expect(ref(b.root, 'saveJson').textContent).toBe('Save');
     expect(ref(b.root, 'locale').value).toBe('en');
     expect(b.root.lang).toBe('en');
   });
@@ -155,7 +155,7 @@ describe('мова', () => {
 describe('опція ui', () => {
   it('вимкнені частини не малюються, решта працює', () => {
     const { root } = mount({ ui: { presets: false, export: false, files: false, locale: false } });
-    ['presets', 'png', 'csv', 'saveJson', 'loadJson', 'fileIn', 'locale'].forEach(name =>
+    ['presets', 'png', 'saveJson', 'loadJson', 'fileIn', 'locale'].forEach(name =>
       expect(ref(root, name), name).toBe(null),
     );
     expect(ref(root, 'resetView')).not.toBe(null);

@@ -10,7 +10,7 @@
       "const": 2
     },
     "type": {
-      "enum": ["wardrobe", "kitchen"]
+      "enum": ["wardrobe", "kitchen", "shelving"]
     }
   },
   "allOf": [
@@ -36,6 +36,18 @@
       },
       "then": {
         "$ref": "types/kitchen.v2.schema.json"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "shelving"
+          }
+        }
+      },
+      "then": {
+        "$ref": "types/shelving.v2.schema.json"
       }
     }
   ],

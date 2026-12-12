@@ -1,0 +1,270 @@
+import { T, GAP } from '../../config/constants.js';
+import { isAuto, round } from '../../utils/helpers.js';
+import { msg } from './msg.js';
+import { drawerWarnings, drawerDepth, drawerBox, addDrawerParts, addDrawerGeometry } from './drawers.js';
+import { thickness } from './geometry-builder.js';
+import { LEG, legRows } from './legs.js';
+
+// Секції зліва направо із зонами зверху вниз (шафа, стелаж). Спільні види зон — порожня, полиці, шухляди;
+// інші види (штанга тощо) тип додає сам через параметри-обробники. Поля проєкту: W, sections.
+
+// Види зон, які знає цей блок; у яких є поле «кількість»
+export const SECTION_ZONES = ['empty', 'shelves', 'drawers'];
+export const SECTION_COUNTABLE = ['shelves', 'drawers'];
+
+// Розміри, потрібні лише для моделі (у специфікації їх немає), мм
+const SHELF_SETBACK = 20; // полиці коротші за глибину наповнення (у специфікації — inD - 20)
+const HANDLE_H = 12;
+const HANDLE_D = 18; // виліт ручки від фасаду
+const HANDLE_MAX_W = 180;
+const HANDLE_W_RATIO = 0.35; // ширина ручки від ширини секції
+
+// Висота фасаду шухляди в зоні h: edges — зазори зверху й знизу зони разом, між фасадами — GAP
+export function drawerFront(h, cnt, edges = 2 * GAP) {
+  return (h - edges - (cnt - 1) * GAP) / cnt;
+}
+
+// Чи стоїть плита під зоною j: між двома зонами шухляд її немає — фасади йдуть суцільним рядом
+export function hasShelfBelow(zones, j) {
+  return j < zones.length - 1 && !(zones[j].type === 'drawers' && zones[j + 1].type === 'drawers');
+}
+
+/**
+ * Ширини секцій і висоти зон + помилки/попередження (у errs / warns).
+ * y0 — низ простору секцій (верх дна), secTop — верх (низ кришки або полиці над секціями),
+ * inD — глибина наповнення. zoneWarnings({ z, name, h, w, inD }) — перевірки видів зон типу (напр. штанга).
+ * @param {{ W: number, sections: any[] }} s
+ * @param {{ y0: number, secTop: number, inD: number, zoneWarnings?: (zone: any) => any[] }} opts
+ * @param {any[]} errs
+ * @param {any[]} warns
+ */
+export function layoutSections(s, { y0, secTop, inD, zoneWarnings = () => [] }, errs, warns) {
+  const n = s.sections.length;
+  const innerW = s.W - 2 * T - Math.max(0, n - 1) * T;
+  let fW = 0,
+    aW = 0;
+  s.sections.forEach(c => (isAuto(c.width) ? aW++ : (fW += +c.width || 0)));
+  const autoW = aW ? (innerW - fW) / aW : 0;
+  if (aW && autoW < 100) errs.push(msg('check.widthsOverflow', { auto: round(autoW) }));
+  if (!aW && Math.abs(fW - innerW) > 1)
+    errs.push(msg('check.widthsMismatch', { sum: round(fW), avail: round(innerW) }));
+
+  const secH = secTop - y0;
+  let x = T;
+  const secs = s.sections.map((c, i) => {
+    const name = msg('section.name', { n: i + 1 });
+    const w = isAuto(c.width) ? autoW : +c.width || 0;
+    let fH = 0,
+      aH = 0;
+    c.zones.forEach(z => (isAuto(z.height) ? aH++ : (fH += +z.height || 0)));
+    const shelves = c.zones.filter((_, j) => hasShelfBelow(c.zones, j)).length;
+    const avail = secH - shelves * T;
+    const autoH = aH ? (avail - fH) / aH : 0;
+    if (aH && autoH < 60) errs.push(msg('check.heightsOverflow', { name, auto: round(autoH) }));
+    if (!aH && c.zones.length && Math.abs(fH - avail) > 1)
+      errs.push(msg('check.heightsMismatch', { name, sum: round(fH), avail: round(avail) }));
+    if (w > 0 && w < 250) warns.push(msg('check.narrowSection', { name, w: round(w) }));
+    if (w > 1000) warns.push(msg('check.wideSection', { name, w: round(w) }));
+
+    let y = secTop;
+    const zones = c.zones.map((z, j) => {
+      const h = isAuto(z.height) ? autoH : +z.height || 0;
+      const top = y,
+        bottom = y - h;
+      const shelfBelow = hasShelfBelow(c.zones, j);
+      y = bottom - (shelfBelow ? T : 0);
+      const zn = msg('zone.name', { n: i + 1, z: j + 1 });
+      const cnt = Math.max(1, +z.count || 1);
+      // на стику із сусідньою зоною шухляд — половина зазору з кожного боку, разом GAP
+      const gapTop = j > 0 && !hasShelfBelow(c.zones, j - 1) ? GAP / 2 : GAP;
+      const gapBottom = j < c.zones.length - 1 && !shelfBelow ? GAP / 2 : GAP;
+      const front = z.type === 'drawers' ? drawerFront(h, cnt, gapTop + gapBottom) : 0;
+      warns.push(...zoneWarnings({ z, name: zn, h, w, inD }));
+      if (z.type === 'drawers') {
+        if (front < 100) warns.push(msg('check.drawerSmall', { name: zn, h: round(front) }));
+        if (front > 350) warns.push(msg('check.drawerLarge', { name: zn, h: round(front) }));
+        if (top > 1300) warns.push(msg('check.drawersHigh', { name: zn, top: round(top) }));
+        warns.push(...drawerWarnings({ name: zn, frontW: w - 2 * GAP, depth: drawerDepth(inD) }));
+      }
+      if (z.type === 'shelves') {
+        const gap = (h - cnt * T) / (cnt + 1);
+        if (gap < 150) warns.push(msg('check.shelvesTight', { name: zn, gap: round(gap) }));
+      }
+      return Object.assign({}, z, { h, top, bottom, cnt, shelfBelow, front, gapBottom });
+    });
+    const out = { i, x, w, zones };
+    x += w + T;
+    return out;
+  });
+  return { secs, innerW, secH };
+}
+
+/**
+ * Ряди ніжок під секціями (ліві краї): обов'язкові — впритул до боковин (ті йдуть до підлоги) і по осях
+ * перегородок, між ними — проміжні (legRows)
+ */
+export function sectionLegRows(W, secs) {
+  const dividers = secs.slice(0, -1).map(c => c.x + c.w + T / 2 - LEG / 2);
+  return legRows([T, ...dividers, W - T - LEG]);
+}
+
+/**
+ * Плити й фурнітура однієї зони спільних видів (і полиця під зоною).
+ * @param {import('./parts-builder.js').PartsBuilder} P
+ */
+export function addZoneParts(P, c, z, inD) {
+  if (z.shelfBelow) P.panel('part.zoneShelf', c.w, inD, 1);
+  if (z.type === 'shelves') P.panel('part.shelf', c.w, inD - SHELF_SETBACK, z.cnt);
+  if (z.type === 'drawers') {
+    const fw = c.w - 2 * GAP,
+      fh = z.front;
+    P.panel('part.drawerFront', fw, fh, z.cnt);
+    addDrawerParts(P, drawerBox(c.w, fh, inD), z.cnt);
+    P.item('part.handle', msg('itemSize.handle'), z.cnt); // по одній на фасад
+  }
+}
+
+/**
+ * Геометрія однієї зони спільних видів (і полиця під зоною); наповнення — від z = 0 до D.
+ * @param {import('./geometry-builder.js').GeometryBuilder} G
+ */
+export function addZoneGeometry(G, c, z, D) {
+  if (z.shelfBelow) G.panel('part.zoneShelf', 'shelf', c.x, z.bottom - T, 0, c.w, T, D);
+  if (z.type === 'shelves') {
+    const gap = (z.h - z.cnt * T) / (z.cnt + 1);
+    for (let k = 0; k < z.cnt; k++)
+      G.panel('part.shelf', 'shelf', c.x, z.bottom + gap * (k + 1) + T * k, 0, c.w, T, D - SHELF_SETBACK);
+  }
+  if (z.type === 'drawers') {
+    const fh = z.front;
+    const frontT = thickness(); // фасад з ДСП, як у специфікації
+    const hw = Math.min(c.w * HANDLE_W_RATIO, HANDLE_MAX_W);
+    for (let k = 0; k < z.cnt; k++) {
+      const y = z.bottom + z.gapBottom + (fh + GAP) * k;
+      const box = drawerBox(c.w, fh, D);
+      G.moving([0, 0, 1], box.depth, () => {
+        G.panel('part.drawerFront', 'front', c.x + GAP, y, D - frontT, c.w - 2 * GAP, fh, frontT);
+        G.hardware('part.handle', 'handle', c.x + c.w / 2 - hw / 2, y + fh * 0.62, D, hw, HANDLE_H, HANDLE_D);
+        addDrawerGeometry(G, box, c.x, y, D - frontT);
+      });
+    }
+  }
+}
+
+/** Перегородки між секціями (геометрія) */
+export function addDividersGeometry(G, L, D) {
+  L.secs.forEach((c, idx) => {
+    if (idx < L.secs.length - 1) G.panel('part.divider', 'wood', c.x + c.w, L.y0, 0, T, L.secH, D);
+  });
+}
+
+/** Рядок опису зони спільного виду {key, params} або null (інший вид — опише тип) */
+export function zoneMsg(z) {
+  const h = round(z.h);
+  if (z.type === 'empty') return msg('describe.empty', { h });
+  if (z.type === 'shelves') return msg('describe.shelves', { cnt: z.cnt, h });
+  if (z.type === 'drawers') return msg('describe.drawers', { cnt: z.cnt, front: round(z.front), h });
+  return null;
+}
+
+/**
+ * Опис секцій: [{key, params, children}]; zoneText(z) — опис зони (за замовчуванням спільні види)
+ */
+export const describeSections = (L, zoneText = zoneMsg) =>
+  L.secs.map(c => ({
+    key: 'describe.section',
+    params: { n: c.i + 1, w: round(c.w) },
+    children: c.zones.map(zoneText).filter(Boolean),
+  }));
+
+/** Рядки підпису зони спільного виду в 3D або null */
+export function zoneLabelLines(z) {
+  if (z.type === 'empty') return [`${round(z.h)}`];
+  if (z.type === 'shelves') return [msg('viewer.label.shelves', { cnt: z.cnt }), `${round(z.h)}`];
+  if (z.type === 'drawers')
+    return [msg('viewer.label.drawers', { cnt: z.cnt }), msg('viewer.label.drawersFront', { front: round(z.front) })];
+  return null;
+}
+
+/**
+ * Розмірні лінії, підписи зон і підсвітка вибраної секції (формат — Annotations у core/types.js).
+ * labelLines(z) — рядки підпису зони (за замовчуванням спільні види).
+ * @returns {{ dims: any[], labels: any[], highlight: any, lh: number }} lh — висота підпису, мм сцени
+ */
+export function sectionsAnnotations(s, L, { sel }, labelLines = zoneLabelLines) {
+  const lh = Math.max(s.W, s.H, s.D) / 42; // висота підпису, мм сцени
+  const o = lh * 2.2; // відступ розмірних ліній від корпусу
+  const dims = [];
+  const dim = (from, to, text, tick, k) => dims.push({ from, to, text, tick, size: lh * k });
+  const UP = [0, 1, 0],
+    SIDE = [1, 0, 0];
+
+  dim([0, s.H + o * 2.1, s.D], [s.W, s.H + o * 2.1, s.D], `${s.W}`, UP, 1);
+  if (L.secs.length > 1)
+    L.secs.forEach(c => dim([c.x, s.H + o, s.D], [c.x + c.w, s.H + o, s.D], `${round(c.w)}`, UP, 0.85));
+  dim([-o, 0, s.D], [-o, s.H, s.D], `${s.H}`, SIDE, 1);
+  dim([s.W + o, 0, 0], [s.W + o, 0, s.D], `${s.D}`, SIDE, 1);
+  if (s.plinth > 0) dim([s.W + o, 0, s.D], [s.W + o, s.plinth, s.D], `${s.plinth}`, SIDE, 0.75);
+
+  const labels = L.secs.flatMap(c =>
+    c.zones.map(z => ({
+      lines: labelLines(z) ?? [`${round(z.h)}`],
+      pos: [c.x + c.w / 2, (z.top + z.bottom) / 2, s.D + 25],
+      size: lh * 0.8,
+      style: 'zone',
+    })),
+  );
+
+  const selSec = L.secs[sel];
+  const highlight =
+    selSec && L.secs.length > 1 ? { x: selSec.x, y: L.y0, z: 0, w: selSec.w, h: L.secH, d: s.D + 2 } : null;
+
+  return { dims, labels, highlight, lh };
+}
+
+// Межі формату навмисно широкі: це перевірка формату, а не конструкції (її робить check.* у layout)
+const MAX_MM = 10000;
+const MAX_ITEMS = 30; // секцій, зон у секції
+const MAX_COUNT = 20; // полиць / шухляд у зоні
+
+const field = (name, params) => ({ key: `validate.field.${name}`, params });
+
+/** @param {import('../validate.js').Checker} check */
+function normalizeZone(z, i, j, check, zoneTypes, countable) {
+  const path = ['sections', i, 'zones', j];
+  const p = { n: i + 1, z: j + 1 };
+  if (!check.object(z, path, field('zone', p))) return null;
+  const out = {};
+  if (check.oneOf(z.type, zoneTypes, [...path, 'type'], field('zoneType', p))) out.type = z.type;
+  if (check.autoOrNumber(z.height, [...path, 'height'], field('zoneHeight', p), 1, MAX_MM)) out.height = z.height;
+  if (countable.includes(z.type)) {
+    if (check.integer(z.count, [...path, 'count'], field('zoneCount', p), 1, MAX_COUNT)) out.count = z.count;
+  } else if (Number.isInteger(z.count) && z.count >= 1 && z.count <= MAX_COUNT) {
+    // у зоні без кількості поле не перевіряємо: UI зберігає його, щоб не губити при зміні типу
+    out.count = z.count;
+  }
+  return out;
+}
+
+/** @param {import('../validate.js').Checker} check */
+function normalizeSection(c, i, check, zoneTypes, countable) {
+  const path = ['sections', i];
+  const p = { n: i + 1 };
+  if (!check.object(c, path, field('section', p))) return null;
+  const out = {};
+  if (check.autoOrNumber(c.width, [...path, 'width'], field('sectionWidth', p), 1, MAX_MM)) out.width = c.width;
+  if (check.array(c.zones, [...path, 'zones'], field('zones', p), 1, MAX_ITEMS))
+    out.zones = c.zones.map((z, j) => normalizeZone(z, i, j, check, zoneTypes, countable));
+  return out;
+}
+
+/**
+ * Поле sections: перевірка + нормалізація (невідомі поля відкидаються). undefined — поле з помилкою.
+ * @param {any} sections
+ * @param {import('../validate.js').Checker} check
+ * @param {{ zoneTypes: string[], countable: string[] }} kinds види зон типу і ті, що мають кількість
+ */
+export function normalizeSections(sections, check, { zoneTypes, countable }) {
+  if (!check.array(sections, ['sections'], field('sections'), 1, MAX_ITEMS)) return undefined;
+  return sections.map((c, i) => normalizeSection(c, i, check, zoneTypes, countable));
+}

@@ -1,0 +1,30 @@
+{
+  "version": 2,
+  "type": "shelving",
+  "W": 800,
+  "H": 2000,
+  "D": 300,
+  "plinth": 60,
+  "sections": [
+    {
+      "width": "auto",
+      "zones": [
+        {
+          "type": "shelves",
+          "count": 4,
+          "height": "auto"
+        }
+      ]
+    },
+    {
+      "width": "auto",
+      "zones": [
+        {
+          "type": "shelves",
+          "count": 4,
+          "height": "auto"
+        }
+      ]
+    }
+  ]
+}

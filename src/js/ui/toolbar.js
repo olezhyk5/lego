@@ -1,6 +1,6 @@
 import { parseProject } from '../core/store.js';
 import { presetTypes } from '../core/presets.js';
-import { exportRows, toCsv, fileBase } from '../core/export.js';
+import { fileBase } from '../core/export.js';
 import { download, readText } from '../utils/file.js';
 import { t, LOCALES, getLocale } from '../i18n/index.js';
 
@@ -33,10 +33,6 @@ export function createToolbar(app) {
     if (viewer) viewer.setTransparent(store.transparent);
   });
   on('resetView', 'click', app.fit);
-
-  on('csv', 'click', () => {
-    download(toCsv(exportRows(store.state)), `${fileBase(store.state)}.csv`, 'text/csv;charset=utf-8');
-  });
 
   on('png', 'click', () => {
     if (!viewer) return;

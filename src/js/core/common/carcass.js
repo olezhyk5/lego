@@ -7,9 +7,13 @@ import {
   DEFAULT_BASE,
 } from '../../config/constants.js';
 import { thickness } from './geometry-builder.js';
+import { msg } from './msg.js';
 
 // Корпус (спільний для корпусних типів): боковини, кришка, дно, цоколь, задня стінка.
 // s — поля проєкту: W, H, D, plinth, base?, top?
+
+// Шурупи 3,5 × 16 мм задньої стінки: один на кожні BACK_SCREW_STEP мм периметра 2 × (W + H), вгору до цілого
+export const BACK_SCREW_STEP = 130;
 
 // Розміри, потрібні лише для моделі (у специфікації їх немає), мм
 const PLINTH_SETBACK = 30; // відступ цоколя від передньої площини
@@ -89,12 +93,25 @@ export function addBackPanel(P, s, C) {
   P.panel('part.back', C.backH, s.W - 4, 1, 'hardboard');
 }
 
+// Шурупи задньої стінки: периметр 2 × (W + H) / BACK_SCREW_STEP, вгору до цілого
+export const backScrewCount = s => Math.ceil((2 * (s.W + s.H)) / BACK_SCREW_STEP);
+
 /**
- * Геометрія корпусу разом із задньою стінкою. Кожна плита — окремий бокс, як у специфікації.
+ * Задня стінка разом із шурупами кріплення
+ * @param {import('./parts-builder.js').PartsBuilder} P
+ * @param {Carcass} C
+ */
+export function addBackParts(P, s, C) {
+  addBackPanel(P, s, C);
+  P.item('part.backScrew', msg('itemSize.backScrew'), backScrewCount(s));
+}
+
+/**
+ * Геометрія корпусу разом із задньою стінкою (back: false — без неї). Кожна плита — окремий бокс, як у специфікації.
  * @param {import('./geometry-builder.js').GeometryBuilder} G
  * @param {Carcass} C
  */
-export function addCarcassGeometry(G, s, C) {
+export function addCarcassGeometry(G, s, C, { back = true } = {}) {
   const { sideH, topW, topX, topD, topZ, topT, topQ, backH, floorY, plinthH, bottomY } = C;
   G.panel('part.side', 'wood', 0, floorY, 0, T, sideH, s.D);
   G.panel('part.side', 'wood', s.W - T, floorY, 0, T, sideH, s.D);
@@ -102,6 +119,7 @@ export function addCarcassGeometry(G, s, C) {
   G.panel('part.top', 'wood', topX, s.H - topT, topZ, topW, topT, topD, undefined, [], null, topQ);
   G.panel('part.bottom', 'wood', T, bottomY, 0, s.W - 2 * T, T, s.D);
   if (plinthH > 0) G.panel('part.plinth', 'wood', T, floorY, plinthZ(s), s.W - 2 * T, plinthH, T);
+  if (!back) return;
   const backT = thickness('hardboard');
   G.panel('part.back', 'back', BACK_INSET, bottomY, -backT, s.W - 2 * BACK_INSET, backH, backT, 'hardboard');
 }

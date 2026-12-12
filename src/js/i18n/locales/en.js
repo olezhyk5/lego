@@ -8,7 +8,6 @@ export default {
     transparent: 'X-ray mode',
     resetView: 'Reset view',
     png: 'PNG',
-    csv: 'CSV for designer',
     save: 'Save',
     open: 'Open',
     locale: 'Interface language',
@@ -28,6 +27,7 @@ export default {
     depth: 'Depth',
     plinth: 'Plinth',
     baseLegs: 'Adjustable legs',
+    back: 'Back panel (hardboard)',
     sections: 'Sections (left to right)',
     addSection: '+ Add section',
     topZone: 'Shared top zone',
@@ -42,6 +42,7 @@ export default {
   type: {
     wardrobe: 'Wardrobes',
     kitchen: 'Kitchens',
+    shelving: 'Shelving units',
   },
   preset: {
     wardrobe: {
@@ -58,6 +59,11 @@ export default {
       full: 'Kitchen with tall unit and fridge',
       cornerL: 'L-shaped kitchen',
       cornerU: 'U-shaped kitchen',
+    },
+    shelving: {
+      open: '3-section shelving unit',
+      books: 'Bookcase',
+      drawers: 'Shelving unit with drawers',
     },
   },
   section: {
@@ -247,6 +253,7 @@ export default {
     describe: {
       wardrobe: 'Sections (top to bottom)',
       kitchen: 'Modules (left to right)',
+      shelving: 'Sections (top to bottom)',
     },
     part: 'Part',
     item: 'Item',
@@ -359,7 +366,11 @@ export default {
     describe: {
       wardrobe: 'Sections (left to right, zones top to bottom)',
       kitchen: 'Modules (left to right)',
+      shelving: 'Sections (left to right, zones top to bottom)',
     },
+    back: 'Back panel',
+    backHardboard: 'hardboard',
+    backNone: 'no back panel',
     kitchenCarcass: 'Module carcass (H × D), mm',
     legs: 'Legs, mm',
     worktop: 'Worktop',
@@ -406,6 +417,7 @@ export default {
       D: 'Depth',
       plinth: 'Plinth',
       base: 'Carcass base',
+      back: 'Back panel',
       top: 'Top panel',
       topMount: 'Top panel mounting',
       topDouble: 'Thick top',

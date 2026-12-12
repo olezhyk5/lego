@@ -8,7 +8,6 @@ export default {
     transparent: 'Прозорий режим',
     resetView: 'Скинути вид',
     png: 'PNG',
-    csv: 'CSV для дизайнера',
     save: 'Зберегти',
     open: 'Відкрити',
     locale: 'Мова інтерфейсу',
@@ -29,6 +28,7 @@ export default {
     depth: 'Глибина',
     plinth: 'Цоколь',
     baseLegs: 'Регульовані опори',
+    back: 'Задня стінка (ДВП)',
     sections: 'Секції (зліва направо)',
     addSection: '+ Додати секцію',
     topZone: 'Спільна верхня зона',
@@ -42,6 +42,7 @@ export default {
   type: {
     wardrobe: 'Шафи',
     kitchen: 'Кухні',
+    shelving: 'Стелажі',
   },
   preset: {
     wardrobe: {
@@ -58,6 +59,11 @@ export default {
       full: 'Кухня з пеналом і холодильником',
       cornerL: 'Кутова кухня',
       cornerU: 'П-подібна кухня',
+    },
+    shelving: {
+      open: 'Стелаж 3 секції',
+      books: 'Книжкова шафа',
+      drawers: 'Стелаж із шухлядами',
     },
   },
   section: {
@@ -247,6 +253,7 @@ export default {
     describe: {
       wardrobe: 'Опис секцій (зверху вниз)',
       kitchen: 'Опис модулів (зліва направо)',
+      shelving: 'Опис секцій (зверху вниз)',
     },
     part: 'Деталь',
     item: 'Елемент',
@@ -359,7 +366,11 @@ export default {
     describe: {
       wardrobe: 'Опис секцій (зліва направо, зони зверху вниз)',
       kitchen: 'Опис модулів (зліва направо)',
+      shelving: 'Опис секцій (зліва направо, зони зверху вниз)',
     },
+    back: 'Задня стінка',
+    backHardboard: 'ДВП',
+    backNone: 'без задньої стінки',
     kitchenCarcass: 'Корпус модулів (В × Г), мм',
     legs: 'Ніжки, мм',
     worktop: 'Стільниця',
@@ -406,6 +417,7 @@ export default {
       D: 'Глибина',
       plinth: 'Цоколь',
       base: 'Основа корпусу',
+      back: 'Задня стінка',
       top: 'Кришка',
       topMount: 'Кріплення кришки',
       topDouble: 'Потовщена кришка',

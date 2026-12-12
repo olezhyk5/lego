@@ -94,15 +94,11 @@ test('налаштування кромки: попап, звіт, збереж�
   await expect(page.locator('[data-field="edgeHidden"]')).toHaveValue('0.4');
 });
 
-test('еталонні CSV і JSON для кожного пресета', async ({ page }, info) => {
+test('еталонні JSON для кожного пресета', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'еталони перевіряємо в одному браузері');
   for (const key of Object.keys(PRESETS)) {
     await preset(page, key);
-    const csv = await download(page, ref('csv'));
     const p = PRESETS[key];
-    expect(csv.name).toBe(`shafa-${p.W}x${p.H}x${p.D}.csv`);
-    expect(csv.text.startsWith('﻿')).toBe(true);
-    expectGolden(`${key}.csv`, csv.text);
     const json = await download(page, ref('saveJson'));
     expect(json.name).toBe(`shafa-${p.W}x${p.H}x${p.D}.json`);
     expectGolden(`${key}.json`, json.text);

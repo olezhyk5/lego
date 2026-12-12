@@ -31,8 +31,6 @@ export function edgeText(p, named = true) {
 }
 export const edgeLabel = r => t(`edge.${r.edge}`);
 export const edgeLengthText = r => formatNumber(r.length, 2);
-// Значення з summary(): повідомлення {key, params}, число або готовий рядок без тексту
-export const valueText = v => (v && typeof v === 'object' ? tm(v) : v);
 // Рядок опису: дочірні повідомлення (зони тощо) — через «→»
 export const describeText = d => t(d.key, { ...d.params, children: (d.children || []).map(tm).join(' → ') });
 
@@ -59,31 +57,5 @@ export function projectReport(s) {
     describe: type.describe(s, L),
   };
 }
-
-// Рядки таблиці для CSV / буфера обміну (поточною мовою).
-export function exportRows(s) {
-  const R = projectReport(s);
-  return [
-    ...R.summary.map(r => [tm(r.label), valueText(r.value), '']),
-    [],
-    [t('report.part'), t('report.sizeMm'), t('report.qty'), t('report.edge')],
-    ...R.P.panels.map(p => [t(p.key), panelSize(p), p.q, edgeText(p)]),
-    [],
-    [t('report.material'), t('report.area'), t('report.sheets')],
-    ...R.sheets.map(r => [sheetLabel(r), areaText(r), r.sheets]),
-    [],
-    [t('report.edge'), t('report.edgeLength')],
-    ...R.edges.map(r => [edgeLabel(r), edgeLengthText(r)]),
-    [],
-    [t('report.item'), t('report.size'), t('report.qty')],
-    ...R.P.items.map(p => [t(p.key), tm(p.size), p.q]),
-    [],
-    [t(R.type.describeTitle.export)],
-    ...R.describe.map(d => [describeText(d)]),
-  ];
-}
-
-export const toCsv = rows =>
-  '﻿' + rows.map(row => row.map(v => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`).join(';')).join('\r\n');
 
 export const fileBase = s => getType(s.type).fileBase(s);

@@ -17,9 +17,9 @@ beforeEach(() => {
 
 describe('пресети', () => {
   it('групи за типами меблів з кнопками всіх пресетів', () => {
-    expect($$('[data-ref="presets"] h3')).toHaveLength(2); // заголовок групи на кожен тип
+    expect($$('[data-ref="presets"] h3')).toHaveLength(3); // заголовок групи на кожен тип: шафи, кухні, стелажі
     expect($$('[data-preset]').map(b => b.dataset.preset)).toEqual(
-      expect.arrayContaining(['wardrobe.komod', 'kitchen.line240']),
+      expect.arrayContaining(['wardrobe.komod', 'kitchen.line240', 'shelving.open']),
     );
   });
 

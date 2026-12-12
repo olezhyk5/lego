@@ -13,6 +13,7 @@ import { createSidebar } from '../ui/sidebar.js';
 import { createToolbar } from '../ui/toolbar.js';
 import { initSettings } from '../ui/settings.js';
 import { createReport } from '../ui/report.js';
+import { acceptProject, reportData, thumbnail, createEvents } from './instance-api.js';
 import { t, translateDom, setLocale, getLocale, LOCALES, addMessages } from '../i18n/index.js';
 
 /**
@@ -102,6 +103,7 @@ export function createConfigurator(root, options = {}) {
 
   const modal = createModal(ref);
   const toast = createToast(ref('toast'));
+  const events = createEvents();
   let destroyed = false;
 
   let rebuildFrame = 0;
@@ -141,7 +143,10 @@ export function createConfigurator(root, options = {}) {
     report.render(R);
     sidebar.markPreset();
     store.save();
+    if (events.has('change')) events.emit('change', { project: getProject(), report: reportData(R) });
   }
+
+  const getProject = () => JSON.parse(JSON.stringify(store.state));
 
   function fit() {
     if (viewer && !destroyed) viewer.fit(getType(store.state.type).layout(store.state).bounds);
@@ -209,10 +214,27 @@ export function createConfigurator(root, options = {}) {
   options.onLocaleChange?.(getLocale(), t);
 
   return {
+    // Поточний проєкт (копія JSON формату проєкту)
+    getProject,
+    // Відкрити проєкт (об'єкт або JSON-рядок), як кнопка «Відкрити»: перевірка, міграція, тип екземпляра.
+    // → { ok: true } або { ok: false, errors: [{key, params}] }; при помилці поточний проєкт не змінюється
+    loadProject(raw) {
+      const res = acceptProject(raw, presets);
+      if (!res.ok) return { ok: false, errors: res.errors };
+      loadProject(res.project);
+      return { ok: true };
+    },
+    // Звіт без тексту: специфікація, підсумки, помилки й попередження ({key, params})
+    getReport: () => reportData(projectReport(store.state)),
+    // PNG поточного виду з розмірами для кошика; { width } — ширина в px. Без WebGL — null
+    getThumbnail: thumbOptions => thumbnail(viewer, store, thumbOptions),
+    // Підписка на подію ('change'); повертає функцію відписки
+    on: events.on,
     // Знімає конфігуратор зі сторінки: WebGL, таймери, обробники (разом з розміткою root)
     destroy() {
       if (destroyed) return;
       destroyed = true;
+      events.clear();
       cancelAnimationFrame(rebuildFrame);
       modal.close();
       toast.dispose();

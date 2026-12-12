@@ -32,20 +32,20 @@ describe('мова інтерфейсу', () => {
     translateDom(root);
     expect(root.lang).toBe('en');
     expect(document.documentElement.lang).toBe('uk');
-    expect(ref('csv').textContent).toBe('CSV for designer');
+    expect(ref('saveJson').textContent).toBe('Save');
     expect(ref('locale').getAttribute('aria-label')).toBe('Interface language');
     setLocale('uk');
     translateDom(root);
-    expect(ref('csv').textContent).toBe('CSV для дизайнера');
+    expect(ref('saveJson').textContent).toBe('Зберегти');
   });
 
   it('addMessages: перекриває ключ і додає мову; відсутні ключі нової мови — з uk', () => {
-    addMessages({ uk: { test: { hello: 'Привіт' } }, de: { toolbar: { csv: 'CSV für Designer' } } });
+    addMessages({ uk: { test: { hello: 'Привіт' } }, de: { toolbar: { open: 'Öffnen' } } });
     expect(t('test.hello')).toBe('Привіт');
     expect(t('toolbar.save')).toBe('Зберегти'); // решта словника на місці
     expect(LOCALES).toContain('de');
     setLocale('de');
-    expect(t('toolbar.csv')).toBe('CSV für Designer');
+    expect(t('toolbar.open')).toBe('Öffnen');
     expect(t('toolbar.save')).toBe('Зберегти');
   });
 });

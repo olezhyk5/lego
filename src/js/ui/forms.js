@@ -1,5 +1,6 @@
 import { createWardrobeForm } from './types/wardrobe/form.js';
 import { createKitchenForm } from './types/kitchen/form.js';
+import { createShelvingForm } from './types/shelving/form.js';
 
 // Форми типів меблів (UI-частина реєстру типів; core/ не може містити DOM).
 // Ключ — той самий, що в core/registry.js. Вбудовані форми — тут; форми типів ззовні додає registerForm.
@@ -16,7 +17,7 @@ import { createKitchenForm } from './types/kitchen/form.js';
  */
 
 /** @type {Record<string, CreateForm>} */
-const FORMS = { wardrobe: createWardrobeForm, kitchen: createKitchenForm };
+const FORMS = { wardrobe: createWardrobeForm, kitchen: createKitchenForm, shelving: createShelvingForm };
 
 export const getForm = type => FORMS[type];
 export const formTypes = () => Object.keys(FORMS);

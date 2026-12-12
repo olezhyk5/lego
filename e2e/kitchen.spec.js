@@ -108,13 +108,10 @@ test('кути: стіна, тип кутового модуля, видален
   await expect(modules(page)).toHaveCount(3);
 });
 
-test('еталонні CSV і JSON кухні', async ({ page }, info) => {
+test('еталонні JSON кухні', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'еталони перевіряємо в одному браузері');
   for (const [key, p] of Object.entries(PRESETS)) {
     await preset(page, key);
-    const csv = await download(page, ref('csv'));
-    expect(csv.name).toBe(`${p.file}.csv`);
-    expectGolden(`kitchen.${key}.csv`, csv.text);
     const json = await download(page, ref('saveJson'));
     expect(json.name).toBe(`${p.file}.json`);
     expectGolden(`kitchen.${key}.json`, json.text);

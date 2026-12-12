@@ -33,7 +33,7 @@ test('два екземпляри на сторінці незалежні', asy
   // вимкнені опцією частини відсутні лише в другому
   await expect(page.locator(inSecond(ref('presets')))).toHaveCount(0);
   await expect(page.locator(inSecond(ref('saveJson')))).toHaveCount(0);
-  await expect(page.locator(inSecond(ref('csv')))).toHaveCount(1);
+  await expect(page.locator(inSecond(ref('png')))).toHaveCount(1);
   await expect(page.locator(inMain(ref('presets')))).toHaveCount(1);
 
   // попап — лише свого екземпляра
@@ -83,4 +83,33 @@ test('окремий блок кухонь: свої пресети й ключ 
   await page.setInputFiles(inSecond(ref('fileIn')), join(import.meta.dirname, 'files/v1-komod.json'));
   await expect(page.locator(inSecond(ref('toast')))).not.toBeEmpty();
   await expect(page.locator(inSecond(ref('H')))).toHaveValue('700');
+});
+
+test('методи й події екземпляра: loadProject, on("change"), getReport, getThumbnail', async ({ page }) => {
+  await mountSecond(page, { storage: false });
+  const res = await page.evaluate(async () => {
+    const inst = window.__second;
+    const changes = [];
+    inst.on('change', ({ project }) => changes.push(project.W));
+    const project = { ...inst.getProject(), W: 1500 };
+    const loaded = inst.loadProject(JSON.stringify(project));
+    const bad = inst.loadProject('{');
+    const thumb = await inst.getThumbnail({ width: 300 });
+    const img = await createImageBitmap(thumb);
+    return {
+      loaded,
+      bad: bad.ok,
+      changes,
+      W: inst.getProject().W,
+      panels: inst.getReport().panels.length,
+      thumb: { type: thumb.type, width: img.width },
+    };
+  });
+  expect(res.loaded).toEqual({ ok: true });
+  expect(res.bad).toBe(false);
+  expect(res.changes).toEqual([1500]);
+  expect(res.W).toBe(1500);
+  expect(res.panels).toBeGreaterThan(0);
+  expect(res.thumb).toEqual({ type: 'image/png', width: 300 });
+  await expect(page.locator(inSecond(ref('W')))).toHaveValue('1500');
 });

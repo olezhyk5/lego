@@ -1,5 +1,6 @@
 import { wardrobe } from './types/wardrobe/index.js';
 import { kitchen } from './types/kitchen/index.js';
+import { shelving } from './types/shelving/index.js';
 
 /** @typedef {import('./types.js').FurnitureType} FurnitureType */
 
@@ -7,7 +8,7 @@ import { kitchen } from './types/kitchen/index.js';
 // Вбудовані типи — тут; типи ззовні додає registerType (createConfigurator з опцією types).
 // Загальні модулі звертаються до типів лише через цей файл.
 /** @type {Record<string, FurnitureType>} */
-const TYPES = { wardrobe, kitchen };
+const TYPES = { wardrobe, kitchen, shelving };
 
 export const DEFAULT_TYPE = 'wardrobe';
 

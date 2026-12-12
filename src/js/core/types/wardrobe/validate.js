@@ -1,12 +1,11 @@
 import { TOP_MOUNTS, TOP_OVERHANG_SIDES, CARCASS_BASES } from '../../../config/constants.js';
 import { ZONE_TYPES, COUNTABLE_ZONES, DOOR_TYPES } from './constants.js';
 import { runValidation, isPlainObject } from '../../validate.js';
+import { normalizeSections } from '../../common/sections.js';
 
 // Межі навмисно широкі: це перевірка формату, а не конструкції (її робить check.* у layout)
 const MAX_MM = 10000;
 const MAX_SMALL_MM = 1000; // цоколь, виступи кришки
-const MAX_ITEMS = 30; // секцій, зон у секції
-const MAX_COUNT = 20; // полиць / шухляд у зоні
 
 const field = (name, params) => ({ key: `validate.field.${name}`, params });
 
@@ -29,35 +28,6 @@ function normalizeTop(top, check) {
   return out;
 }
 
-/** @param {import('../../validate.js').Checker} check */
-function normalizeZone(z, i, j, check) {
-  const path = ['sections', i, 'zones', j];
-  const p = { n: i + 1, z: j + 1 };
-  if (!check.object(z, path, field('zone', p))) return null;
-  const out = {};
-  if (check.oneOf(z.type, ZONE_TYPES, [...path, 'type'], field('zoneType', p))) out.type = z.type;
-  if (check.autoOrNumber(z.height, [...path, 'height'], field('zoneHeight', p), 1, MAX_MM)) out.height = z.height;
-  if (COUNTABLE_ZONES.includes(z.type)) {
-    if (check.integer(z.count, [...path, 'count'], field('zoneCount', p), 1, MAX_COUNT)) out.count = z.count;
-  } else if (Number.isInteger(z.count) && z.count >= 1 && z.count <= MAX_COUNT) {
-    // у зоні без кількості поле не перевіряємо: UI зберігає його, щоб не губити при зміні типу
-    out.count = z.count;
-  }
-  return out;
-}
-
-/** @param {import('../../validate.js').Checker} check */
-function normalizeSection(c, i, check) {
-  const path = ['sections', i];
-  const p = { n: i + 1 };
-  if (!check.object(c, path, field('section', p))) return null;
-  const out = {};
-  if (check.autoOrNumber(c.width, [...path, 'width'], field('sectionWidth', p), 1, MAX_MM)) out.width = c.width;
-  if (check.array(c.zones, [...path, 'zones'], field('zones', p), 1, MAX_ITEMS))
-    out.zones = c.zones.map((z, j) => normalizeZone(z, i, j, check));
-  return out;
-}
-
 /**
  * Поля шафи: перевірка + нормалізація (невідомі поля відкидаються).
  * @param {any} s
@@ -75,8 +45,8 @@ export function normalizeWardrobe(s, check) {
     const { height } = s.topZone;
     if (check.number(height, ['topZone', 'height'], field('topZoneHeight'), 1, MAX_MM)) out.topZone = { height };
   }
-  if (check.array(s.sections, ['sections'], field('sections'), 1, MAX_ITEMS))
-    out.sections = s.sections.map((c, i) => normalizeSection(c, i, check));
+  const sections = normalizeSections(s.sections, check, { zoneTypes: ZONE_TYPES, countable: COUNTABLE_ZONES });
+  if (sections) out.sections = sections;
   return out;
 }
 

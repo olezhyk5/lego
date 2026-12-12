@@ -1,0 +1,80 @@
+import { writeFileSync } from 'node:fs';
+import { test, expect, open, ref, download, expectGolden } from './fixtures.js';
+
+// Очікування задані тут, а не імпортом з src: тест має ловити й випадкові зміни пресетів.
+const PRESETS = {
+  open: { W: 1200, H: 1800, D: 350, plinth: 60, sections: 3 },
+  books: { W: 800, H: 2000, D: 300, plinth: 60, sections: 2 },
+  drawers: { W: 1200, H: 1500, D: 400, plinth: 60, sections: 2 },
+};
+
+const preset = (page, key) => page.click(`[data-preset="shelving.${key}"]`);
+const sections = page => page.locator('[data-section]');
+const sec = (i, sel) => `[data-section="${i}"] ${sel}`;
+
+test.beforeEach(async ({ page }) => open(page));
+
+test('пресети стелажа заповнюють габарити й секції', async ({ page }) => {
+  for (const [key, p] of Object.entries(PRESETS)) {
+    await preset(page, key);
+    for (const k of ['W', 'H', 'D', 'plinth']) await expect(page.locator(ref(k))).toHaveValue(String(p[k]));
+    await expect(sections(page)).toHaveCount(p.sections);
+    await expect(page.locator(ref('back'))).toBeChecked();
+    await expect(page.locator(`[data-preset="shelving.${key}"]`)).toHaveAttribute('aria-pressed', 'true');
+    // кнопок кришки й дверей шафи немає
+    await expect(page.locator(ref('topSettings'))).toHaveCount(0);
+  }
+});
+
+test('редагування: зони, секції, задня стінка', async ({ page }) => {
+  await preset(page, 'open');
+  await page.selectOption(sec(0, '[data-zone="0"] [data-field="zType"]'), 'drawers');
+  await expect(page.locator(sec(0, '[data-zone="0"] [data-field="zCount"]'))).toHaveValue('3');
+  await page.click(sec(0, '[data-act="zAdd"]'));
+  await expect(page.locator(sec(0, '[data-zone]'))).toHaveCount(2);
+
+  await page.click(ref('addSec'));
+  await expect(sections(page)).toHaveCount(4);
+
+  // ширина, що не вміщується, — помилка; повернули auto — зникла
+  await page.fill(sec(1, '[data-field="secWidth"]'), '2000');
+  await expect(page.locator('[data-msg="error"]')).toHaveCount(1);
+  await page.fill(sec(1, '[data-field="secWidth"]'), '');
+  await expect(page.locator('[data-msg="error"]')).toHaveCount(0);
+
+  await page.uncheck(ref('back'));
+  const json = await download(page, ref('saveJson'));
+  expect(JSON.parse(json.text)).toMatchObject({ type: 'shelving', back: false });
+});
+
+test('еталонні JSON стелажа', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'еталони перевіряємо в одному браузері');
+  for (const [key, p] of Object.entries(PRESETS)) {
+    await preset(page, key);
+    const json = await download(page, ref('saveJson'));
+    expect(json.name).toBe(`stelazh-${p.W}x${p.H}x${p.D}.json`);
+    expectGolden(`shelving.${key}.json`, json.text);
+  }
+});
+
+test('збереження й відкриття JSON стелажа', async ({ page }, info) => {
+  await preset(page, 'books');
+  await page.fill(ref('W'), '900');
+  const json = await download(page, ref('saveJson'));
+  expect(JSON.parse(json.text)).toMatchObject({ version: 2, type: 'shelving', W: 900 });
+  const file = info.outputPath('shelving.json');
+  writeFileSync(file, json.text);
+
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+  await page.setInputFiles(ref('fileIn'), file);
+  await expect(page.locator(ref('W'))).toHaveValue('900');
+  await expect(sections(page)).toHaveCount(2);
+  await expect(page.locator(ref('D'))).toHaveValue('300');
+});
+
+test('PNG стелажа', async ({ page }) => {
+  await preset(page, 'drawers');
+  const png = await download(page, ref('png'));
+  expect(png.name).toBe('stelazh-1200x1500x400.png');
+});
