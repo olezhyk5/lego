@@ -13,6 +13,9 @@
     "type": {
       "const": "kitchen"
     },
+    "settings": {
+      "$ref": "../project.v2.schema.json#/$defs/settings"
+    },
     "H": {
       "$ref": "#/$defs/mm",
       "description": "Висота корпусу модулів (без ніжок і стільниці)."

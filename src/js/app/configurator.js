@@ -11,6 +11,7 @@ import { createModal } from '../ui/modal.js';
 import { createToast } from '../ui/toast.js';
 import { createSidebar } from '../ui/sidebar.js';
 import { createToolbar } from '../ui/toolbar.js';
+import { initSettings } from '../ui/settings.js';
 import { createReport } from '../ui/report.js';
 import { t, translateDom, setLocale, getLocale, LOCALES, addMessages } from '../i18n/index.js';
 
@@ -194,6 +195,7 @@ export function createConfigurator(root, options = {}) {
   };
   const sidebar = createSidebar(app);
   const toolbar = createToolbar(app);
+  initSettings(app);
   const report = createReport(app);
 
   // Цей екземпляр змінив мову — інші перекладаються

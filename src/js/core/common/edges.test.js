@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { EDGES, MATERIALS } from '../../config/materials.js';
 import uk from '../../i18n/locales/uk.js';
-import { defaultEdges, cutSize, edgeRuns, edgeTotals } from './edges.js';
+import { defaultEdges, cutSize, edgeRuns, edgeTotals, applyEdgeSettings, edgeOfThickness } from './edges.js';
 import { partsBuilder } from './parts-builder.js';
 
 const ALL = { a1: 'pvc1', a2: 'pvc1', b1: 'pvc1', b2: 'pvc1' };
@@ -71,4 +71,37 @@ describe('edgeTotals', () => {
     ).toEqual([{ edge: 'pvc1', length: 7.8 }]));
   it('без кромки — порожньо', () =>
     expect(edgeTotals([{ key: 'part.back', mat: 'hardboard', a: 1, b: 1, q: 1, edges: NONE }])).toEqual([]));
+});
+
+describe('applyEdgeSettings', () => {
+  const FRONT = { ...NONE, a1: 'pvc1' };
+  const shelf = { key: 'part.shelf', mat: 'chipboard', a: 600, b: 400, q: 2, edges: FRONT };
+  const back = { key: 'part.back', mat: 'hardboard', a: 1000, b: 600, q: 1, edges: NONE };
+
+  it('товщина → ключ кромки; 0 — без кромки', () => {
+    expect(edgeOfThickness(1)).toBe('pvc1');
+    expect(edgeOfThickness(0.4)).toBe('pvc04');
+    expect(edgeOfThickness(0)).toBe(null);
+  });
+  it('за замовчуванням (1 / 0) специфікація не змінюється', () =>
+    expect(applyEdgeSettings([shelf, back], { visible: 1, hidden: 0 })).toEqual([shelf, back]));
+  it('невидимі торці ДСП — тонкою кромкою, ДВП — без змін', () =>
+    expect(applyEdgeSettings([shelf, back], { visible: 1, hidden: 0.4 })).toEqual([
+      { ...shelf, edges: { a1: 'pvc1', a2: 'pvc04', b1: 'pvc04', b2: 'pvc04' } },
+      back,
+    ]));
+  it('інша товщина видимих; 0 — без кромки взагалі', () => {
+    expect(applyEdgeSettings([shelf], { visible: 0.8, hidden: 0 })[0].edges).toEqual({ ...NONE, a1: 'pvc08' });
+    expect(applyEdgeSettings([shelf], { visible: 0, hidden: 0 })[0].edges).toEqual(NONE);
+  });
+  it("плити, що стали однаковими, об'єднуються", () => {
+    const door = { ...shelf, key: 'part.shelf', q: 1, edges: ALL };
+    expect(applyEdgeSettings([shelf, door], { visible: 1, hidden: 1 })).toEqual([{ ...shelf, q: 3, edges: ALL }]);
+  });
+  it('метраж за типами кромки', () =>
+    // 2 полиці 600 × 400: спереду 2 × 600 = 1,2 м ПВХ 1; решта 2 × (600 + 400 + 400) = 2,8 м ПВХ 0,4
+    expect(edgeTotals(applyEdgeSettings([shelf], { visible: 1, hidden: 0.4 }))).toEqual([
+      { edge: 'pvc1', length: 1.2 },
+      { edge: 'pvc04', length: 2.8 },
+    ]));
 });

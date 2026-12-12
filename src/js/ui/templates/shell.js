@@ -41,6 +41,7 @@ export const shellMarkup = (uid, ui) => `<header class="topbar">
       <label class="topbar__toggle"><input type="checkbox" data-ref="showDims" checked /> ${text('toolbar.dims')}</label>
       <label class="topbar__toggle"><input type="checkbox" data-ref="transparent" /> ${text('toolbar.transparent')}</label>
       ${btn('resetView', 'toolbar.resetView')}
+      ${btn('settings', 'toolbar.settings')}
       ${ui.export ? exportButtons() : ''}
       ${ui.files ? fileButtons() : ''}
       ${ui.locale ? `<select class="select" data-ref="locale" ${labelled('toolbar.locale')}></select>` : ''}

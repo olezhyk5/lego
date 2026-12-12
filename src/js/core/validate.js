@@ -1,3 +1,5 @@
+import { normalizeSettings } from './settings.js';
+
 // Перевірка формату проєкту (а не конструктивної доцільності — це check.* у розрахунку).
 // Офіційний опис формату — schema/project.v2.schema.json; тест звіряє його з цим валідатором.
 
@@ -72,6 +74,16 @@ export function runValidation(project, normalize) {
   const check = createChecker();
   if (!check.object(project, [], { key: 'validate.field.project' })) return { ok: false, errors: check.errors };
   const fields = normalize(project, check);
+  // налаштування — спільне поле всіх типів (core/settings.js)
+  const settings = 'settings' in project ? normalizeSettings(project.settings, check) : {};
   if (check.errors.length) return { ok: false, errors: check.errors };
-  return { ok: true, project: { version: project.version, type: project.type, ...fields } };
+  return {
+    ok: true,
+    project: {
+      version: project.version,
+      type: project.type,
+      ...fields,
+      ...(Object.keys(settings).length ? { settings } : {}),
+    },
+  };
 }

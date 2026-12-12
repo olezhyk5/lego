@@ -2,7 +2,8 @@ import { t, tm, formatNumber } from '../i18n/index.js';
 import { getType } from './registry.js';
 import { sheetTotals } from './common/sheets.js';
 import { sheetFitWarnings } from './common/production.js';
-import { edgeRuns, edgeTotals } from './common/edges.js';
+import { edgeRuns, edgeTotals, applyEdgeSettings } from './common/edges.js';
+import { settingsOf } from './settings.js';
 
 export const panelSize = p => `${p.a} × ${p.b}`;
 export const sheetLabel = r =>
@@ -42,7 +43,9 @@ export const describeText = d => t(d.key, { ...d.params, children: (d.children |
 export function projectReport(s) {
   const type = getType(s.type);
   const L = type.layout(s);
-  const P = type.parts(s, L);
+  const parts = type.parts(s, L);
+  // специфікація з урахуванням налаштувань проєкту (кромка)
+  const P = { ...parts, panels: applyEdgeSettings(parts.panels, settingsOf(s).edges) };
   return {
     type,
     L,

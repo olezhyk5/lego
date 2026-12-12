@@ -1,0 +1,77 @@
+@use "../abstracts" as *;
+
+// Попап налаштувань: ліворуч розділи, праворуч опції вибраного розділу; на телефоні розділи — рядком зверху
+.settings {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr);
+  gap: 20px;
+  min-height: 260px;
+
+  &__nav {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding-right: 12px;
+    border-right: 1px solid color(line);
+
+    @include mq-down(sm) {
+      flex-direction: row;
+      padding: 0 0 8px;
+      overflow-x: auto;
+      border-right: 0;
+      border-bottom: 1px solid color(line);
+    }
+  }
+
+  &__tab {
+    flex: none;
+    padding: 8px 10px;
+    font: inherit;
+    font-size: 14px;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: $radius-sm;
+
+    &:hover {
+      background: color(surface-alt);
+    }
+
+    &:focus-visible {
+      outline: 2px solid color(focus-ring);
+    }
+
+    &.is-selected {
+      color: color(accent);
+      background: color(accent-soft);
+      border-color: color(accent);
+    }
+
+    @include touch {
+      min-height: $touch-target;
+    }
+  }
+
+  &__content {
+    min-width: 0;
+  }
+
+  &__panel {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  &__title {
+    margin: 0;
+    font-size: 15px;
+  }
+
+  @include mq-down(sm) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    min-height: 0;
+  }
+}

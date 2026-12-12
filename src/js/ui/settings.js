@@ -1,0 +1,81 @@
+import { settingsOf, compactSettings } from '../core/settings.js';
+import { t } from '../i18n/index.js';
+import { settingsDialog, edgesSettings } from './templates/settings.js';
+
+// Попап «Налаштування конфігуратора» (кнопка в тулбарі): ліворуч розділи, праворуч опції розділу.
+// Налаштування — частина проєкту (поле settings, core/settings.js): зберігаються з ним у файл і сховище.
+// Вибір — чернетка: у проєкт потрапляє лише після «Зберегти», разом з усіх розділів; значення за замовчуванням — поля немає.
+
+const fieldValue = (body, field) => Number(body.querySelector(`[data-field="${field}"]`).value);
+
+// Розділи по порядку. Новий розділ: шаблон у ui/templates/settings.js, поле в core/settings.js і рядок тут;
+// read(body) повертає свою частину налаштувань.
+export const SECTIONS = [
+  {
+    id: 'edges',
+    titleKey: 'settings.edges',
+    body: edgesSettings,
+    read: body => ({ edges: { visible: fieldValue(body, 'edgeVisible'), hidden: fieldValue(body, 'edgeHidden') } }),
+  },
+];
+
+// Показати розділ id: вкладка вибрана, її панель видима, решта схована
+function selectSection(body, id, focus = false) {
+  body.querySelectorAll('[data-settings-tab]').forEach(tab => {
+    const on = tab.dataset.settingsTab === id;
+    tab.classList.toggle('is-selected', on);
+    tab.setAttribute('aria-selected', String(on));
+    tab.tabIndex = on ? 0 : -1;
+    if (on && focus) tab.focus();
+  });
+  body.querySelectorAll('[data-settings-panel]').forEach(panel => {
+    panel.hidden = panel.dataset.settingsPanel !== id;
+  });
+}
+
+// Клавіатура у списку розділів (ARIA tabs): стрілки — сусідній розділ по колу, Home / End — крайні
+const KEY_STEP = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 };
+
+/**
+ * @param {import('./app.js').App} app
+ * @param {typeof SECTIONS} [sections] розділи (інші — лише в тестах)
+ */
+export function initSettings({ store, ref, update, openModal, uid }, sections = SECTIONS) {
+  // останній відкритий розділ — поки живе екземпляр
+  let active = sections[0].id;
+
+  function onOpen(body) {
+    body.querySelector('[role="tablist"]').addEventListener('click', e => {
+      const tab = e.target.closest('[data-settings-tab]');
+      if (!tab) return;
+      active = tab.dataset.settingsTab;
+      selectSection(body, active);
+    });
+    body.querySelector('[role="tablist"]').addEventListener('keydown', e => {
+      const i = sections.findIndex(s => s.id === active);
+      const n = sections.length;
+      const next =
+        e.key === 'Home' ? 0 : e.key === 'End' ? n - 1 : e.key in KEY_STEP ? (i + KEY_STEP[e.key] + n) % n : -1;
+      if (next < 0) return;
+      e.preventDefault();
+      active = sections[next].id;
+      selectSection(body, active, true);
+    });
+  }
+
+  ref('settings').addEventListener('click', () => {
+    openModal({
+      title: t('settings.title'),
+      body: settingsDialog(uid, sections, settingsOf(store.state), active),
+      wide: true,
+      onOpen,
+      onSave: body => {
+        const settings = compactSettings(Object.assign({}, ...sections.map(s => s.read(body))));
+        if (settings) store.state.settings = settings;
+        else delete store.state.settings;
+        // змінюється лише специфікація; update перераховує звіт і зберігає проєкт
+        update(false);
+      },
+    });
+  });
+}

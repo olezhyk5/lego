@@ -1,4 +1,5 @@
 import { EDGES, MATERIALS, DEFAULT_MATERIAL } from '../../config/materials.js';
+import { deepEqual } from '../../utils/helpers.js';
 
 // Кромка торців плит. edges — { a1, a2, b1, b2 }: ключ з EDGES або null по кожному торцю.
 // a1, a2 — два торці довжиною a; b1, b2 — довжиною b. Розміри плити в специфікації — готові, з кромкою.
@@ -97,4 +98,34 @@ export function edgeTotals(panels) {
       return { edge, length: Math.round(mm / 10) / 100 };
     })
     .filter(r => r.length > 0);
+}
+
+/**
+ * Ключ кромки з EDGES за товщиною, мм; 0 або невідома товщина — без кромки (null).
+ * @param {number} t
+ */
+export const edgeOfThickness = t => Object.keys(EDGES).find(k => EDGES[k].t === t) ?? null;
+
+/**
+ * Кромка за налаштуваннями проєкту: visible — товщина на видимих торцях, hidden — на невидимих, мм (0 — без кромки).
+ * Видимі — торці, які кромкує специфікація типу; невидимі — решта. Лише плити матеріалів з кромкою (MATERIALS[mat].edge):
+ * ДВП і стільниця лишаються без кромки. Плити, що після цього збіглися повністю, об'єднуються (q додається).
+ * @param {import('../types.js').Panel[]} panels
+ * @param {{ visible: number, hidden: number }} settings
+ * @returns {import('../types.js').Panel[]}
+ */
+export function applyEdgeSettings(panels, { visible, hidden }) {
+  const vis = edgeOfThickness(visible);
+  const hid = edgeOfThickness(hidden);
+  /** @type {import('../types.js').Panel[]} */
+  const out = [];
+  panels.forEach(p => {
+    const edges = MATERIALS[p.mat].edge
+      ? /** @type {Edges} */ (Object.fromEntries(ALL_SIDES.map(side => [side, p.edges[side] ? vis : hid])))
+      : p.edges;
+    const panel = { ...p, edges };
+    const same = out.find(o => deepEqual({ ...o, q: 0 }, { ...panel, q: 0 }));
+    same ? (same.q += panel.q) : out.push(panel);
+  });
+  return out;
 }

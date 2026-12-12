@@ -40,6 +40,10 @@
     background: color(panel);
     border-radius: $radius-lg;
     box-shadow: 0 10px 30px color(shadow);
+
+    &.is-wide {
+      max-width: $modal-wide-width;
+    }
   }
 
   &__head {

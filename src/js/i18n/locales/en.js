@@ -12,6 +12,7 @@ export default {
     save: 'Save',
     open: 'Open',
     locale: 'Interface language',
+    settings: 'Settings',
   },
   locale: {
     uk: 'Українська',
@@ -190,6 +191,17 @@ export default {
   doorSettings: {
     type: 'Door type',
   },
+  settings: {
+    title: 'Configurator settings',
+    sections: 'Settings sections',
+    edges: 'Chipboard edge banding',
+    edgesHint:
+      'Visible edges are seen on the assembled piece: fronts, front edges of shelves and dividers, tops of side panels. Hidden edges are all other chipboard edges.',
+    edgeVisible: 'Visible edges',
+    edgeHidden: 'Hidden edges',
+    edgeNone: 'No edge banding',
+    edgeMm: '{t} mm',
+  },
   topSettings: {
     double: 'Thick top (2 panels)',
     mount: 'Top panel mounting',
@@ -250,7 +262,11 @@ export default {
     edgeLength: 'Length, m',
   },
   edge: {
+    pvc2: 'PVC 2 mm',
     pvc1: 'PVC 1 mm',
+    pvc08: 'PVC 0.8 mm',
+    pvc06: 'PVC 0.6 mm',
+    pvc04: 'PVC 0.4 mm',
     none: 'No edging',
     cell: '{name}: {runs}',
     run: '{n} × {l}',
@@ -381,6 +397,10 @@ export default {
     arrayLength: '{field}: {min} to {max} items',
     field: {
       project: 'Project',
+      settings: 'Settings',
+      settingsEdges: 'Edge banding settings',
+      edgeVisible: 'Visible edge banding',
+      edgeHidden: 'Hidden edge banding',
       W: 'Width',
       H: 'Height',
       D: 'Depth',

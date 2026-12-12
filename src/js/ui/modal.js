@@ -10,10 +10,12 @@ import { t } from '../i18n/index.js';
  *   onOpen?: (body: HTMLElement) => void,
  *   onSave?: (body: HTMLElement) => boolean | void,
  *   saveLabel?: string,
+ *   wide?: boolean,
  * }} ModalOptions
  *   title  — уже перекладений заголовок (t(...))
  *   body   — HTML-рядок з ui/templates.js
  *   saveLabel — ключ підпису кнопки підтвердження (за замовчуванням modal.save)
+ *   wide   — ширша панель (напр. налаштування з розділами ліворуч)
  *   onOpen(bodyEl) — заповнити поля / повісити обробники
  *   onSave(bodyEl) — застосувати зміни; поверне false → попап лишається відкритим (напр. помилка вводу)
  */
@@ -31,7 +33,8 @@ export function createModal(ref) {
   }
 
   /** @param {ModalOptions} options */
-  function open({ title, body, onOpen, onSave, saveLabel = 'modal.save' }) {
+  function open({ title, body, onOpen, onSave, saveLabel = 'modal.save', wide = false }) {
+    ref('modalForm').classList.toggle('is-wide', wide);
     ref('modalTitle').textContent = title;
     ref('modalSubmit').textContent = t(saveLabel);
     bodyEl.innerHTML = body;

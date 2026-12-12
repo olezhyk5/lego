@@ -9,6 +9,7 @@
   "properties": {
     "version": { "const": 2 },
     "type": { "const": "wardrobe" },
+    "settings": { "$ref": "../project.v2.schema.json#/$defs/settings" },
     "W": { "$ref": "#/$defs/mm" },
     "H": { "$ref": "#/$defs/mm" },
     "D": { "$ref": "#/$defs/mm" },

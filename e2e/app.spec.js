@@ -78,6 +78,22 @@ test('спільна верхня зона: вмикання, висота, зб
   await expect(zones(page, 0)).toHaveCount(3);
 });
 
+test('налаштування кромки: попап, звіт, збереження після перезавантаження', async ({ page }) => {
+  await preset(page, 'komod');
+  await page.click(ref('reportToggle'));
+  await expect(page.locator(ref('tE'))).not.toContainText('ПВХ 0,4 мм');
+
+  await page.click(ref('settings'));
+  await expect(page.locator('[data-field="edgeVisible"]')).toHaveValue('1');
+  await page.selectOption('[data-field="edgeHidden"]', '0.4');
+  await page.click(ref('modalSubmit'));
+  await expect(page.locator(ref('tE'))).toContainText('ПВХ 0,4 мм');
+
+  await page.reload();
+  await page.click(ref('settings'));
+  await expect(page.locator('[data-field="edgeHidden"]')).toHaveValue('0.4');
+});
+
 test('еталонні CSV і JSON для кожного пресета', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'еталони перевіряємо в одному браузері');
   for (const key of Object.keys(PRESETS)) {
