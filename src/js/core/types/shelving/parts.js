@@ -4,7 +4,7 @@ import { addCarcassPanels, addBackParts } from '../../common/carcass.js';
 import { msg } from '../../common/msg.js';
 import { legCount } from '../../common/legs.js';
 import { addSideFeetParts } from '../../common/side-feet.js';
-import { addZoneParts, describeSections } from '../../common/sections.js';
+import { addZoneParts, addDrawerBackParts, describeSections } from '../../common/sections.js';
 
 // Специфікація без тексту: panels — плити {key, mat, a, b, q, edges}, items — фурнітура {key, size, q}.
 // Кожна плита має рівно один бокс у geometry.js (перевіряє core/registry.test.js).
@@ -16,6 +16,7 @@ export function partsList(s, L) {
   addSideFeetParts(P, s.W);
   if (L.legs.length) P.item('part.leg', msg('itemSize.leg', { h: round(s.plinth) }), legCount(L.legs));
   addBackParts(P, s, L.carcass);
+  addDrawerBackParts(P, L); // лише без задньої стінки — core/common/back.js
   return P.result();
 }
 

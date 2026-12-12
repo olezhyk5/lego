@@ -17,6 +17,7 @@ function sample() {
   P.panel('part.plinth', 964, 80, 1);
   P.panel('part.drawerSide', 450, 150, 2);
   P.panel('part.back', 1916, 996, 1, 'hardboard');
+  P.panel('part.drawerZoneBack', 600, 964, 1);
   P.item('part.backScrew', msg('itemSize.backScrew'), 47);
   return P.result();
 }
@@ -30,9 +31,13 @@ describe('applyBackParts', () => {
     expect(P.items).toEqual(sample().items);
   });
 
-  it('немає стінки → ні ДВП, ні шурупів', () => {
+  it('є стінка → без плити за шухлядами', () =>
+    expect(find(applyBackParts(sample(), ON), 'part.drawerZoneBack')).toBeUndefined());
+
+  it('немає стінки → ні ДВП, ні шурупів, але з плитою за шухлядами без кромки', () => {
     const P = applyBackParts(sample(), OFF);
     expect(find(P, 'part.back')).toBeUndefined();
+    expect(find(P, 'part.drawerZoneBack')).toEqual(find(sample(), 'part.drawerZoneBack'));
     expect(P.items.find(i => i.key === 'part.backScrew')).toBeUndefined();
   });
 
@@ -57,15 +62,17 @@ describe('applyBackGeometry', () => {
     boxes: [
       { key: 'part.side', kind: 'panel', look: 'wood' },
       { key: 'part.back', kind: 'panel', look: 'back' },
+      { key: 'part.drawerZoneBack', kind: 'panel', look: 'wood' },
     ],
     rods: [],
   };
   it('колір → роль 3D: білий — backWhite, у колір корпусу — як корпус (wood)', () => {
+    expect(applyBackGeometry(G, ON).boxes.map(b => b.key)).toEqual(['part.side', 'part.back']);
     expect(applyBackGeometry(G, ON).boxes[1].look).toBe('backWhite');
     expect(applyBackGeometry(G, { enabled: true, color: 'carcass' }).boxes[1].look).toBe('wood');
   });
-  it('немає стінки → без її боксу', () =>
-    expect(applyBackGeometry(G, OFF).boxes.map(b => b.key)).toEqual(['part.side']));
+  it('немає стінки → без її боксу, плита за шухлядами лишається', () =>
+    expect(applyBackGeometry(G, OFF).boxes.map(b => b.key)).toEqual(['part.side', 'part.drawerZoneBack']));
   it('ролі — з LOOKS', () => expect(LOOKS).toContain('backWhite'));
 });
 

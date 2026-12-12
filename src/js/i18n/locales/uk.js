@@ -307,6 +307,7 @@ export default {
     drawerSide: 'Боковина шухляди',
     drawerWall: 'Передня/задня стінка шухляди',
     drawerBottom: 'Дно шухляди (ДВП)',
+    drawerZoneBack: 'Задня плита зони шухляд',
     back: 'Задня стінка (ДВП)',
     backScrew: 'Шуруп задньої стінки',
     rod: 'Штанга',

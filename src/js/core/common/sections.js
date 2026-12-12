@@ -4,6 +4,7 @@ import { msg } from './msg.js';
 import { drawerWarnings, drawerDepth, drawerBox, addDrawerParts, addDrawerGeometry } from './drawers.js';
 import { thickness } from './geometry-builder.js';
 import { LEG, legRows } from './legs.js';
+import { DRAWER_ZONE_BACK } from './back.js';
 
 // Секції зліва направо із зонами зверху вниз (шафа, стелаж). Спільні види зон — порожня, полиці, шухляди;
 // інші види (штанга тощо) тип додає сам через параметри-обробники. Поля проєкту: W, sections.
@@ -149,6 +150,40 @@ export function addZoneGeometry(G, c, z, D) {
       });
     }
   }
+}
+
+/**
+ * Ряди зон шухляд секції: зони шухляд підряд без полиці між ними — один ряд. [{ top, bottom }], мм:
+ * верх (низ полиці чи кришки над рядом) і низ (верх полиці чи дна під ним).
+ */
+export function drawerRuns(c) {
+  const runs = [];
+  c.zones.forEach((z, j) => {
+    if (z.type !== 'drawers') return;
+    const prev = c.zones[j - 1];
+    if (prev?.type === 'drawers' && !prev.shelfBelow) runs[runs.length - 1].bottom = z.bottom;
+    else runs.push({ top: z.top, bottom: z.bottom });
+  });
+  return runs;
+}
+
+/**
+ * Плити ДСП, що закривають ряди шухляд ззаду: між боковинами / перегородками, на висоту ряду.
+ * Тип будує їх завжди; лишаються вони лише без задньої стінки (applyBackParts у core/common/back.js).
+ * @param {import('./parts-builder.js').PartsBuilder} P
+ */
+export function addDrawerBackParts(P, L) {
+  L.secs.forEach(c => drawerRuns(c).forEach(r => P.panel(DRAWER_ZONE_BACK, r.top - r.bottom, c.w, 1)));
+}
+
+/**
+ * Плити за рядами шухляд у моделі: задня площина врівень із задньою площиною корпусу (z = 0)
+ * @param {import('./geometry-builder.js').GeometryBuilder} G
+ */
+export function addDrawerBackGeometry(G, L) {
+  L.secs.forEach(c =>
+    drawerRuns(c).forEach(r => G.panel(DRAWER_ZONE_BACK, 'wood', c.x, r.bottom, 0, c.w, r.top - r.bottom, T)),
+  );
 }
 
 /** Перегородки між секціями (геометрія) */

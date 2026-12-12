@@ -95,6 +95,21 @@ describe('звіт і модель за settings.back', () => {
     expect(projectGeometry(off, L).boxes.filter(b => b.key === 'part.back')).toEqual([]);
   });
 
+  it('плита за шухлядами — лише без задньої стінки, у специфікації й моделі', () => {
+    const k = presetOf('wardrobe.komod');
+    const kOff = { ...k, settings: { back: { enabled: false, color: 'white' } } };
+    const plates = s => projectReport(s).P.panels.filter(p => p.key === 'part.drawerZoneBack');
+    const boxes = s => projectGeometry(s, getType(s.type).layout(s)).boxes.filter(b => b.key === 'part.drawerZoneBack');
+    expect(plates(k)).toEqual([]);
+    expect(boxes(k)).toEqual([]);
+    // комод 1000 × 900 × 450 на цоколі 60: одна секція 1000 - 2*18 = 964, ряд шухляд від дна до кришки
+    // 900 - 60 - 18 - 18 = 804
+    expect(plates(kOff)).toMatchObject([{ mat: 'chipboard', a: 804, b: 964, q: 1 }]);
+    expect(boxes(kOff)).toHaveLength(1);
+    // задня площина плити врівень із задньою площиною корпусу (z = 0)
+    expect(boxes(kOff)[0]).toMatchObject({ z: 0, d: 18 });
+  });
+
   it('геометрія = специфікація і без задньої стінки, для кожного типу', () => {
     ['wardrobe.komod', 'kitchen.full', 'shelving.open'].forEach(id => {
       const p = { ...presetOf(id), settings: { back: { enabled: false, color: 'carcass' } } };

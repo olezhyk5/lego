@@ -306,6 +306,7 @@ export default {
     drawerSide: 'Drawer side',
     drawerWall: 'Drawer front/back wall',
     drawerBottom: 'Drawer bottom (hardboard)',
+    drawerZoneBack: 'Drawer zone back panel',
     back: 'Back panel (hardboard)',
     backScrew: 'Back panel screw',
     rod: 'Hanging rail',

@@ -30,6 +30,7 @@ const VISIBLE_SIDES = {
   'part.rail': FRONT,
   'part.drawerSide': FRONT,
   'part.drawerWall': FRONT,
+  'part.drawerZoneBack': [], // між боковинами / перегородками й полицями, ззаду — лише пласть
 };
 
 /**

@@ -1,7 +1,8 @@
 import { MATERIALS } from '../../config/materials.js';
 
 // Задня стінка за налаштуваннями проєкту (settings.back, core/settings.js), однаково для всіх типів:
-// типи завжди будують задню стінку (part.back) і її шурупи (part.backScrew), а це застосовується поверх —
+// типи завжди будують задню стінку (part.back) і її шурупи (part.backScrew), а із зонами шухляд — ще й плиту за ними
+// (part.drawerZoneBack); це застосовується поверх —
 // до специфікації (projectReport) і до геометрії (projectGeometry) в core/export.js.
 
 // Кольори задньої стінки: white — біла ДВП, carcass — ДВП у колір корпусу. Назви — у словнику: color.<id>.
@@ -9,6 +10,8 @@ export const BACK_COLORS = ['white', 'carcass'];
 
 const BACK = 'part.back';
 const BACK_SCREW = 'part.backScrew';
+// Плита ДСП, що закриває ззаду ряд зон шухляд, коли задньої стінки немає (будує core/common/sections.js)
+export const DRAWER_ZONE_BACK = 'part.drawerZoneBack';
 
 // Роль 3D задньої стінки за кольором: у колір корпусу — як плити корпусу
 /** @type {Record<string, string>} */
@@ -29,14 +32,19 @@ const BACK_EDGE_KEYS = [
 
 /**
  * Специфікація за налаштуваннями задньої стінки.
- * Є стінка → у плит part.back з'являється color. Немає → без part.back і шурупів, а задні торці деталей
- * з BACK_EDGE_KEYS кромкуються як видимі (кромкою матеріалу; товщину потім задає applyEdgeSettings).
+ * Є стінка → у плит part.back з'являється color, плит за шухлядами немає. Немає → без part.back і шурупів, але з
+ * плитами за шухлядами, а задні торці деталей з BACK_EDGE_KEYS кромкуються як видимі (кромкою матеріалу;
+ * товщину потім задає applyEdgeSettings).
  * @param {import('../types.js').PartsList} P
  * @param {BackSettings} back
  * @returns {import('../types.js').PartsList}
  */
 export function applyBackParts(P, { enabled, color }) {
-  if (enabled) return { ...P, panels: P.panels.map(p => (p.key === BACK ? { ...p, color } : p)) };
+  if (enabled)
+    return {
+      ...P,
+      panels: P.panels.filter(p => p.key !== DRAWER_ZONE_BACK).map(p => (p.key === BACK ? { ...p, color } : p)),
+    };
   return {
     panels: P.panels
       .filter(p => p.key !== BACK)
@@ -50,14 +58,15 @@ export function applyBackParts(P, { enabled, color }) {
 }
 
 /**
- * Геометрія за налаштуваннями задньої стінки: без неї — без боксів part.back, з нею — роль 3D за кольором.
+ * Геометрія за налаштуваннями задньої стінки: без неї — без боксів part.back, з нею — роль 3D за кольором
+ * і без плит за шухлядами.
  * @param {import('../types.js').Geometry} G
  * @param {BackSettings} back
  * @returns {import('../types.js').Geometry}
  */
 export function applyBackGeometry(G, { enabled, color }) {
   const boxes = enabled
-    ? G.boxes.map(b => (b.key === BACK ? { ...b, look: BACK_LOOKS[color] } : b))
+    ? G.boxes.filter(b => b.key !== DRAWER_ZONE_BACK).map(b => (b.key === BACK ? { ...b, look: BACK_LOOKS[color] } : b))
     : G.boxes.filter(b => b.key !== BACK);
   return { ...G, boxes };
 }

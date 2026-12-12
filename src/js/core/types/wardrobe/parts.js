@@ -4,7 +4,12 @@ import { addCarcassPanels, addBackParts } from '../../common/carcass.js';
 import { msg } from '../../common/msg.js';
 import { legCount } from '../../common/legs.js';
 import { addSideFeetParts } from '../../common/side-feet.js';
-import { addZoneParts, zoneMsg as sectionZoneMsg, describeSections } from '../../common/sections.js';
+import {
+  addZoneParts,
+  addDrawerBackParts,
+  zoneMsg as sectionZoneMsg,
+  describeSections,
+} from '../../common/sections.js';
 import { pulloutRodLength } from './pullout-rod.js';
 
 // Специфікація без тексту (перекладає ui/ або core/export.js):
@@ -27,6 +32,7 @@ export function partsList(s, L) {
   addSideFeetParts(P, s.W);
   if (L.legs.length) P.item('part.leg', msg('itemSize.leg', { h: round(s.plinth) }), legCount(L.legs));
   addBackParts(P, s, L.carcass);
+  addDrawerBackParts(P, L); // лише без задньої стінки — core/common/back.js
   return P.result();
 }
 

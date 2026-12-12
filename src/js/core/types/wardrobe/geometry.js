@@ -3,7 +3,7 @@ import { geometryBuilder } from '../../common/geometry-builder.js';
 import { addCarcassGeometry, plinthZ } from '../../common/carcass.js';
 import { addLegGeometry } from '../../common/legs.js';
 import { addSideFeetGeometry } from '../../common/side-feet.js';
-import { addZoneGeometry, addDividersGeometry } from '../../common/sections.js';
+import { addZoneGeometry, addDividersGeometry, addDrawerBackGeometry } from '../../common/sections.js';
 import { addPulloutRodGeometry } from './pullout-rod.js';
 
 // Розміри, потрібні лише для моделі (у специфікації їх немає), мм
@@ -32,6 +32,7 @@ export function modelGeometry(s, L) {
       if (z.type === 'pulloutRod') addPulloutRodGeometry(G, c, z.top, D);
     }),
   );
+  addDrawerBackGeometry(G, L);
 
   return G.result();
 }

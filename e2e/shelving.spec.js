@@ -41,14 +41,17 @@ test('редагування: зони, секції, задня стінка в
   await page.fill(sec(1, '[data-field="secWidth"]'), '');
   await expect(page.locator('[data-msg="error"]')).toHaveCount(0);
 
-  // задня стінка — у налаштуваннях проєкту: прибрали → у підсумку листів немає білої ДВП
+  // задня стінка — у налаштуваннях проєкту: прибрали → у підсумку листів немає білої ДВП,
+  // а зону шухляд ззаду закриває плита ДСП
   await expect(page.locator(ref('tS'))).toContainText('ДВП, білий');
+  await expect(page.locator(ref('tP'))).not.toContainText('Задня плита зони шухляд');
   await page.click(ref('settings'));
   await page.click('[data-settings-tab="back"]');
   await expect(page.locator('[data-field="backEnabled"]')).toBeChecked();
   await page.uncheck('[data-field="backEnabled"]');
   await page.click(ref('modalSubmit'));
   await expect(page.locator(ref('tS'))).not.toContainText('ДВП, білий'); // ДВП дна шухляд лишається
+  await expect(page.locator(ref('tP'))).toContainText('Задня плита зони шухляд');
   const json = await download(page, ref('saveJson'));
   expect(JSON.parse(json.text)).toMatchObject({
     type: 'shelving',

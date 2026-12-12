@@ -5,6 +5,7 @@ import { annotations } from './annotations.js';
 import { validateShelving } from './validate.js';
 import { PRESETS } from './presets.js';
 import { noEdges } from '../../test-fixtures.js';
+import { drawerRuns } from '../../common/sections.js';
 
 const preset = (id, extra = {}) => ({ version: 2, type: 'shelving', ...structuredClone(PRESETS[id].data), ...extra });
 const specOf = s => partsList(s, computeLayout(s));
@@ -70,6 +71,42 @@ describe('стелаж із шухлядами', () => {
     expect(panel(P, 'part.drawerFront')).toMatchObject([{ a: 567, b: 196, q: 4 }]);
     expect(item(P, 'part.handle').q).toBe(4);
   });
+
+  it('плита за зоною шухляд: на ширину секції й висоту зони (400 мм)', () =>
+    expect(panel(P, 'part.drawerZoneBack')).toMatchObject([{ a: 400, b: 573, q: 2 }]));
+});
+
+describe('drawerRuns — ряди зон шухляд секції', () => {
+  // стелаж 1000 × 1800 × 350, цоколь 60: простір секції від 60 + 18 = 78 до 1800 - 18 = 1782
+  const runsOf = zones => {
+    const s = preset('open', { W: 1000, sections: [{ width: 'auto', zones }] });
+    return drawerRuns(computeLayout(s).secs[0]);
+  };
+
+  it('зони шухляд підряд (без полиці між ними) — один ряд', () =>
+    // знизу дві зони по 300 → ряд 78…678
+    expect(
+      runsOf([
+        { type: 'shelves', count: 2, height: 'auto' },
+        { type: 'drawers', count: 2, height: 300 },
+        { type: 'drawers', count: 2, height: 300 },
+      ]),
+    ).toEqual([{ top: 678, bottom: 78 }]));
+
+  it('полиця між зонами шухляд — два ряди', () =>
+    // зверху 300 від кришки (1782…1482), знизу 300 від дна (78…378), між ними полиці й порожня зона
+    expect(
+      runsOf([
+        { type: 'drawers', count: 2, height: 300 },
+        { type: 'empty', height: 'auto' },
+        { type: 'drawers', count: 2, height: 300 },
+      ]),
+    ).toEqual([
+      { top: 1782, bottom: 1482 },
+      { top: 378, bottom: 78 },
+    ]));
+
+  it('без шухляд — без рядів', () => expect(runsOf([{ type: 'shelves', count: 3, height: 'auto' }])).toEqual([]));
 });
 
 describe('стелаж — перевірки й основа', () => {
