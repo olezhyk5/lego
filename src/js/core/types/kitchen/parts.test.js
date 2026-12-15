@@ -4,7 +4,7 @@ import { partsList, summary, describe as describeModules } from './parts.js';
 import { kitchen as kitchenType } from './index.js';
 import { modelGeometry } from './geometry.js';
 import { annotations } from './annotations.js';
-import { kitchenPreset, kitchen, expectGeometryMatchesParts, noEdges } from '../../test-fixtures.js';
+import { kitchenPreset, kitchen, expectGeometryMatchesParts, noEdges, plainPanels } from '../../test-fixtures.js';
 import uk from '../../../i18n/locales/uk.js';
 
 // Пресет «Кухня 1,8 м»: шухляди 600 (4), мийка 600, двері 600 (2). H 720, D 560, ніжки 100.
@@ -36,7 +36,7 @@ describe('partsList — пресет «Кухня 1,8 м»', () => {
   const P = partsList(s, L);
 
   it('плити', () => {
-    expect(noEdges(P.panels)).toEqual([
+    expect(plainPanels(P.panels)).toEqual([
       { key: 'part.side', mat: 'chipboard', a: 720, b: 560, q: 6 }, // по 2 на модуль
       { key: 'part.bottom', mat: 'chipboard', a: 564, b: 560, q: 3 },
       { key: 'part.rail', mat: 'chipboard', a: 564, b: 100, q: 6 }, // передня й задня царга
@@ -45,7 +45,8 @@ describe('partsList — пресет «Кухня 1,8 м»', () => {
       { key: 'part.door', mat: 'chipboard', a: 296, b: 714, q: 4 }, // (600 - 6 - 3) / 2 = 295,5; 2 у мийці + 2
       // корпус шухляди: ширина 564 - 2*13 = 538, стінки 176,25 - 40 ≈ 136, глибина 560 - 50 = 510 → 500 (ряд)
       { key: 'part.drawerSide', mat: 'chipboard', a: 500, b: 136, q: 8 },
-      { key: 'part.drawerWall', mat: 'chipboard', a: 502, b: 136, q: 8 }, // 538 - 2*18
+      { key: 'part.drawerWallFront', mat: 'chipboard', a: 502, b: 136, q: 4 }, // 538 - 2*18
+      { key: 'part.drawerWall', mat: 'chipboard', a: 502, b: 136, q: 4 },
       { key: 'part.drawerBottom', mat: 'hardboard', a: 538, b: 500, q: 4 },
       { key: 'part.plinth', mat: 'chipboard', a: 1800, b: 100, q: 1 },
       { key: 'part.worktop', mat: 'worktop', a: 1800, b: 590, q: 1 }, // 560 + 30
@@ -56,6 +57,10 @@ describe('partsList — пресет «Кухня 1,8 м»', () => {
   it('фурнітура', () => {
     expect(P.items).toEqual([
       { key: 'part.runner', size: { key: 'itemSize.runner', params: { l: 500 } }, q: 4 }, // пара на шухляду
+      { key: 'part.drawerConfirmat', size: { key: 'itemSize.drawerConfirmat' }, q: 32 }, // стінки 136 ≤ 200: 4 кути × 2 × 4
+      // дно 538 × 500: 2 × (538 + 500) / 100 = 20,76 → 21 на шухляду × 4
+      { key: 'part.drawerBottomScrew', size: { key: 'itemSize.drawerBottomScrew' }, q: 84 },
+      { key: 'part.drawerFrontScrew', size: { key: 'itemSize.drawerFrontScrew' }, q: 16 }, // 4 на фасад × 4
       { key: 'part.handle', size: { key: 'itemSize.handle' }, q: 8 }, // 4 шухляди + 4 двері
       { key: 'part.hinge', size: { key: 'itemSize.hinge' }, q: 8 }, // по 2 на двері
       { key: 'part.sink', size: { key: 'itemSize.sink', params: { w: 600 } }, q: 1 },

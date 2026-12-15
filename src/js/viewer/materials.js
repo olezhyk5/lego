@@ -1,6 +1,12 @@
 import * as THREE from 'three';
 import { LOOKS } from '../config/constants.js';
 
+// Підсвітка кромки: видимі й невидимі торці. Ті самі кольори — у легенді попапу ($colors: edge-visible, edge-hidden)
+export const EDGE_MARK_COLORS = { visible: 0xfb923c, hidden: 0x4ade80 };
+
+// Отвори присадки в 3D
+export const HOLE_COLOR = 0x2563eb;
+
 export const SCENE_COLORS = {
   background: 0xf4f2ee,
   gridMain: 0xd3cec4,
@@ -37,6 +43,11 @@ export function createMaterials() {
     hl: new THREE.MeshBasicMaterial({ color: 0xea580c, transparent: true, opacity: 0.1, depthWrite: false }),
     edge: new THREE.LineBasicMaterial({ color: 0x7a5c34, transparent: true, opacity: EDGE_OPACITY.normal }),
     dim: new THREE.LineBasicMaterial({ color: 0x374151 }),
+    // поверх плит, що торкаються торця: інакше смужку перекриває сусідня плита
+    edgeVisible: new THREE.MeshBasicMaterial({ color: EDGE_MARK_COLORS.visible, depthTest: false }),
+    edgeHidden: new THREE.MeshBasicMaterial({ color: EDGE_MARK_COLORS.hidden, depthTest: false }),
+    // отвори присадки: поверх плит, у яких їх свердлять
+    hole: new THREE.MeshBasicMaterial({ color: HOLE_COLOR, depthTest: false }),
   };
   LOOKS.forEach(k => {
     if (!M[k]) console.error(`viewer: немає матеріалу для ролі «${k}»`);

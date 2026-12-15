@@ -72,14 +72,21 @@ describe('modelGeometry — пресет «Шафа 3 секції» на цок
 
   it('на кожну шухляду: корпус із 5 плит і пара напрямних за фасадом', () => {
     expect(byKey(G, 'part.drawerSide')).toHaveLength(6); // 2 × 3 шухляди
-    expect(byKey(G, 'part.drawerWall')).toHaveLength(6);
+    expect(byKey(G, 'part.drawerWallFront')).toHaveLength(3);
+    expect(byKey(G, 'part.drawerWall')).toHaveLength(3);
     expect(byKey(G, 'part.drawerBottom')).toHaveLength(3);
     const runners = byKey(G, 'part.runner');
-    expect(runners).toHaveLength(6);
-    expect(runners[0].kind).toBe('hardware');
+    expect(runners).toHaveLength(18); // 3 частини × 2 боки × 3 шухляди
+    expect(runners.every(r => r.kind === 'hardware')).toBe(true);
     // проріз секції 600..1200, зазор 13; z = 582 - 550; дно на 10 вище за низ фасаду: 101 + 10
     expect(at(byKey(G, 'part.drawerBottom')[0])).toEqual({ x: 613, y: 111, z: 32, w: 574, h: 3, d: 550 });
-    expect(runners.slice(0, 2).map(r => r.x)).toEqual([600, 1187]);
+    // широкі частини нерухомо на боковинах прорізу: 600 і 1200 - 5
+    expect(
+      runners
+        .filter(r => r.move === undefined)
+        .slice(0, 2)
+        .map(r => r.x),
+    ).toEqual([600, 1195]);
   });
 
   it('штанги на 60 мм нижче верху зони', () => {
@@ -216,20 +223,28 @@ describe('шухляди — рухомі групи', () => {
     'part.drawerBottom',
     'part.drawerSide',
     'part.drawerWall',
+    'part.drawerWallFront',
     'part.runner',
   ];
 
-  it('по групі на шухляду: висувається вперед на довжину напрямної', () => {
-    expect(G.moves).toEqual(Array(4).fill({ dir: [0, 0, 1], travel: 400 }));
+  it('по дві групи на шухляду: шухляда на довжину напрямної, середня частина напрямної — на половину з нею', () => {
+    expect(G.moves).toEqual(
+      [0, 2, 4, 6].flatMap(i => [
+        { dir: [0, 0, 1], travel: 400 },
+        { dir: [0, 0, 1], travel: 200, follow: i }, // 400 / 2
+      ]),
+    );
   });
 
-  it('у групі — фасад, ручка, дно, 2 боковини, 2 стінки, 2 напрямні; корпус меблів нерухомий', () => {
-    [0, 1, 2, 3].forEach(i => {
+  it('у групі шухляди — фасад, ручка, дно, 2 боковини, 2 стінки, 2 вузькі частини напрямних; корпус меблів нерухомий', () => {
+    [0, 2, 4, 6].forEach(i => {
       const keysIn = G.boxes.filter(b => b.move === i).map(b => b.key);
       expect(keysIn.length).toBe(9); // 1 + 1 + 1 + 2 + 2 + 2
       expect(new Set(keysIn)).toEqual(new Set(DRAWER_KEYS));
+      expect(G.boxes.filter(b => b.move === i + 1).map(b => b.key)).toEqual(['part.runner', 'part.runner']);
     });
     G.boxes.filter(b => !DRAWER_KEYS.includes(b.key)).forEach(b => expect(b.move).toBeUndefined());
+    expect(G.boxes.filter(b => b.key === 'part.runner' && b.move === undefined)).toHaveLength(8); // широкі: 2 × 4
   });
 });
 
@@ -263,7 +278,8 @@ describe('modelGeometry — розсувні двері', () => {
     expect(byKey(G, 'part.drawerFront').every(b => b.z === 482)).toBe(true); // 500 - 18
     expect(byKey(G, 'part.handle').every(b => b.z === 500)).toBe(true);
     expect(byKey(G, 'part.drawerBottom').map(b => [b.z, b.d])[0]).toEqual([32, 450]); // 482 - 450
-    expect(G.moves.every(m => m.travel === 450)).toBe(true);
+    // шухляда — на всю напрямну 450, середня частина напрямної — на половину
+    expect(G.moves.every(m => m.travel === (m.follow === undefined ? 450 : 225))).toBe(true);
   });
 
   it('відповідає специфікації', () => {

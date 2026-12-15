@@ -2,7 +2,7 @@ import { T } from '../../../config/constants.js';
 import { round } from '../../../utils/helpers.js';
 import { partsBuilder } from '../../common/parts-builder.js';
 import { msg } from '../../common/msg.js';
-import { drawerBox, addDrawerParts } from '../../common/drawers.js';
+import { drawerBox, drawerFrontHoles, addDrawerParts } from '../../common/drawers.js';
 import { legCount } from '../../common/legs.js';
 import { isNiche, isTall, hingesFor } from './base-module.js';
 import { RAIL_W } from './constants.js';
@@ -74,11 +74,17 @@ export function partsList(s, L) {
   // додаткові боковини ніші: від підлоги до стільниці
   L.modules.forEach(m => P.edgedPanel('part.side', s.legs + s.H, s.D, m.endSides.length, UNDER_WORKTOP));
   withFronts.forEach(m => P.panel('part.shelf', inner(m), m.depth - SHELF_SETBACK, m.shelves.length));
-  withFronts.forEach(m => m.fronts.forEach(f => P.panel(f.key, f.w, f.h, 1)));
+  // фасад шухляди — з отворами під шурупи до корпусу шухляди
+  const drawerOf = (m, f) => drawerBox(inner(m), f.h, m.depth);
   withFronts.forEach(m =>
-    m.fronts
-      .filter(f => f.key === 'part.drawerFront')
-      .forEach(f => addDrawerParts(P, drawerBox(inner(m), f.h, m.depth), 1)),
+    m.fronts.forEach(f =>
+      f.key === 'part.drawerFront'
+        ? P.drilledPanel(f.key, f.w, f.h, 1, drawerFrontHoles(f.w, drawerOf(m, f)))
+        : P.panel(f.key, f.w, f.h, 1),
+    ),
+  );
+  withFronts.forEach(m =>
+    m.fronts.filter(f => f.key === 'part.drawerFront').forEach(f => addDrawerParts(P, drawerOf(m, f), 1)),
   );
   blinds.forEach(c => c.fillers.forEach(f => P.panel('part.filler', Math.max(f.w, f.d), s.H, 1)));
   lShapes.forEach(c => addLShapeParts(P, s, c));

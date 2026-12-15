@@ -63,7 +63,7 @@ export function placedBuilder(G, p) {
   return {
     panel(key, look, x, y, z, w, h, d, mat, holes = [], notch = null) {
       const q = rect({ x, z, w, d });
-      G.panel(key, look, q.x, y, q.z, q.w, h, q.d, mat, holes.map(rect), notch && rect(notch));
+      G.panel(key, look, q.x, y, q.z, q.w, h, q.d, mat, holes.map(rect), notch && rect(notch), 1, p.r);
     },
     hardware(key, look, x, y, z, w, h, d) {
       const q = rect({ x, z, w, d });
@@ -78,9 +78,9 @@ export function placedBuilder(G, p) {
       const q = rect(axis === 'x' ? { x, z, w: len, d: 0 } : { x, z, w: 0, d: len });
       G.rod(key, look, q.x, y, q.z, len, r, q.w > 0 ? 'x' : 'z');
     },
-    /** @param {[number, number, number]} dir @param {number} travel @param {() => void} fn */
-    moving(dir, travel, fn) {
-      G.moving(placeDir(p, dir), travel, fn);
+    /** @param {[number, number, number]} dir @param {number} travel @param {() => void} fn @param {number} [follow] */
+    moving(dir, travel, fn, follow) {
+      return G.moving(placeDir(p, dir), travel, fn, follow);
     },
   };
 }

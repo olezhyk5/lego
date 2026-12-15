@@ -49,11 +49,18 @@ const KEY_STEP = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 };
  * @param {import('./app.js').App} app
  * @param {typeof SECTIONS} [sections] розділи (інші — лише в тестах)
  */
-export function initSettings({ store, ref, update, openModal, uid }, sections = SECTIONS) {
+export function initSettings({ store, ref, update, openModal, uid, setEdgeHighlight }, sections = SECTIONS) {
   // останній відкритий розділ — поки живе екземпляр
   let active = sections[0].id;
 
   function onOpen(body) {
+    // підсвітка кромки — режим перегляду: діє одразу, без «Зберегти»
+    body.addEventListener('change', e => {
+      if (!e.target.matches('[data-field="edgeHighlight"]')) return;
+      setEdgeHighlight(e.target.checked);
+      const legend = body.querySelector('[data-edge-legend]');
+      if (legend) legend.hidden = !e.target.checked;
+    });
     body.querySelector('[role="tablist"]').addEventListener('click', e => {
       const tab = e.target.closest('[data-settings-tab]');
       if (!tab) return;
@@ -75,7 +82,7 @@ export function initSettings({ store, ref, update, openModal, uid }, sections = 
   ref('settings').addEventListener('click', () => {
     openModal({
       title: t('settings.title'),
-      body: settingsDialog(uid, sections, settingsOf(store.state), active),
+      body: settingsDialog(uid, sections, settingsOf(store.state), active, { edgeHighlight: store.edgeHighlight }),
       wide: true,
       onOpen,
       onSave: body => {

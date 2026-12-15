@@ -12,9 +12,11 @@ describe('defaultEdges', () => {
     ['part.drawerFront', 'part.door', 'part.filler'].forEach(k => expect(defaultEdges(k, 'chipboard'), k).toEqual(ALL));
   });
   it('наповнення, дно й кришка між боковинами — лише спереду', () => {
-    const keys = ['top', 'bottom', 'divider', 'topZoneShelf', 'zoneShelf', 'shelf', 'rail', 'drawerSide', 'drawerWall'];
+    const keys = ['top', 'bottom', 'divider', 'topZoneShelf', 'zoneShelf', 'shelf', 'rail', 'drawerWall'];
     keys.forEach(k => expect(defaultEdges(`part.${k}`, 'chipboard'), k).toEqual({ ...NONE, a1: 'pvc1' }));
   });
+  it('боковина шухляди — верхній (a1) і задній (b2) торці: задній видно, коли шухляду знято', () =>
+    expect(defaultEdges('part.drawerSide', 'chipboard')).toEqual({ ...NONE, a1: 'pvc1', b2: 'pvc1' }));
   it('цоколь — без кромки', () => expect(defaultEdges('part.plinth', 'chipboard')).toEqual(NONE));
   it('боковина — без заднього (a2) і нижнього (b2) торців', () =>
     expect(defaultEdges('part.side', 'chipboard')).toEqual({ ...ALL, a2: null, b2: null }));

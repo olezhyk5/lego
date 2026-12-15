@@ -4,7 +4,7 @@ import { defaultEdges, edgesOn } from './edges.js';
 
 /** @typedef {import('../types.js').PartsList} PartsList */
 
-// Збирач специфікації: однакові деталі (ключ + матеріал + розміри + товщина + кромка) зливаються в один рядок.
+// Збирач специфікації: однакові деталі (ключ + матеріал + розміри + товщина + кромка + отвори) зливаються в один рядок.
 export function partsBuilder() {
   /** @type {import('../types.js').Panel[]} */
   const panels = [];
@@ -13,19 +13,43 @@ export function partsBuilder() {
   return {
     /**
      * Плита a × b мм, q штук; t потрапляє в рядок, лише коли відрізняється від товщини матеріалу.
-     * edges — кромка торців (немає — defaultEdges у edges.js).
+     * edges — кромка торців (немає — defaultEdges у edges.js); holes — отвори присадки (порожньо — поля в рядку немає).
+     * @param {import('../types.js').Hole[]} [holes]
      */
-    panel(key, a, b, q, mat = DEFAULT_MATERIAL, t = MATERIALS[mat].t, edges = defaultEdges(key, mat)) {
+    panel(key, a, b, q, mat = DEFAULT_MATERIAL, t = MATERIALS[mat].t, edges = defaultEdges(key, mat), holes = []) {
       if (q <= 0) return;
       a = round(a);
       b = round(b);
       const own = t === MATERIALS[mat].t ? undefined : t;
       const f = panels.find(
-        p => p.key === key && p.mat === mat && p.a === a && p.b === b && p.t === own && deepEqual(p.edges, edges),
+        p =>
+          p.key === key &&
+          p.mat === mat &&
+          p.a === a &&
+          p.b === b &&
+          p.t === own &&
+          deepEqual(p.edges, edges) &&
+          deepEqual(p.holes ?? [], holes),
       );
       f
         ? (f.q += q)
-        : panels.push({ key, mat, a, b, q, ...(own === undefined ? {} : { t: own }), edges: { ...edges } });
+        : panels.push({
+            key,
+            mat,
+            a,
+            b,
+            q,
+            ...(own === undefined ? {} : { t: own }),
+            edges: { ...edges },
+            ...(holes.length ? { holes: holes.map(h => ({ ...h })) } : {}),
+          });
+    },
+    /**
+     * Плита ДСП типової товщини з кромкою за замовчуванням і отворами присадки.
+     * @param {import('../types.js').Hole[]} holes
+     */
+    drilledPanel(key, a, b, q, holes) {
+      this.panel(key, a, b, q, DEFAULT_MATERIAL, undefined, undefined, holes);
     },
     /**
      * Плита ДСП типової товщини з кромкою лише на торцях sides.

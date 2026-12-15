@@ -95,6 +95,36 @@ describe('createConfigurator', () => {
   });
 });
 
+describe('отвори в 3D', () => {
+  const toggle = (root, name, on) => {
+    const box = ref(root, name);
+    box.checked = on;
+    box.dispatchEvent(new Event('change', { bubbles: true }));
+  };
+
+  it('чекбокс «Отвори» вмикає прозорий режим, вимкнення повертає вибір користувача', () => {
+    const { root } = mount();
+    toggle(root, 'holes', true);
+    expect(ref(root, 'transparent').checked).toBe(true);
+    toggle(root, 'holes', false);
+    expect(ref(root, 'transparent').checked).toBe(false);
+
+    toggle(root, 'transparent', true);
+    toggle(root, 'holes', true);
+    toggle(root, 'holes', false);
+    expect(ref(root, 'transparent').checked).toBe(true); // користувач сам увімкнув прозорий режим
+  });
+
+  it('поки отвори показано, прозорий режим не вимикається', () => {
+    const { root } = mount();
+    toggle(root, 'holes', true);
+    toggle(root, 'transparent', false);
+    expect(ref(root, 'transparent').checked).toBe(true);
+    toggle(root, 'holes', false);
+    expect(ref(root, 'transparent').checked).toBe(false);
+  });
+});
+
 describe('сховище', () => {
   it('за замовчуванням — localStorage (lego-project, lego-preset), і проєкт відновлюється', () => {
     const { root } = mount({ storage: undefined });

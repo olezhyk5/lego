@@ -29,13 +29,15 @@ describe('partsList — пресет «Шафа 3 секції» на цокол
 
   it('фасади шухляд — окремі плити ДСП', () => {
     // секція 2: 600 мм, зона шухляд 600 мм ×3; ширина 600 - 2*3 = 594, висота (600 - 4*3) / 3 = 196
-    expect(panel(P, 'part.drawerFront', 594, 196)).toEqual({
+    expect(panel(P, 'part.drawerFront', 594, 196)).toMatchObject({
       key: 'part.drawerFront',
       mat: 'chipboard',
       a: 594,
       b: 196,
       q: 3,
     });
+    // 4 отвори під шурупи до передньої стінки корпусу (координати — core/common/drawer-holes.test.js)
+    expect(panel(P, 'part.drawerFront', 594, 196).holes).toHaveLength(4);
   });
 
   it('плита за зоною шухляд (лишається лише без задньої стінки — core/common/back.js)', () => {
@@ -56,6 +58,10 @@ describe('partsList — пресет «Шафа 3 секції» на цокол
     expect(P.items).toEqual([
       { key: 'part.rod', size: { key: 'itemSize.rod', params: { w: 564 } }, q: 3 },
       { key: 'part.runner', size: { key: 'itemSize.runner', params: { l: 550 } }, q: 3 }, // пара на шухляду
+      { key: 'part.drawerConfirmat', size: { key: 'itemSize.drawerConfirmat' }, q: 24 }, // стінки 156 ≤ 200: 4 кути × 2 × 3
+      // дно 574 × 550: 2 × (574 + 550) / 100 = 22,48 → 23 на шухляду × 3
+      { key: 'part.drawerBottomScrew', size: { key: 'itemSize.drawerBottomScrew' }, q: 69 },
+      { key: 'part.drawerFrontScrew', size: { key: 'itemSize.drawerFrontScrew' }, q: 12 }, // 4 на фасад × 3
       { key: 'part.handle', size: { key: 'itemSize.handle' }, q: 3 }, // по ручці на фасад
       { key: 'part.sideFoot', size: { key: 'itemSize.sideFoot', params: { h: 25 } }, q: 6 }, // W 1800 ≥ 1400 → по 3 на боковину
       { key: 'part.backScrew', size: { key: 'itemSize.backScrew' }, q: 65 }, // 2 × (1800 + 2400) / 130 = 64,6 → 65

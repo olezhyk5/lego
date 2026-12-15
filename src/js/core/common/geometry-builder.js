@@ -17,7 +17,7 @@ export function geometryBuilder() {
   let move = null; // індекс рухомої групи, яку зараз заповнюємо
   const tag = () => (move === null ? {} : { move });
   return {
-    panel(key, look, x, y, z, w, h, d, mat = DEFAULT_MATERIAL, holes = [], notch = null, stack = 1) {
+    panel(key, look, x, y, z, w, h, d, mat = DEFAULT_MATERIAL, holes = [], notch = null, stack = 1, turn = 0) {
       boxes.push({
         key,
         kind: 'panel',
@@ -32,6 +32,7 @@ export function geometryBuilder() {
         ...(holes.length ? { holes } : {}),
         ...(notch ? { notch } : {}),
         ...(stack > 1 ? { stack } : {}),
+        ...(turn ? { turn } : {}),
         ...tag(),
       });
     },
@@ -51,15 +52,19 @@ export function geometryBuilder() {
      * @param {import('../types.js').Vec3} dir одиничний вектор висування
      * @param {number} travel повний хід, мм
      * @param {() => void} fn
+     * @param {number} [follow] індекс провідної групи: ця рухається разом з нею (середня частина напрямної)
+     * @returns {number} індекс групи
      */
-    moving(dir, travel, fn) {
+    moving(dir, travel, fn, follow) {
       const prev = move;
-      move = moves.push({ dir, travel }) - 1;
+      const index = moves.push(follow === undefined ? { dir, travel } : { dir, travel, follow }) - 1;
+      move = index;
       try {
         fn();
       } finally {
         move = prev;
       }
+      return index;
     },
     /** @returns {Geometry} */
     result: () => ({ boxes, rods, moves }),

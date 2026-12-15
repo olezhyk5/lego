@@ -28,10 +28,8 @@ export function createToolbar(app) {
     store.showDims = e.target.checked;
     if (viewer) viewer.setDimsVisible(store.showDims);
   });
-  on('transparent', 'change', e => {
-    store.transparent = e.target.checked;
-    if (viewer) viewer.setTransparent(store.transparent);
-  });
+  on('transparent', 'change', e => app.setTransparent(e.target.checked));
+  on('holes', 'change', e => app.setShowHoles(e.target.checked));
   on('resetView', 'click', app.fit);
 
   on('png', 'click', () => {

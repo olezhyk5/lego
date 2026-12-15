@@ -4,6 +4,9 @@ import { sheetTotals } from './common/sheets.js';
 import { sheetFitWarnings } from './common/production.js';
 import { edgeRuns, edgeTotals, applyEdgeSettings } from './common/edges.js';
 import { applyBackParts, applyBackGeometry } from './common/back.js';
+import { fastenersLast } from './common/fasteners.js';
+import { edgeMarks } from './common/edge-marks.js';
+import { holeMarks } from './common/hole-marks.js';
 import { settingsOf } from './settings.js';
 
 export const panelSize = p => `${p.a} × ${p.b}`;
@@ -46,9 +49,10 @@ export function projectReport(s) {
   const type = getType(s.type);
   const L = type.layout(s);
   const settings = settingsOf(s);
-  // специфікація з урахуванням налаштувань проєкту: задня стінка (і задні торці без неї), потім кромка
+  // специфікація з урахуванням налаштувань проєкту: задня стінка (і задні торці без неї), потім кромка;
+  // кріплення — разом у кінці елементів
   const parts = applyBackParts(type.parts(s, L), settings.back);
-  const P = { ...parts, panels: applyEdgeSettings(parts.panels, settings.edges) };
+  const P = { ...parts, panels: applyEdgeSettings(parts.panels, settings.edges), items: fastenersLast(parts.items) };
   return {
     type,
     L,
@@ -69,5 +73,31 @@ export function projectReport(s) {
  * @param {any} L розрахунок type.layout(s)
  */
 export const projectGeometry = (s, L) => applyBackGeometry(getType(s.type).geometry(s, L), settingsOf(s).back);
+
+/**
+ * Смужки підсвітки кромки в 3D для геометрії projectGeometry: видимі й невидимі торці з кромкою
+ * за налаштуваннями проєкту (кромка, задня стінка).
+ * @param {import('./types.js').Project} s
+ * @param {any} L розрахунок type.layout(s)
+ * @param {import('./types.js').Geometry} G геометрія projectGeometry(s, L)
+ */
+export function projectEdgeMarks(s, L, G) {
+  const settings = settingsOf(s);
+  const parts = applyBackParts(getType(s.type).parts(s, L), settings.back);
+  return edgeMarks(G, parts.panels, settings.edges);
+}
+
+/**
+ * Циліндри отворів присадки в 3D для геометрії projectGeometry (з урахуванням задньої стінки).
+ * @param {import('./types.js').Project} s
+ * @param {any} L розрахунок type.layout(s)
+ * @param {import('./types.js').Geometry} G геометрія projectGeometry(s, L)
+ */
+export function projectHoleMarks(s, L, G) {
+  return holeMarks(G, applyBackParts(getType(s.type).parts(s, L), settingsOf(s).back).panels);
+}
+
+// Кількість отворів присадки в одній плиті (для звіту): 0 — без отворів
+export const holeCount = p => p.holes?.length ?? 0;
 
 export const fileBase = s => getType(s.type).fileBase(s);

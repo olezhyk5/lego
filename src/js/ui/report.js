@@ -7,6 +7,7 @@ import {
   edgeText,
   edgeLabel,
   edgeLengthText,
+  holeCount,
 } from '../core/export.js';
 import { t, tm } from '../i18n/index.js';
 
@@ -14,16 +15,18 @@ const row = cells => `<tr>${cells}</tr>`;
 const head = (first, size, qty = 'report.qty') =>
   row(`<th>${t(first)}</th><th>${t(size)}</th><th class="table__qty">${t(qty)}</th>`);
 const dataRow = (name, size, q) => row(`<td>${name}</td><td>${size}</td><td class="table__qty">${q}</td>`);
-// Плита: + колонка кромки після кількості
+// Плита: + колонки кромки й отворів присадки (кількість на одну плиту) після кількості
 const panelHead = () =>
   row(
     `<th>${t('report.part')}</th><th>${t('report.sizeMm')}</th>` +
-      `<th class="table__qty">${t('report.qty')}</th><th>${t('report.edge')}</th>`,
+      `<th class="table__qty">${t('report.qty')}</th><th>${t('report.edge')}</th>` +
+      `<th class="table__qty">${t('report.holes')}</th>`,
   );
 // named — з назвою типу кромки: потрібна, лише коли типів кілька (єдиний названо в підсумку кромки)
 const panelRow = (p, named) =>
   row(
-    `<td>${panelName(p)}</td><td>${panelSize(p)}</td><td class="table__qty">${p.q}</td><td>${edgeText(p, named)}</td>`,
+    `<td>${panelName(p)}</td><td>${panelSize(p)}</td><td class="table__qty">${p.q}</td><td>${edgeText(p, named)}</td>` +
+      `<td class="table__qty">${holeCount(p) || '—'}</td>`,
   );
 
 // Звіт під 3D: повідомлення, таблиці плит, листів, кромки й фурнітури, опис.

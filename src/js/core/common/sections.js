@@ -1,7 +1,14 @@
 import { T, GAP } from '../../config/constants.js';
 import { isAuto, round } from '../../utils/helpers.js';
 import { msg } from './msg.js';
-import { drawerWarnings, drawerDepth, drawerBox, addDrawerParts, addDrawerGeometry } from './drawers.js';
+import {
+  drawerWarnings,
+  drawerDepth,
+  drawerBox,
+  drawerFrontHoles,
+  addDrawerParts,
+  addDrawerGeometry,
+} from './drawers.js';
 import { thickness } from './geometry-builder.js';
 import { LEG, legRows } from './legs.js';
 import { DRAWER_ZONE_BACK } from './back.js';
@@ -119,8 +126,9 @@ export function addZoneParts(P, c, z, inD) {
   if (z.type === 'drawers') {
     const fw = c.w - 2 * GAP,
       fh = z.front;
-    P.panel('part.drawerFront', fw, fh, z.cnt);
-    addDrawerParts(P, drawerBox(c.w, fh, inD), z.cnt);
+    const box = drawerBox(c.w, fh, inD);
+    P.drilledPanel('part.drawerFront', fw, fh, z.cnt, drawerFrontHoles(fw, box));
+    addDrawerParts(P, box, z.cnt);
     P.item('part.handle', msg('itemSize.handle'), z.cnt); // по одній на фасад
   }
 }
@@ -143,10 +151,9 @@ export function addZoneGeometry(G, c, z, D) {
     for (let k = 0; k < z.cnt; k++) {
       const y = z.bottom + z.gapBottom + (fh + GAP) * k;
       const box = drawerBox(c.w, fh, D);
-      G.moving([0, 0, 1], box.depth, () => {
+      addDrawerGeometry(G, box, c.x, y, D - frontT, () => {
         G.panel('part.drawerFront', 'front', c.x + GAP, y, D - frontT, c.w - 2 * GAP, fh, frontT);
         G.hardware('part.handle', 'handle', c.x + c.w / 2 - hw / 2, y + fh * 0.62, D, hw, HANDLE_H, HANDLE_D);
-        addDrawerGeometry(G, box, c.x, y, D - frontT);
       });
     }
   }

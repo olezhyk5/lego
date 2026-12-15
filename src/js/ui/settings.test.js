@@ -140,3 +140,24 @@ describe('розділи', () => {
     expect(panel('back').hidden).toBe(false);
   });
 });
+
+describe('підсвітка кромки', () => {
+  it('чекбокс діє одразу, без «Зберегти», і показує легенду кольорів', () => {
+    open();
+    const box = $('[data-field="edgeHighlight"]');
+    expect(box.checked).toBe(false);
+    expect($('[data-edge-legend]').hidden).toBe(true);
+    box.checked = true;
+    box.dispatchEvent(new Event('change', { bubbles: true }));
+    expect(app.setEdgeHighlight).toHaveBeenCalledWith(true);
+    expect($('[data-edge-legend]').hidden).toBe(false);
+    expect(app.store.state.settings).toBeUndefined(); // у проєкт не потрапляє
+  });
+
+  it('відкритий попап показує поточний стан підсвітки', () => {
+    app.store.edgeHighlight = true;
+    open();
+    expect($('[data-field="edgeHighlight"]').checked).toBe(true);
+    expect($('[data-edge-legend]').hidden).toBe(false);
+  });
+});

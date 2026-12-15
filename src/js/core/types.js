@@ -20,7 +20,24 @@
  * Плита специфікації: розміри в мм (цілі, готові — з кромкою), mat — ключ з MATERIALS.
  * t — товщина, лише якщо відрізняється від типової MATERIALS[mat].t. edges — кромка торців.
  * color — колір плити, якщо він не колір матеріалу (зараз лише задня стінка, BACK_COLORS у core/common/back.js).
- * @typedef {{ key: string, mat: string, a: number, b: number, q: number, t?: number, edges: Edges, color?: string }} Panel
+ * holes — отвори присадки (немає поля — без отворів).
+ * @typedef {{ key: string, mat: string, a: number, b: number, q: number, t?: number, edges: Edges, color?: string,
+ *   holes?: Hole[] }} Panel
+ */
+
+/**
+ * Де свердлять отвір: f1 / f2 — пласть на більшому / меншому кінці осі товщини плити в моделі
+ * (у фасаду f1 — лицьова, f2 — внутрішня); a1, a2, b1, b2 — торці, як у Edges.
+ * @typedef {'f1' | 'f2' | 'a1' | 'a2' | 'b1' | 'b2'} HoleSide
+ */
+
+/**
+ * Отвір присадки в системі плити a × b, мм: x — уздовж a від торця b2 (0) до b1 (a), y — уздовж b від a2 (0) до a1 (b),
+ * як лежать торці в моделі (core/common/edge-marks.js). У пласті (f1, f2) — центр отвору; у торці — точка на торці
+ * (b1: x = a, b2: x = 0, a1: y = b, a2: y = 0), z — від пласті f2 до осі отвору. d — діаметр, depth — глибина від поверхні;
+ * наскрізний отвір у пласті — depth = товщина плити.
+ * Це не GeometryBox.holes (вирізи для вигляду): ці отвори — для виробництва.
+ * @typedef {{ side: HoleSide, x: number, y: number, z?: number, d: number, depth: number }} Hole
  */
 
 /**
@@ -39,10 +56,11 @@
  * holes — наскрізні прямокутні вирізи в площині xz, у координатах моделі (лише вигляд: на специфікацію не впливають).
  * notch — прямокутний виріз із кута плити в площині xz, у координатах моделі (у специфікації — розмір заготовки).
  * move — індекс рухомої групи в Geometry.moves (шухляда), немає поля — бокс нерухомий.
+ * turn — бокс з координат стіни, поверненої на turn × 90° (кухня), немає поля — 0; потрібен, щоб знайти торці плити (core/common/edge-marks.js).
  * @typedef {{ key: string, kind: 'panel' | 'hardware', mat?: string, look: string,
  *   x: number, y: number, z: number, w: number, h: number, d: number,
  *   holes?: { x: number, z: number, w: number, d: number }[],
- *   notch?: { x: number, z: number, w: number, d: number }, stack?: number, move?: number }} GeometryBox
+ *   notch?: { x: number, z: number, w: number, d: number }, stack?: number, move?: number, turn?: number }} GeometryBox
  */
 
 /**
@@ -53,8 +71,10 @@
 
 /**
  * Рухома група (шухляда, висувна штанга): dir — одиничний вектор висування в координатах моделі, travel — повний хід, мм.
+ * follow — індекс провідної групи: ця висувається на ту саму частку свого ходу разом з нею
+ * (середня частина напрямної шухляди), вказівником окремо не тягнеться.
  * Лише для вигляду в 3D: на специфікацію не впливає.
- * @typedef {{ dir: Vec3, travel: number }} GeometryMove
+ * @typedef {{ dir: Vec3, travel: number, follow?: number }} GeometryMove
  */
 
 /** @typedef {{ boxes: GeometryBox[], rods: GeometryRod[], moves?: GeometryMove[] }} Geometry */

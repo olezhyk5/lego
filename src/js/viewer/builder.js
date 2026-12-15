@@ -76,20 +76,25 @@ function slabWithHoles({ x, z, w, h, d, holes = [], notch }) {
   return g;
 }
 
+// Матеріал смужки підсвітки кромки за видом торця (core/common/edge-marks.js)
+const EDGE_MARK_MATERIALS = { visible: 'edgeVisible', hidden: 'edgeHidden' };
+
 // Будує модель з даних типу меблів: {geometry, annotations, bounds} (див. core/types.js).
+// edgeMarks — смужки підсвітки кромки (немає — підсвітка вимкнена), holeMarks — циліндри отворів присадки.
 // Viewer не знає типів: матеріал — за роллю look, підписи — готові дані.
 // Повертає {model, dims, drawers}; dims — підгрупа з розмірами (вмикається окремо),
-// drawers — підгрупи рухомих груп геометрії (шухляд), userData.move = { dir: Vector3, travel }.
-export function buildModel({ geometry, annotations, bounds }, { showDims, M }) {
+// drawers — підгрупи рухомих груп геометрії (шухляд), userData.move = { dir: Vector3, travel, follow? }
+// (follow — індекс провідної групи, див. GeometryMove).
+export function buildModel({ geometry, annotations, bounds, edgeMarks = [], holeMarks = [] }, { showDims, M }) {
   const model = new THREE.Group();
   const dims = new THREE.Group();
   dims.visible = showDims;
   model.add(dims);
   model.position.set(-bounds.W / 2, 0, -bounds.D / 2);
 
-  const drawers = (geometry.moves || []).map(({ dir, travel }) => {
+  const drawers = (geometry.moves || []).map(({ dir, travel, follow }) => {
     const g = new THREE.Group();
-    g.userData.move = { dir: vec(dir), travel };
+    g.userData.move = { dir: vec(dir), travel, follow };
     model.add(g);
     return g;
   });
@@ -113,14 +118,32 @@ export function buildModel({ geometry, annotations, bounds }, { showDims, M }) {
   }
 
   geometry.boxes.forEach(b => box(b, M[b.look], !NO_EDGES.includes(b.look)));
-  geometry.rods.forEach(r => {
-    const m = new THREE.Mesh(new THREE.CylinderGeometry(r.r, r.r, Math.max(r.len, 1), 20), M[r.look]);
+  // циліндр уздовж axis від (x, y, z) на len (GeometryRod, отвір)
+  function rod(r, mat, segments = 20) {
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(r.r, r.r, Math.max(r.len, 1), segments), mat);
     const axis = r.axis || 'x';
     if (axis === 'x') m.rotation.z = Math.PI / 2;
     if (axis === 'z') m.rotation.x = Math.PI / 2;
     m.position.set(r.x, r.y, r.z);
     m.position[axis] += r.len / 2;
     parentOf(r).add(m);
+    return m;
+  }
+
+  geometry.rods.forEach(r => rod(r, M[r.look]));
+
+  // смужки кромки прозорі для вказівника (не заважають тягнути шухляди) і малюються після плит
+  edgeMarks.forEach(e => {
+    const m = box(e, M[EDGE_MARK_MATERIALS[e.kind]], false);
+    m.raycast = () => {};
+    m.renderOrder = 1;
+  });
+
+  // отвори, як і смужки кромки, прозорі для вказівника і малюються поверх плит
+  holeMarks.forEach(h => {
+    const m = rod(h, M.hole, 12);
+    m.raycast = () => {};
+    m.renderOrder = 1;
   });
 
   // підсвітка вибраної секції прозора для вказівника: інакше вона перекриває шухляди всередині

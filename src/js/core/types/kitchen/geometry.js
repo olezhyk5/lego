@@ -26,10 +26,8 @@ function addFronts(G, m, innerW, leftX) {
       const hw = Math.min(HANDLE.w, f.w * 0.6);
       const hy = f.handleY ?? (drawer ? f.y + f.h * 0.62 : f.y + f.h - HANDLE.fromTop);
       G.hardware('part.handle', 'handle', f.x + f.w / 2 - hw / 2, hy, m.depth + T, hw, HANDLE.h, HANDLE.d);
-      if (drawer) addDrawerGeometry(G, box, leftX, f.y, m.depth);
     };
-    const box = drawerBox(innerW, f.h, m.depth);
-    if (drawer) G.moving([0, 0, 1], box.depth, add);
+    if (drawer) addDrawerGeometry(G, drawerBox(innerW, f.h, m.depth), leftX, f.y, m.depth, add);
     else add();
   });
 }

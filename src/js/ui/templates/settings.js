@@ -7,8 +7,11 @@ import { BACK_COLORS } from '../../core/common/back.js';
 
 /**
  * Розділ налаштувань: id, ключ назви і вміст панелі за налаштуваннями проєкту (settingsOf).
- * @typedef {{ id: string, titleKey: string, body: (settings: import('../../core/settings.js').Settings) => string }} SettingsSection
+ * view — стан перегляду екземпляра, що не входить у проєкт (підсвітка кромки).
+ * @typedef {{ id: string, titleKey: string, body: (settings: import('../../core/settings.js').Settings, view: SettingsView) => string }} SettingsSection
  */
+
+/** @typedef {{ edgeHighlight: boolean }} SettingsView */
 
 // Товщина кромки в списку: 0 — «Без кромки», інше — «0,4 мм» (дробові — з одним знаком)
 const edgeOption = (v, selected) =>
@@ -20,12 +23,24 @@ const edgeSelect = (field, key, value) => `<label class="field">${t(key)}
     <select class="select" data-field="${field}">${EDGE_THICKNESSES.map(v => edgeOption(v, value)).join('')}</select>
   </label>`;
 
-// Розділ «Кромка ДСП»
-export const edgesSettings = settings => `<div class="field-grid">
+// Легенда підсвітки кромки: кольори смужок у 3D (viewer/materials.js, EDGE_MARK_COLORS)
+const edgeLegend = on => `<ul class="edge-legend" data-edge-legend${on ? '' : ' hidden'}>
+    <li class="edge-legend__item"><span class="edge-legend__swatch edge-legend__swatch--visible"></span>${t('settings.edgeVisible')}</li>
+    <li class="edge-legend__item"><span class="edge-legend__swatch edge-legend__swatch--hidden"></span>${t('settings.edgeHidden')}</li>
+  </ul>`;
+
+// Розділ «Кромка ДСП»; чекбокс підсвітки — режим перегляду: діє одразу, у проєкт не потрапляє
+export const edgesSettings = (settings, view) => `<div class="field-grid">
     ${edgeSelect('edgeVisible', 'settings.edgeVisible', settings.edges.visible)}
     ${edgeSelect('edgeHidden', 'settings.edgeHidden', settings.edges.hidden)}
   </div>
-  <p class="hint">${t('settings.edgesHint')}</p>`;
+  <p class="hint">${t('settings.edgesHint')}</p>
+  <label class="check edge-legend__toggle">
+    <input class="check__input" type="checkbox" data-field="edgeHighlight"${view.edgeHighlight ? ' checked' : ''}>
+    <span>${t('settings.edgeHighlight')}</span>
+  </label>
+  ${edgeLegend(view.edgeHighlight)}
+  <p class="hint">${t('settings.edgeHighlightHint')}</p>`;
 
 // Розділ «Задня стінка»: чи є вона і її колір
 export const backSettings = settings => `<label class="check">
@@ -49,8 +64,9 @@ const panelId = (uid, id) => `${uid}-settings-${id}`;
  * @param {SettingsSection[]} sections
  * @param {import('../../core/settings.js').Settings} settings
  * @param {string} active id вибраного розділу
+ * @param {SettingsView} view
  */
-export function settingsDialog(uid, sections, settings, active) {
+export function settingsDialog(uid, sections, settings, active, view) {
   const tabs = sections
     .map(({ id, titleKey }) => {
       const on = id === active;
@@ -63,7 +79,7 @@ export function settingsDialog(uid, sections, settings, active) {
       ({ id, titleKey, body }) => `<section class="settings__panel" role="tabpanel" id="${panelId(uid, id)}"
         aria-labelledby="${tabId(uid, id)}" data-settings-panel="${id}"${id === active ? '' : ' hidden'}>
         <h3 class="settings__title">${t(titleKey)}</h3>
-        ${body(settings)}
+        ${body(settings, view)}
       </section>`,
     )
     .join('');

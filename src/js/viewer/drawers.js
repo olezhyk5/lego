@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 
-// Висування шухляд мишею: наведення — трохи, клік — наполовину, повторний клік засуває.
+// Висування шухляд мишею: наведення — трохи, клік — на 90% ходу, повторний клік засуває.
 // Частки — від повного ходу (довжини напрямної), який задає геометрія типу.
 const HOVER_OUT = 0.08;
-const OPEN_OUT = 0.5;
+const OPEN_OUT = 0.9;
 const TAU = 0.07; // стала часу анімації, с
 const CLICK_SLOP = 6; // зсув вказівника між натисканням і відпусканням, після якого це вже обертання, px
 const EPS = 0.001;
@@ -17,6 +17,8 @@ export function createDrawerMotion({ dom, container, camera, requestRender }) {
   /** @type {THREE.Group[]} */
   let drawers = [];
   /** @type {THREE.Mesh[]} */
+  /** @type {Map<THREE.Object3D, THREE.Group>} */
+  let lead = new Map(); // група-послідовник → провідна шухляда
   let targets = []; // усі меші моделі: шухляду за дверкою чи боковиною не чіпляємо
   let hovered = null;
   let opened = null;
@@ -29,7 +31,8 @@ export function createDrawerMotion({ dom, container, camera, requestRender }) {
     ndc.set(((e.clientX - b.left) / b.width) * 2 - 1, -((e.clientY - b.top) / b.height) * 2 + 1);
     raycaster.setFromCamera(ndc, camera);
     const hit = raycaster.intersectObjects(targets, false)[0];
-    return hit && drawers.includes(hit.object.parent) ? hit.object.parent : null;
+    const g = hit && (lead.get(hit.object.parent) || hit.object.parent);
+    return g && drawers.includes(g) ? g : null;
   }
 
   function retarget() {
@@ -76,8 +79,16 @@ export function createDrawerMotion({ dom, container, camera, requestRender }) {
     // нова модель: усі шухляди засунуті
     /** @param {THREE.Group} model @param {THREE.Object3D} dims @param {THREE.Group[]} list */
     setModel(model, dims, list) {
-      drawers = list;
-      drawers.forEach(g => Object.assign(g.userData, { t: 0, target: 0 }));
+      // групи з follow (середні частини напрямних) рухаються з провідною, вказівником не тягнуться
+      lead = new Map();
+      drawers = list.filter(g => g.userData.move.follow === undefined);
+      drawers.forEach(g => Object.assign(g.userData, { t: 0, target: 0, followers: [] }));
+      list.forEach(g => {
+        const { follow } = g.userData.move;
+        if (follow === undefined) return;
+        list[follow].userData.followers.push(g);
+        lead.set(g, list[follow]);
+      });
       hovered = opened = null;
       container.classList.remove('is-pointer');
       targets = [];
@@ -96,7 +107,9 @@ export function createDrawerMotion({ dom, container, camera, requestRender }) {
         u.t += (u.target - u.t) * k;
         if (Math.abs(u.target - u.t) < EPS) u.t = u.target;
         else moving = true;
-        g.position.copy(u.move.dir).multiplyScalar(u.move.travel * u.t);
+        [g, ...u.followers].forEach(f =>
+          f.position.copy(f.userData.move.dir).multiplyScalar(f.userData.move.travel * u.t),
+        );
       });
       return moving;
     },
@@ -106,6 +119,7 @@ export function createDrawerMotion({ dom, container, camera, requestRender }) {
       dom.removeEventListener('pointerup', onUp);
       dom.removeEventListener('pointerleave', onLeave);
       drawers = targets = [];
+      lead.clear();
     },
   };
 }

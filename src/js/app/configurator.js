@@ -1,7 +1,7 @@
 import { createStore } from '../core/store.js';
 import { localStorageAdapter, memoryStorage } from '../core/storage.js';
 import { resolvePresets } from '../core/presets.js';
-import { projectReport, projectGeometry } from '../core/export.js';
+import { projectReport, projectGeometry, projectEdgeMarks, projectHoleMarks } from '../core/export.js';
 import { getType, registerType } from '../core/registry.js';
 import { createViewer } from '../viewer/viewer.js';
 import { getForm, registerForm } from '../ui/forms.js';
@@ -114,8 +114,15 @@ export function createConfigurator(root, options = {}) {
       const s = store.state;
       const type = getType(s.type);
       const L = type.layout(s);
+      const geometry = projectGeometry(s, L);
       viewer.rebuild(
-        { geometry: projectGeometry(s, L), annotations: type.annotations(s, L, store.ui), bounds: L.bounds },
+        {
+          geometry,
+          annotations: type.annotations(s, L, store.ui),
+          bounds: L.bounds,
+          edgeMarks: store.edgeHighlight ? projectEdgeMarks(s, L, geometry) : [],
+          holeMarks: store.showHoles ? projectHoleMarks(s, L, geometry) : [],
+        },
         store,
       );
     });
@@ -147,6 +154,37 @@ export function createConfigurator(root, options = {}) {
   }
 
   const getProject = () => JSON.parse(JSON.stringify(store.state));
+
+  // Прозорий режим: вибір користувача (чекбокс у тулбарі) або режим перегляду, якому він потрібен
+  // (підсвітка кромки, отвори); коли такі режими вимкнено, лишається вибір користувача
+  let transparentOwn = store.transparent;
+  function applyTransparent() {
+    const on = transparentOwn || store.edgeHighlight || store.showHoles;
+    store.transparent = on;
+    if (viewer) viewer.setTransparent(on);
+    const box = ref('transparent');
+    if (box) box.checked = on;
+  }
+  function setTransparent(on) {
+    transparentOwn = on;
+    applyTransparent();
+  }
+
+  // Підсвітка кромки й отвори в 3D: перебудова моделі й прозорий режим, поки діють
+  function setEdgeHighlight(on) {
+    if (on === store.edgeHighlight) return;
+    store.edgeHighlight = on;
+    applyTransparent();
+    scheduleRebuild();
+  }
+  function setShowHoles(on) {
+    if (on === store.showHoles) return;
+    store.showHoles = on;
+    applyTransparent();
+    const box = ref('holes');
+    if (box) box.checked = on;
+    scheduleRebuild();
+  }
 
   function fit() {
     if (viewer && !destroyed) viewer.fit(getType(store.state.type).layout(store.state).bounds);
@@ -194,6 +232,9 @@ export function createConfigurator(root, options = {}) {
     fit,
     loadProject,
     changeLocale,
+    setTransparent,
+    setEdgeHighlight,
+    setShowHoles,
     openModal: modal.open,
     toast,
     viewer,

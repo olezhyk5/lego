@@ -48,6 +48,8 @@ export function createTestApp(overrides = {}) {
     fit: vi.fn(),
     loadProject: vi.fn(),
     changeLocale: vi.fn(),
+    setTransparent: vi.fn(),
+    setEdgeHighlight: vi.fn(),
     openModal: modal.open,
     toast: createToast(scope.ref('toast')),
     viewer: null,

@@ -7,7 +7,7 @@ import { deepEqual } from '../../utils/helpers.js';
 /** @typedef {import('../types.js').Edges} Edges */
 
 // Кромкуються лише видимі торці. Домовленість про сторони: a1 — передній торець (у стінок шухляди — верхній),
-// a2 — протилежний; у боковини b1 — верхній, b2 — нижній.
+// a2 — протилежний; у боковини b1 — верхній, b2 — нижній; у боковини шухляди b1 — передній, b2 — задній.
 
 /** @typedef {keyof Edges} EdgeSide */
 
@@ -28,8 +28,9 @@ const VISIBLE_SIDES = {
   'part.zoneShelf': FRONT,
   'part.shelf': FRONT,
   'part.rail': FRONT,
-  'part.drawerSide': FRONT,
+  'part.drawerSide': ['a1', 'b2'], // a1 — верхній, b2 — задній: видно, коли шухляду знято
   'part.drawerWall': FRONT,
+  'part.drawerWallFront': FRONT,
   'part.drawerZoneBack': [], // між боковинами / перегородками й полицями, ззаду — лише пласть
 };
 

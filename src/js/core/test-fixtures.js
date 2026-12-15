@@ -63,3 +63,11 @@ export const noEdges = panels =>
     delete c.edges;
     return c;
   });
+
+// Плити без полів edges і holes — для тестів розмірів (отвори перевіряє core/common/drawer-holes.test.js)
+export const plainPanels = panels =>
+  noEdges(panels).map(p => {
+    const c = { ...p };
+    delete c.holes;
+    return c;
+  });

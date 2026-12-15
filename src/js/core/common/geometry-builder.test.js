@@ -21,6 +21,18 @@ describe('geometryBuilder — рухомі групи', () => {
     expect(rods[0].move).toBe(0);
   });
 
+  it('група з follow рухається за провідною; moving повертає індекс групи', () => {
+    const G = geometryBuilder();
+    const lead = G.moving([0, 0, 1], 400, () => {});
+    const half = G.moving([0, 0, 1], 200, () => G.hardware('part.runner', 'handle', 0, 0, 0, 1, 1, 1), lead);
+    expect([lead, half]).toEqual([0, 1]);
+    expect(G.result().moves).toEqual([
+      { dir: [0, 0, 1], travel: 400 },
+      { dir: [0, 0, 1], travel: 200, follow: 0 },
+    ]);
+    expect(G.result().boxes[0].move).toBe(1);
+  });
+
   it('без рухомих груп — порожній список і жодного поля move', () => {
     const G = geometryBuilder();
     G.panel('part.side', 'wood', 0, 0, 0, 16, 100, 100);

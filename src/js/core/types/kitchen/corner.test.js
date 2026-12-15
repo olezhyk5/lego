@@ -67,7 +67,10 @@ describe('розміщення стін', () => {
 
   it('Г-подібна кухня: шухляди другої стіни висуваються вздовж -x', () => {
     // по 3 шухляди на кожній стіні; D 560 → хід (560 - 50) / 50 = 10.2 → 500 мм
-    const { moves } = modelGeometry(kitchenPreset('cornerL'), computeLayout(kitchenPreset('cornerL')));
+    // кожна шухляда — група на 500 і група середніх частин напрямних на 250 за нею
+    const all = modelGeometry(kitchenPreset('cornerL'), computeLayout(kitchenPreset('cornerL'))).moves;
+    expect(all.filter(m => m.follow !== undefined).map(m => m.travel)).toEqual(Array(6).fill(250));
+    const moves = all.filter(m => m.follow === undefined);
     expect(moves.map(m => m.travel)).toEqual(Array(6).fill(500));
     expect(moves.map(m => m.dir.map(v => v + 0))).toEqual([...Array(3).fill([0, 0, 1]), ...Array(3).fill([-1, 0, 0])]);
   });

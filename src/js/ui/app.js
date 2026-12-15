@@ -14,6 +14,9 @@
  *   fit: () => void,
  *   loadProject: (project: import('../core/types.js').Project, preset?: string | null) => void,
  *   changeLocale: (code: string) => void,
+ *   setTransparent: (on: boolean) => void,
+ *   setEdgeHighlight: (on: boolean) => void,
+ *   setShowHoles: (on: boolean) => void,
  *   openModal: (options: import('./modal.js').ModalOptions) => void,
  *   toast: (msg: string) => void,
  *   viewer: any,
@@ -22,6 +25,9 @@
  *   presets — пресети, доступні екземпляру (опція presets); їхні типи — типи, з якими він працює
  *   $, $$ — пошук лише всередині root; ref(name) — елемент з data-ref="name" або null
  *   update(full) — після зміни стану: true — змінилась структура (форма перемальовується), false — лише значення
+ *   setTransparent(on) — прозорий режим 3D (стан, в'юер і чекбокс тулбару)
+ *   setEdgeHighlight(on) — підсвітка кромки в 3D; setShowHoles(on) — отвори присадки в 3D (і чекбокс тулбару);
+ *     обидва вмикають прозорий режим, а вимкнення повертає вибір користувача
  */
 
 /**

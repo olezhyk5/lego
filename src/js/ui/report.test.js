@@ -19,7 +19,7 @@ describe('renderReport', () => {
     expect($$('[data-ref="tP"] tr')).toHaveLength(R.P.panels.length + 1); // + заголовок
     expect($$('[data-ref="tS"] tr')).toHaveLength(R.sheets.length + 1);
     expect($$('[data-ref="tE"] tr')).toHaveLength(R.edges.length + 1);
-    expect($$('[data-ref="tP"] tr:first-child th')).toHaveLength(4); // + колонка кромки
+    expect($$('[data-ref="tP"] tr:first-child th')).toHaveLength(5); // + колонки кромки й отворів
     expect($$('[data-ref="tI"] tr')).toHaveLength(R.P.items.length + 1);
     expect($$('[data-ref="desc"] li')).toHaveLength(3); // три секції
     expect(ref('descTitle').textContent).toBe('Опис секцій (зверху вниз)');
@@ -28,12 +28,24 @@ describe('renderReport', () => {
 
   it('кромка плити — без назви типу, поки тип один', () => {
     const R = projectReport(presetProject('wardrobe.tumba'));
-    const cells = () => $$('[data-ref="tP"] td:last-child').map(td => td.textContent);
+    const cells = () => $$('[data-ref="tP"] td:nth-child(4)').map(td => td.textContent);
     renderReport(R);
     expect(cells()[0]).toBe('1 × 692, 1 × 400'); // боковина: передній і верхній торці
     expect(cells().at(-1)).toBe('Без кромки'); // ДВП
     renderReport({ ...R, edges: [...R.edges, ...R.edges] });
     expect(cells()[0]).toBe('ПВХ 1 мм: 1 × 692, 1 × 400');
+  });
+
+  it('отвори: кількість на одну плиту, без отворів — тире', () => {
+    const R = projectReport(presetProject('wardrobe.komod'));
+    renderReport(R);
+    const holes = $$('[data-ref="tP"] tr')
+      .slice(1)
+      .map(tr => [tr.querySelector('td').textContent, tr.querySelector('td:last-child').textContent]);
+    expect(holes).toContainEqual(['Боковина шухляди', '4']); // 2 конфірмати × 2 стінки
+    expect(holes).toContainEqual(['Передня стінка шухляди', '8']); // 4 конфірмати в торцях + 4 шурупи фасаду
+    expect(holes).toContainEqual(['Задня стінка шухляди', '4']);
+    expect(holes[0]).toEqual(['Боковина', '—']);
   });
 
   it('повідомлення з data-msg і заголовок опису кухні', () => {

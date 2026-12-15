@@ -1,0 +1,40 @@
+@use "../abstracts" as *;
+
+// Легенда підсвітки кромки в попапі налаштувань: кольорова позначка + назва виду торця
+.edge-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  padding: 0;
+  margin: 8px 0 0;
+  list-style: none;
+
+  &[hidden] {
+    display: none;
+  }
+
+  &__toggle {
+    margin-top: 12px;
+  }
+
+  &__item {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+
+  &__swatch {
+    flex: none;
+    width: 14px;
+    height: 14px;
+    border-radius: 3px;
+
+    &--visible {
+      background: color(edge-visible);
+    }
+
+    &--hidden {
+      background: color(edge-hidden);
+    }
+  }
+}
