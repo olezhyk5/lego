@@ -321,6 +321,7 @@ export default {
     drawerBottomScrew: 'Шуруп дна шухляди',
     drawerFrontScrew: 'Шуруп фасаду шухляди',
     rod: 'Штанга',
+    rodHolder: 'Тримач штанги торцевий',
     pulloutRod: 'Торцева висувна штанга',
     runner: 'Напрямні (пара)',
     handle: 'Ручка',
@@ -343,6 +344,7 @@ export default {
   },
   itemSize: {
     rod: '{w} мм',
+    rodHolder: 'під овальну штангу, на стінку секції',
     pulloutRod: '{l} мм',
     runner: '{l} мм',
     handle: 'на фасад',

@@ -320,6 +320,7 @@ export default {
     drawerBottomScrew: 'Drawer bottom screw',
     drawerFrontScrew: 'Drawer front screw',
     rod: 'Hanging rail',
+    rodHolder: 'Rail end bracket',
     pulloutRod: 'Pull-out hanging rail',
     runner: 'Runners (pair)',
     handle: 'Handle',
@@ -342,6 +343,7 @@ export default {
   },
   itemSize: {
     rod: '{w} mm',
+    rodHolder: 'for oval rail, on the section wall',
     pulloutRod: '{l} mm',
     runner: '{l} mm',
     handle: 'per front',

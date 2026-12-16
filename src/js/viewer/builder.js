@@ -120,8 +120,11 @@ export function buildModel({ geometry, annotations, bounds, edgeMarks = [], hole
   geometry.boxes.forEach(b => box(b, M[b.look], !NO_EDGES.includes(b.look)));
   // циліндр уздовж axis від (x, y, z) на len (GeometryRod, отвір)
   function rod(r, mat, segments = 20) {
-    const m = new THREE.Mesh(new THREE.CylinderGeometry(r.r, r.r, Math.max(r.len, 1), segments), mat);
     const axis = r.axis || 'x';
+    const g = new THREE.CylinderGeometry(r.r, r.r, Math.max(r.len, 1), segments);
+    // овал: розтягуємо переріз до ry — до повороту це локальна x для осі x, локальна z для осей y і z
+    if (r.ry) g.scale(axis === 'x' ? r.ry / r.r : 1, 1, axis === 'x' ? 1 : r.ry / r.r);
+    const m = new THREE.Mesh(g, mat);
     if (axis === 'x') m.rotation.z = Math.PI / 2;
     if (axis === 'z') m.rotation.x = Math.PI / 2;
     m.position.set(r.x, r.y, r.z);

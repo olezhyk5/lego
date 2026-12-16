@@ -39,11 +39,15 @@ export function geometryBuilder() {
     hardware(key, look, x, y, z, w, h, d) {
       boxes.push({ key, kind: 'hardware', look, x, y, z, w, h, d, ...tag() });
     },
-    /** @param {'x' | 'y' | 'z'} [axis] */
-    rod(key, look, x, y, z, len, r, axis = 'x') {
+    /**
+     * @param {'x' | 'y' | 'z'} [axis]
+     * @param {number} [ry] другий радіус овального перерізу (див. GeometryRod)
+     */
+    rod(key, look, x, y, z, len, r, axis = 'x', ry = r) {
       /** @type {import('../types.js').GeometryRod} */
       const rod = { key, look, x, y, z, len, r };
       if (axis !== 'x') rod.axis = axis;
+      if (ry !== r) rod.ry = ry;
       if (move !== null) rod.move = move;
       rods.push(rod);
     },

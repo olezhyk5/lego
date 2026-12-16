@@ -11,6 +11,7 @@ import {
   describeSections,
 } from '../../common/sections.js';
 import { pulloutRodLength } from './pullout-rod.js';
+import { addRodParts } from './rod.js';
 
 // Специфікація без тексту (перекладає ui/ або core/export.js):
 //   panels — плити {key, mat, a, b, q}, розміри в мм, mat — ключ з MATERIALS;
@@ -24,7 +25,7 @@ export function partsList(s, L) {
   L.secs.forEach(c =>
     c.zones.forEach(z => {
       addZoneParts(P, c, z, L.inD);
-      if (z.type === 'rod') P.item('part.rod', msg('itemSize.rod', { w: round(c.w) }), 1);
+      if (z.type === 'rod') addRodParts(P, c.w);
       if (z.type === 'pulloutRod')
         P.item('part.pulloutRod', msg('itemSize.pulloutRod', { l: pulloutRodLength(L.inD) }), 1);
     }),

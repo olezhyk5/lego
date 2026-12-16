@@ -56,7 +56,8 @@ describe('partsList — пресет «Шафа 3 секції» на цокол
 
   it('фурнітура та блоки', () => {
     expect(P.items).toEqual([
-      { key: 'part.rod', size: { key: 'itemSize.rod', params: { w: 564 } }, q: 3 },
+      { key: 'part.rod', size: { key: 'itemSize.rod', params: { w: 556 } }, q: 3 }, // 564 - 8
+      { key: 'part.rodHolder', size: { key: 'itemSize.rodHolder' }, q: 6 }, // 2 на штангу × 3
       { key: 'part.runner', size: { key: 'itemSize.runner', params: { l: 550 } }, q: 3 }, // пара на шухляду
       { key: 'part.drawerConfirmat', size: { key: 'itemSize.drawerConfirmat' }, q: 24 }, // стінки 156 ≤ 200: 4 кути × 2 × 3
       // дно 574 × 550: 2 × (574 + 550) / 100 = 22,48 → 23 на шухляду × 3

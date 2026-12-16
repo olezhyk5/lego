@@ -65,8 +65,10 @@
 
 /**
  * Циліндр уздовж осі axis (немає поля → x) від точки (x, y, z) на len у додатний бік; r — радіус.
+ * ry — овальний переріз: другий радіус (немає поля → круглий): для осей x і z — по вертикалі (y), а r — по горизонталі;
+ * для осі y — уздовж z, а r — уздовж x.
  * @typedef {{ key: string, look: string, x: number, y: number, z: number, len: number, r: number,
- *   axis?: 'x' | 'y' | 'z', move?: number }} GeometryRod
+ *   ry?: number, axis?: 'x' | 'y' | 'z', move?: number }} GeometryRod
  */
 
 /**
