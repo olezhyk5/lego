@@ -73,11 +73,11 @@ describe.each(presetIds())('пресет %s', id => {
     expect(marks.filter(m => m.kind === 'hidden').length).toBe(count('hidden'));
   });
 
-  it('отвори: у 3D по циліндру на кожен отвір кожної штуки; у межах плити', () => {
+  it('отвори: у 3D по циліндру на кожен отвір кожної штуки (разом зі стиками на мініфіксах); у межах плити', () => {
     const s = presetOf(id);
-    const L = getType(s.type).layout(s);
+    const { L, P } = projectReport(s);
     const G = projectGeometry(s, L);
-    const { panels } = applyBackParts(getType(s.type).parts(s, L), settingsOf(s).back);
+    const { panels } = P;
     expect(projectHoleMarks(s, L, G)).toHaveLength(panels.reduce((n, p) => n + p.q * holeCount(p), 0));
     panels.forEach(p =>
       (p.holes ?? []).forEach(h => {
@@ -85,6 +85,7 @@ describe.each(presetIds())('пресет %s', id => {
         expect(h.x).toBeLessThanOrEqual(p.a);
         expect(h.y).toBeGreaterThanOrEqual(0);
         expect(h.y).toBeLessThanOrEqual(p.b);
+        if (h.z !== undefined) expect(h.z).toBeLessThan(p.t ?? 18);
       }),
     );
   });

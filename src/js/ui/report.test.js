@@ -45,7 +45,9 @@ describe('renderReport', () => {
     expect(holes).toContainEqual(['Боковина шухляди', '4']); // 2 конфірмати × 2 стінки
     expect(holes).toContainEqual(['Передня стінка шухляди', '8']); // 4 конфірмати в торцях + 4 шурупи фасаду
     expect(holes).toContainEqual(['Задня стінка шухляди', '4']);
-    expect(holes[0]).toEqual(['Боковина', '—']);
+    // кришка й дно на мініфіксах: по 2 мініфікси + 3 шканти на стик, у боковині — 2 × 5 отворів
+    expect(holes[0]).toEqual(['Боковина', '10']);
+    expect(holes).toContainEqual(['Цоколь', '—']);
   });
 
   it('повідомлення з data-msg і заголовок опису кухні', () => {

@@ -13,14 +13,16 @@ import { panelFrames, worldAxis, worldCoord, AXES } from './panel-frames.js';
  * Циліндри отворів для геометрії.
  * @param {import('../types.js').Geometry} G
  * @param {import('../types.js').Panel[]} panels специфікація (з урахуванням задньої стінки)
+ * @param {(f: import('./panel-frames.js').PanelFrame) => import('../types.js').Hole[]} [extra] ще отвори боксу
+ *   в його системі (стики на мініфіксах, core/common/joints.js)
  * @returns {HoleMark[]}
  */
-export function holeMarks(G, panels) {
+export function holeMarks(G, panels, extra = () => []) {
   /** @type {HoleMark[]} */
   const out = [];
   panelFrames(G, panels).forEach(f => {
     const { box, local, aAxis, bAxis, tAxis } = f;
-    (f.p.holes ?? []).forEach(hole => {
+    [...(f.p.holes ?? []), ...extra(f)].forEach(hole => {
       const z = hole.z ?? local[tAxis] / 2;
       // вісь отвору в координатах стіни: пласть — товщина, торці b1, b2 — вісь a, торці a1, a2 — вісь b;
       // «1» — свердлять від більшого кінця осі

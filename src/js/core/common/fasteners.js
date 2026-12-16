@@ -1,6 +1,13 @@
 // Кріплення в таблиці елементів: після решти фурнітури, поряд і в порядку FASTENERS — щоб не губилися між іншими рядками.
 // Нове кріплення (шуруп, конфірмат…) — рядок у FASTENERS.
-export const FASTENERS = ['part.backScrew', 'part.drawerConfirmat', 'part.drawerBottomScrew', 'part.drawerFrontScrew'];
+export const FASTENERS = [
+  'part.minifix',
+  'part.dowel',
+  'part.backScrew',
+  'part.drawerConfirmat',
+  'part.drawerBottomScrew',
+  'part.drawerFrontScrew',
+];
 
 /**
  * Фурнітура без змін порядку, а кріплення з FASTENERS — у кінці, одне за одним

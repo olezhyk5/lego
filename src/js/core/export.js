@@ -7,6 +7,7 @@ import { applyBackParts, applyBackGeometry } from './common/back.js';
 import { fastenersLast } from './common/fasteners.js';
 import { edgeMarks } from './common/edge-marks.js';
 import { holeMarks } from './common/hole-marks.js';
+import { applyJointParts, jointsOf } from './common/joint-parts.js';
 import { settingsOf } from './settings.js';
 
 export const panelSize = p => `${p.a} × ${p.b}`;
@@ -49,9 +50,9 @@ export function projectReport(s) {
   const type = getType(s.type);
   const L = type.layout(s);
   const settings = settingsOf(s);
-  // специфікація з урахуванням налаштувань проєкту: задня стінка (і задні торці без неї), потім кромка;
-  // кріплення — разом у кінці елементів
-  const parts = applyBackParts(type.parts(s, L), settings.back);
+  // специфікація з урахуванням налаштувань проєкту: задня стінка (і задні торці без неї), стики на мініфіксах
+  // (за геометрією), потім кромка; кріплення — разом у кінці елементів
+  const parts = applyJointParts(applyBackParts(type.parts(s, L), settings.back), projectGeometry(s, L));
   const P = { ...parts, panels: applyEdgeSettings(parts.panels, settings.edges), items: fastenersLast(parts.items) };
   return {
     type,
@@ -88,13 +89,17 @@ export function projectEdgeMarks(s, L, G) {
 }
 
 /**
- * Циліндри отворів присадки в 3D для геометрії projectGeometry (з урахуванням задньої стінки).
+ * Циліндри отворів присадки в 3D для геометрії projectGeometry (з урахуванням задньої стінки й стиків на мініфіксах).
  * @param {import('./types.js').Project} s
  * @param {any} L розрахунок type.layout(s)
  * @param {import('./types.js').Geometry} G геометрія projectGeometry(s, L)
  */
 export function projectHoleMarks(s, L, G) {
-  return holeMarks(G, applyBackParts(getType(s.type).parts(s, L), settingsOf(s).back).panels);
+  const { panels } = applyBackParts(getType(s.type).parts(s, L), settingsOf(s).back);
+  // panelFrames у holeMarks дає нові об'єкти рамок, тож отвори стиків шукаємо за боксом
+  const { frames, holes } = jointsOf(G, panels);
+  const byBox = new Map(frames.map(f => [f.box, holes.get(f) ?? []]));
+  return holeMarks(G, panels, f => byBox.get(f.box) ?? []);
 }
 
 // Кількість отворів присадки в одній плиті (для звіту): 0 — без отворів

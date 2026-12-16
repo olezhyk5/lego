@@ -1,0 +1,225 @@
+import { DEFAULT_MATERIAL } from '../../config/materials.js';
+import { worldAxis } from './panel-frames.js';
+
+// З'єднання корпусу й полиць на мініфікс (ексцентрикова стяжка) + меблевий шкант, спільне для всіх типів.
+// З'єднання шукаємо в геометрії: торець плити J (полиця, дно, кришка…) впирається в пласть плити B (боковина,
+// перегородка…). У J — ексцентрик у пласті й отвори в торці під шток і шканти, у B — отвори в пласті під
+// різьбу штока й шканти. Система координат отворів — Hole у core/types.js. Значення — від технолога (грудень 2026).
+
+// Деталі, які з'єднуються мініфіксами (цоколь, царги, плити за шухлядами — поки ні: див. TODO.md)
+export const JOINT_KEYS = [
+  'part.side',
+  'part.top',
+  'part.bottom',
+  'part.divider',
+  'part.topZoneShelf',
+  'part.zoneShelf',
+  'part.shelf',
+];
+
+// Ексцентрик: свердло Форстнера Ø 15 у пласть J, 34 мм від торця (під шток 34 мм), глибина 14
+export const CAM_D = 15;
+export const CAM_DEPTH = 14;
+export const CAM_FROM_END = 34;
+// Вхід штока в торець J: Ø 8 по осі товщини, глибина 34 (до центру гнізда ексцентрика)
+export const BOLT_END_D = 8;
+export const BOLT_END_DEPTH = 34;
+// Шток-єврогвинт у пласті B: Ø 5, глибина 12, по осі товщини J
+export const BOLT_FACE_D = 5;
+export const BOLT_FACE_DEPTH = 12;
+// Шкант 8 × 30: у торці J — Ø 8 × 21 (20–22), у пласті B — Ø 8 × 12 (11–12)
+export const DOWEL_D = 8;
+export const DOWEL_END_DEPTH = 21;
+export const DOWEL_FACE_DEPTH = 12;
+
+// Розстановка вздовж з'єднання: мініфікси EDGE від країв, шканти — STEP углиб від мініфіксів і посередині.
+// Якщо стики є на обох пластях B (полиці ліворуч і праворуч від перегородки), то стики на її більшій пласті
+// зсунуті на SHIFT, щоб отвори з двох боків плити не стояли один навпроти одного (сума глибин більша за товщину).
+const EDGE = 50;
+const MIN_EDGE = 20;
+const STEP = 32;
+const SHIFT = 16;
+// Довгий ряд (2 мініфікси + 3 шканти) потребує 2 × відступ + 160 мм; коротший — 1 мініфікс + 2 шканти;
+// з'єднання коротші за MIN_JOINT не кріпимо
+const LONG_SPAN = 160;
+const MIN_JOINT = 120;
+const EPS = 0.5;
+
+/** @typedef {import('../types.js').Hole} Hole */
+/** @typedef {import('./panel-frames.js').PanelFrame} PanelFrame */
+/** @typedef {{ u: number, kind: 'minifix' | 'dowel' }} JointPoint */
+
+const r1 = v => Math.round(v * 10) / 10;
+
+/**
+ * Точки кріплення вздовж з'єднання довжиною len (від його початку); shifted — друга пласть B.
+ * @param {number} len
+ * @param {boolean} shifted
+ * @returns {JointPoint[]}
+ */
+export function jointPoints(len, shifted) {
+  if (len < MIN_JOINT) return [];
+  const s = shifted ? SHIFT : 0;
+  const m = u => ({ u, kind: /** @type {const} */ ('minifix') });
+  const d = u => ({ u, kind: /** @type {const} */ ('dowel') });
+  if (len < 2 * MIN_EDGE + LONG_SPAN) return [d(len / 2 - STEP + s), m(len / 2 + s), d(len / 2 + STEP + s)];
+  const e = Math.min(EDGE, (len - LONG_SPAN) / 2);
+  return [m(e + s), d(e + STEP + s), d(len / 2 + s), d(len - e - STEP - s), m(len - e - s)];
+}
+
+const lo = (b, k) => [b.x, b.y, b.z][k];
+const hi = (b, k) => [b.x + b.w, b.y + b.h, b.z + b.d][k];
+const thickAxis = b => {
+  const s = [b.w, b.h, b.d];
+  return s.indexOf(Math.min(...s));
+};
+const near = (a, b) => Math.abs(a - b) < EPS;
+
+/**
+ * Стик: торець J (на осі n, з боку endMax) лежить на пласті B. tJ — вісь товщини J, u — вісь уздовж з'єднання
+ * (від u0 на довжину len).
+ * @typedef {{ J: PanelFrame, B: PanelFrame, n: number, tJ: number, u: number, plane: number, endMax: boolean,
+ *   u0: number, len: number }} Joint
+ */
+
+/**
+ * Усі стики між плитами ДСП з JOINT_KEYS (без рухомих).
+ * @param {PanelFrame[]} frames
+ * @returns {Joint[]}
+ */
+export function findJoints(frames) {
+  const cands = frames.filter(
+    f => JOINT_KEYS.includes(f.box.key) && f.box.mat === DEFAULT_MATERIAL && f.box.move === undefined,
+  );
+  /** @type {Joint[]} */
+  const out = [];
+  cands.forEach(J => {
+    const tJ = thickAxis(J.box);
+    cands.forEach(B => {
+      const n = thickAxis(B.box);
+      if (B === J || n === tJ) return;
+      const u = 3 - n - tJ;
+      // J уздовж товщини — у межах B
+      if (lo(J.box, tJ) < lo(B.box, tJ) - EPS || hi(J.box, tJ) > hi(B.box, tJ) + EPS) return;
+      const u0 = Math.max(lo(J.box, u), lo(B.box, u));
+      const len = Math.min(hi(J.box, u), hi(B.box, u)) - u0;
+      if (len < MIN_JOINT) return;
+      // торець J на меншому кінці осі n упирається в пласть B на її більшому кінці, і навпаки
+      [false, true].forEach(endMax => {
+        const plane = endMax ? hi(J.box, n) : lo(J.box, n);
+        if (near(plane, endMax ? lo(B.box, n) : hi(B.box, n))) out.push({ J, B, n, tJ, u, plane, endMax, u0, len });
+      });
+    });
+  });
+  return out;
+}
+
+// Вісь стіни плити, що відповідає осі моделі k, і знак напрямку
+function wallAxis(f, k) {
+  // поворот лише переставляє осі, тож відповідна вісь стіни є завжди
+  const i = /** @type {number} */ ([0, 1, 2].find(a => worldAxis(f.turn, a).k === k));
+  return { i, sign: worldAxis(f.turn, i).sign };
+}
+
+// Сторона плити (Hole.side) на кінці осі моделі k: atMax — на більшому кінці
+function sideAt(f, k, atMax) {
+  const { i, sign } = wallAxis(f, k);
+  const larger = sign > 0 === atMax;
+  const names = i === f.aAxis ? ['b2', 'b1'] : i === f.bAxis ? ['a2', 'a1'] : ['f2', 'f1'];
+  return /** @type {import('../types.js').HoleSide} */ (names[larger ? 1 : 0]);
+}
+
+/**
+ * Отвір у системі плити (Hole) з точки моделі p = [x, y, z]
+ * @param {PanelFrame} f
+ * @param {import('../types.js').HoleSide} side
+ * @param {number[]} p
+ * @returns {Hole}
+ */
+function holeAt(f, side, p, d, depth) {
+  const local = [0, 1, 2].map(i => {
+    const { k, sign } = worldAxis(f.turn, i);
+    const start = lo(f.box, k);
+    return sign > 0 ? p[k] - start : start + f.local[i] - p[k];
+  });
+  const face = side === 'f1' || side === 'f2';
+  return {
+    side,
+    x: r1(local[f.aAxis]),
+    y: r1(local[f.bAxis]),
+    ...(face ? {} : { z: r1(local[f.tAxis]) }),
+    d,
+    depth,
+  };
+}
+
+/**
+ * Отвори всіх стиків у системі боксів (для склеєних плит — усього боксу) і кількість фурнітури.
+ * @param {PanelFrame[]} frames
+ * @returns {{ holes: Map<PanelFrame, Hole[]>, minifix: number, dowels: number }}
+ */
+export function jointHoles(frames) {
+  /** @type {Map<PanelFrame, Hole[]>} */
+  const holes = new Map();
+  const add = (f, h) => holes.set(f, [...(holes.get(f) ?? []), h]);
+  let minifix = 0,
+    dowels = 0;
+  const joints = findJoints(frames);
+  // плити B зі стиками на обох пластях (перегородка): стики на пласті f1 зсуваються
+  const faces = new Map();
+  joints.forEach(({ B, endMax }) => faces.set(B, (faces.get(B) ?? 0) | (endMax ? 1 : 2)));
+  joints.forEach(({ J, B, n, tJ, u, plane, endMax, u0, len }) => {
+    // ексцентрик — з боку J, зверненого до середини B (дно — зверху, кришка й полиці у верхній половині — знизу)
+    const camMax = (lo(B.box, tJ) + hi(B.box, tJ)) / 2 > (lo(J.box, tJ) + hi(J.box, tJ)) / 2;
+    const plate = (hi(J.box, tJ) - lo(J.box, tJ)) / (J.box.stack ?? 1);
+    // вісь кріплення — посередині плити J (у склеєної — тієї, де ексцентрик)
+    const v = camMax ? hi(J.box, tJ) - plate / 2 : lo(J.box, tJ) + plate / 2;
+    const camSide = sideAt(J, tJ, camMax);
+    const endSide = sideAt(J, n, endMax);
+    const faceSide = sideAt(B, n, !endMax);
+    jointPoints(len, !endMax && faces.get(B) === 3).forEach(({ u: at, kind }) => {
+      const p = [0, 0, 0];
+      p[u] = u0 + at;
+      p[tJ] = v;
+      p[n] = plane;
+      if (kind === 'minifix') {
+        minifix++;
+        add(J, holeAt(J, endSide, p, BOLT_END_D, BOLT_END_DEPTH));
+        const cam = [...p];
+        cam[n] = plane + (endMax ? -CAM_FROM_END : CAM_FROM_END);
+        cam[tJ] = camMax ? hi(J.box, tJ) : lo(J.box, tJ);
+        add(J, holeAt(J, camSide, cam, CAM_D, CAM_DEPTH));
+        add(B, holeAt(B, faceSide, p, BOLT_FACE_D, BOLT_FACE_DEPTH));
+      } else {
+        dowels++;
+        add(J, holeAt(J, endSide, p, DOWEL_D, DOWEL_END_DEPTH));
+        add(B, holeAt(B, faceSide, p, DOWEL_D, DOWEL_FACE_DEPTH));
+      }
+    });
+  });
+  return { holes, minifix, dowels };
+}
+
+/**
+ * Отвори боксу по плитах специфікації: у склеєного (stack) — окремо для кожної плити від пласті f2
+ * (торцеві — за z, пласть f2 — нижня плита, f1 — верхня), z — від пласті f2 своєї плити.
+ * @param {PanelFrame} f
+ * @param {Hole[]} holes
+ * @returns {Hole[][]}
+ */
+export function holesByPlate(f, holes) {
+  const n = f.box.stack ?? 1;
+  if (n === 1) return [holes];
+  const t = f.local[f.tAxis] / n;
+  /** @type {Hole[][]} */
+  const plates = Array.from({ length: n }, () => []);
+  holes.forEach(h => {
+    if (h.side === 'f2') plates[0].push(h);
+    else if (h.side === 'f1') plates[n - 1].push(h);
+    else {
+      const k = Math.min(n - 1, Math.floor((h.z ?? 0) / t));
+      plates[k].push({ ...h, z: r1((h.z ?? 0) - k * t) });
+    }
+  });
+  return plates;
+}
