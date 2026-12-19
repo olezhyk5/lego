@@ -1,4 +1,5 @@
 import { T } from '../../config/constants.js';
+import { mergeClose } from './hole-fit.js';
 
 // Присадка корпусу шухляди й фасаду (core/common/drawers.js). Система координат отворів — Hole у core/types.js.
 // Усі розміри — стартові, погодити з технологом (TODO.md, «Отвори під кріплення (присадка)»).
@@ -24,14 +25,15 @@ export const FRONT_SCREW_FROM_EDGE = 40;
 const r1 = v => Math.round(v * 10) / 10;
 
 /**
- * Висоти конфірматів у стінці висотою h: 2 або 3 (як drawerConfirmatCount у drawers.js).
- * Низька стінка — відступ не більше чверті висоти, щоб отвори не зійшлися.
+ * Висоти конфірматів у стінці висотою h: 2 або 3 (з них рахує drawerConfirmatCount у drawers.js).
+ * Низька стінка — відступ не більше чверті висоти; якщо отвори Ø 7 однаково перетинаються — один посередині
+ * (загальне правило core/common/hole-fit.js).
  * @param {number} h
  * @param {number} tallH поріг третього конфірмата
  */
 export function confirmatLevels(h, tallH) {
   const e = Math.min(CONFIRMAT_FROM_EDGE, h / 4);
-  return h > tallH ? [e, h / 2, h - e] : [e, h - e];
+  return mergeClose(h > tallH ? [e, h / 2, h - e] : [e, h - e], CONFIRMAT_BODY_D);
 }
 
 /**
@@ -77,20 +79,18 @@ export function drawerWallHoles({ w, h }, tallH, front) {
 
 /**
  * Точки шурупів фасаду в системі передньої стінки a × h: по кутах, FRONT_SCREW_FROM_EDGE від країв
- * (у малої стінки — не більше третини розміру)
+ * (у малої стінки — не більше третини розміру; ряди, отвори яких перетинаються, зливаються в один —
+ * загальне правило core/common/hole-fit.js)
  * @param {number} a
  * @param {number} h
  * @returns {[number, number][]}
  */
-function frontScrewPoints(a, h) {
-  const ex = Math.min(FRONT_SCREW_FROM_EDGE, a / 3);
-  const ey = Math.min(FRONT_SCREW_FROM_EDGE, h / 3);
-  return [
-    [ex, ey],
-    [a - ex, ey],
-    [ex, h - ey],
-    [a - ex, h - ey],
-  ].map(([x, y]) => [r1(x), r1(y)]);
+export function frontScrewPoints(a, h) {
+  const line = len => {
+    const e = Math.min(FRONT_SCREW_FROM_EDGE, len / 3);
+    return mergeClose([e, len - e], FRONT_SCREW_WALL_D);
+  };
+  return line(h).flatMap(y => line(a).map(x => /** @type {[number, number]} */ ([r1(x), r1(y)])));
 }
 
 /**

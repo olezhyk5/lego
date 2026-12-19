@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { confirmatLevels, drawerSideHoles, drawerWallHoles, drawerFrontHoles } from './drawer-holes.js';
-import { drawerBox, drawerConfirmatCount, drawerFrontHoles as frontHolesOf, DRAWER_FRONT_SCREWS } from './drawers.js';
+import { drawerBox, drawerConfirmatCount, drawerFrontHoles as frontHolesOf, drawerFrontScrewCount } from './drawers.js';
 
 // Поріг третього конфірмата, як DRAWER_TALL_H у drawers.js
 const TALL = 200;
@@ -12,6 +12,8 @@ describe('confirmatLevels — висоти конфірматів у стінц�
     [156, [32, 124]], // 32 від верху й низу: 156 - 32
     [60, [15, 45]], // низька стінка: відступ 60 / 4 = 15, а не 32
     [240, [32, 120, 208]], // вище за 200 — третій посередині: 240 / 2
+    [20, [5, 15]], // 20 / 4 = 5; отвори Ø 7 на відстані 10 — не перетинаються (7 + 2 = 9)
+    [14, [7]], // 14 / 4 = 3,5 → 3,5 і 10,5: 7 < 9 — один посередині
   ])('h %d → %j', (h, ys) => expect(confirmatLevels(h, TALL)).toEqual(ys));
 });
 
@@ -46,6 +48,15 @@ describe('drawerWallHoles — стінки шухляди', () => {
     const screws = drawerWallHoles({ w: 574, h: 60 }, TALL, true).filter(h => h.d === 3);
     expect(screws.map(h => h.y)).toEqual([20, 20, 40, 40]); // 60 / 3 = 20
   });
+
+  it('дуже мала стінка: ряди шурупів, отвори яких перетинаються, зливаються в один', () => {
+    // 12 / 3 = 4 → 4 і 8: 4 < 3 + 2 — один ряд посередині, 6
+    const screws = drawerWallHoles({ w: 574, h: 12 }, TALL, true).filter(h => h.d === 3);
+    expect(screws.map(h => [h.x, h.y])).toEqual([
+      [40, 6],
+      [498, 6],
+    ]);
+  });
 });
 
 describe('drawerFrontHoles — фасад шухляди', () => {
@@ -66,12 +77,12 @@ describe('drawerFrontHoles — фасад шухляди', () => {
 });
 
 describe('кількість отворів = кількість кріплень у специфікації', () => {
-  it.each([156, 240])('стінки %d мм: конфірмати й шурупи фасаду', h => {
+  it.each([156, 240, 12])('стінки %d мм: конфірмати й шурупи фасаду', h => {
     const b = drawerBox(600, h + 40, 600);
     const sides = 2 * drawerSideHoles(b, TALL).length;
     const ends = [false, true].flatMap(front => drawerWallHoles(b, TALL, front)).filter(x => x.side !== 'f1');
     expect(sides).toBe(drawerConfirmatCount(b));
     expect(ends).toHaveLength(drawerConfirmatCount(b));
-    expect(frontHolesOf(594, b)).toHaveLength(DRAWER_FRONT_SCREWS);
+    expect(frontHolesOf(594, b)).toHaveLength(drawerFrontScrewCount(b));
   });
 });

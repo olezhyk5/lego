@@ -2,7 +2,13 @@ import { T } from '../../config/constants.js';
 import { round } from '../../utils/helpers.js';
 import { thickness } from './geometry-builder.js';
 import { msg } from './msg.js';
-import { drawerSideHoles, drawerWallHoles, drawerFrontHoles as frontHoles } from './drawer-holes.js';
+import {
+  drawerSideHoles,
+  drawerWallHoles,
+  drawerFrontHoles as frontHoles,
+  confirmatLevels,
+  frontScrewPoints,
+} from './drawer-holes.js';
 
 // Шухляди на напрямних — спільне для типів з шухлядами. Межі стартові: погодити з технологом.
 export const DRAWER_DEPTH_GAP = 50; // шухляда коротша за глибину корпусу, мм
@@ -26,7 +32,6 @@ export const DRAWER_BOTTOM_SCREW_STEP = 100;
 export const DRAWER_TALL_H = 200;
 // Фасад шухляди кріпиться до передньої стінки корпусу шухляди шурупами 3,5 × 30 мм зсередини:
 // по кутах, 30–50 мм від країв стінки (отвори — core/common/drawer-holes.js)
-export const DRAWER_FRONT_SCREWS = 4;
 
 // Глибина шухляди в корпусі глибиною D = довжина напрямної: найближча менша зі стандартного ряду
 export const drawerDepth = D =>
@@ -44,8 +49,11 @@ export const drawerBox = (openingW, frontH, D) => ({
   depth: drawerDepth(D),
 });
 
-// Конфірмати однієї шухляди: 4 кути × (2 або 3 за висотою стінок h)
-export const drawerConfirmatCount = ({ h }) => 4 * (h > DRAWER_TALL_H ? 3 : 2);
+// Конфірмати однієї шухляди: 4 кути × висоти конфірматів у стінці h (2 або 3; в дуже низькій — 1)
+export const drawerConfirmatCount = ({ h }) => 4 * confirmatLevels(h, DRAWER_TALL_H).length;
+
+// Шурупи фасаду однієї шухляди: по кутах передньої стінки, 4 (у дуже малої стінки ряди зливаються)
+export const drawerFrontScrewCount = ({ w, h }) => frontScrewPoints(w - 2 * T, h).length;
 
 // Шурупи дна однієї шухляди: периметр 2 × (w + depth) / DRAWER_BOTTOM_SCREW_STEP, вгору до цілого
 export const drawerBottomScrewCount = ({ w, depth }) => Math.ceil((2 * (w + depth)) / DRAWER_BOTTOM_SCREW_STEP);
@@ -76,7 +84,7 @@ export function addDrawerParts(P, box, q) {
   P.item('part.runner', msg('itemSize.runner', { l: depth }), q); // пара на шухляду
   P.item('part.drawerConfirmat', msg('itemSize.drawerConfirmat'), drawerConfirmatCount({ h }) * q);
   P.item('part.drawerBottomScrew', msg('itemSize.drawerBottomScrew'), drawerBottomScrewCount({ w, depth }) * q);
-  P.item('part.drawerFrontScrew', msg('itemSize.drawerFrontScrew'), DRAWER_FRONT_SCREWS * q);
+  P.item('part.drawerFrontScrew', msg('itemSize.drawerFrontScrew'), drawerFrontScrewCount(box) * q);
 }
 
 /**

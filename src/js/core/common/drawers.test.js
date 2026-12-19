@@ -30,6 +30,7 @@ describe('drawerConfirmatCount — конфірмати корпусу шухл�
     [156, 8], // 4 кути × 2
     [200, 8], // рівно 200 — ще по 2
     [201, 12], // вище за 200 — 4 кути × 3
+    [14, 4], // дуже низька стінка — по одному на кут (drawer-holes.test.js, confirmatLevels)
   ])('стінки %d мм → %d', (h, n) => expect(drawerConfirmatCount({ h })).toBe(n));
 });
 

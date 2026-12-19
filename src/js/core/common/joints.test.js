@@ -116,6 +116,40 @@ describe('jointHoles', () => {
     ).toEqual([50, 82, 200, 318, 350]);
   });
 
+  it('перегородка: полиці з двох боків різної глибини — отвори з різних пластей не перетинаються', () => {
+    const divider = box('part.divider', 291, 0, 0, 18, 700, 400);
+    const shelfL = box('part.shelf', 18, 300, 0, 273, 18, 400);
+    // праворуч полиця на 16 мм коротша спереду: стик від z = 16 довжиною 384
+    const shelfR = box('part.shelf', 309, 300, 16, 273, 18, 384);
+    const P = [SIDES, panel('part.divider', 700, 400), panel('part.shelf', 273, 400), panel('part.shelf', 273, 384)];
+    const F = frames([LEFT, RIGHT, divider, shelfL, shelfR], P);
+    const h = jointHoles(F).holes.get(F[2]);
+    expect(h.filter(e => e.side === 'f2').map(e => e.y)).toEqual([50, 82, 200, 318, 350]);
+    // зі зсувом 16: 16 + [66, 98, 208, 286, 318] = 82, 114, 224, 302, 334; мініфікс 82 навпроти шканта 82
+    // зсувається ще на 16 углиб (± 8 — ближче за 8 / 2 + 5 / 2 + 2 мм перемички)
+    expect(h.filter(e => e.side === 'f1').map(e => e.y)).toEqual([98, 114, 224, 302, 334]);
+  });
+
+  it('полиця біля кришки з боку, протилежного ексцентрику перегородки: шток оминає гніздо Ø 15', () => {
+    const side = x => box('part.side', x, 0, 0, 18, 700, 400);
+    const top = box('part.top', 18, 682, 0, 564, 18, 400);
+    const divider = box('part.divider', 291, 0, 0, 18, 682, 400);
+    // ексцентрики перегородки — на лівій пласті (x = 291), 682 - 34 = 648; вісь полиці праворуч — 639 + 18 / 2 = 648
+    const shelf = box('part.shelf', 309, 639, 0, 273, 18, 400);
+    const P = [SIDES, panel('part.top', 564, 400), panel('part.divider', 682, 400), panel('part.shelf', 273, 400)];
+    const F = frames([side(0), side(582), top, divider, shelf], P);
+    const h = jointHoles(F).holes.get(F[3]);
+    const cams = h.filter(e => e.d === 15);
+    expect(cams.map(e => [e.x, e.y])).toEqual([
+      [648, 50],
+      [648, 350],
+    ]);
+    // без гнізд було б 50, 82, 200, 318, 350; крайні мініфікси Ø 5 зсуваються углиб на 16
+    // (8 — ближче за 15 / 2 + 5 / 2 + 2 мм перемички)
+    const other = h.filter(e => e.side !== cams[0].side && e.x === 648);
+    expect(other.map(e => e.y)).toEqual([66, 82, 200, 318, 334]);
+  });
+
   it('кришка над боковинами: торець боковини — у пласті кришки, ексцентрик — у боковині з внутрішнього боку', () => {
     const top = box('part.top', 0, 682, 0, 600, 18, 400);
     const side = box('part.side', 0, 0, 0, 18, 682, 400);

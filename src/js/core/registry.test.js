@@ -46,6 +46,18 @@ describe.each(typeIds())('тип %s', id => {
       expect(Object.values(L.bounds).every(isFinitePos)).toBe(true);
     });
 
+    it('отвори присадки в пластях плити не перетинаються (ні на одній пласті, ні навпроти)', () => {
+      projectReport(s).P.panels.forEach(p => {
+        const face = (p.holes ?? []).filter(h => h.side === 'f1' || h.side === 'f2');
+        face.forEach((a, i) =>
+          face.slice(i + 1).forEach(b => {
+            const gap = Math.hypot(a.x - b.x, a.y - b.y) - (a.d + b.d) / 2;
+            expect(gap, `${p.key} ${JSON.stringify([a, b])}`).toBeGreaterThan(0);
+          }),
+        );
+      });
+    });
+
     it('специфікація: відомі ключі, матеріали, цілі розміри', () => {
       const P = type.parts(s, L);
       expect(P.panels.length).toBeGreaterThan(0);

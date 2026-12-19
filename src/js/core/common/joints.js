@@ -1,5 +1,6 @@
 import { DEFAULT_MATERIAL } from '../../config/materials.js';
 import { worldAxis } from './panel-frames.js';
+import { holesClash, slideClear } from './hole-fit.js';
 
 // З'єднання корпусу й полиць на мініфікс (ексцентрикова стяжка) + меблевий шкант, спільне для всіх типів.
 // З'єднання шукаємо в геометрії: торець плити J (полиця, дно, кришка…) впирається в пласть плити B (боковина,
@@ -35,6 +36,8 @@ export const DOWEL_FACE_DEPTH = 12;
 // Розстановка вздовж з'єднання: мініфікси EDGE від країв, шканти — STEP углиб від мініфіксів і посередині.
 // Якщо стики є на обох пластях B (полиці ліворуч і праворуч від перегородки), то стики на її більшій пласті
 // зсунуті на SHIFT, щоб отвори з двох боків плити не стояли один навпроти одного (сума глибин більша за товщину).
+// Якщо отвір усе одно перетинається з іншим отвором плити B (стики з двох боків не збігаються, гніздо ексцентрика,
+// коли перегородка сама кріпиться до кришки чи дна), його зсуває загальне правило core/common/hole-fit.js.
 const EDGE = 50;
 const MIN_EDGE = 20;
 const STEP = 32;
@@ -168,35 +171,54 @@ export function jointHoles(frames) {
   // плити B зі стиками на обох пластях (перегородка): стики на пласті f1 зсуваються
   const faces = new Map();
   joints.forEach(({ B, endMax }) => faces.set(B, (faces.get(B) ?? 0) | (endMax ? 1 : 2)));
-  joints.forEach(({ J, B, n, tJ, u, plane, endMax, u0, len }) => {
-    // ексцентрик — з боку J, зверненого до середини B (дно — зверху, кришка й полиці у верхній половині — знизу)
-    const camMax = (lo(B.box, tJ) + hi(B.box, tJ)) / 2 > (lo(J.box, tJ) + hi(J.box, tJ)) / 2;
-    const plate = (hi(J.box, tJ) - lo(J.box, tJ)) / (J.box.stack ?? 1);
-    // вісь кріплення — посередині плити J (у склеєної — тієї, де ексцентрик)
-    const v = camMax ? hi(J.box, tJ) - plate / 2 : lo(J.box, tJ) + plate / 2;
-    const camSide = sideAt(J, tJ, camMax);
-    const endSide = sideAt(J, n, endMax);
-    const faceSide = sideAt(B, n, !endMax);
-    jointPoints(len, !endMax && faces.get(B) === 3).forEach(({ u: at, kind }) => {
-      const p = [0, 0, 0];
-      p[u] = u0 + at;
-      p[tJ] = v;
-      p[n] = plane;
-      if (kind === 'minifix') {
-        minifix++;
-        add(J, holeAt(J, endSide, p, BOLT_END_D, BOLT_END_DEPTH));
-        const cam = [...p];
-        cam[n] = plane + (endMax ? -CAM_FROM_END : CAM_FROM_END);
-        cam[tJ] = camMax ? hi(J.box, tJ) : lo(J.box, tJ);
-        add(J, holeAt(J, camSide, cam, CAM_D, CAM_DEPTH));
-        add(B, holeAt(B, faceSide, p, BOLT_FACE_D, BOLT_FACE_DEPTH));
-      } else {
-        dowels++;
-        add(J, holeAt(J, endSide, p, DOWEL_D, DOWEL_END_DEPTH));
-        add(B, holeAt(B, faceSide, p, DOWEL_D, DOWEL_FACE_DEPTH));
-      }
+  const shiftedOf = j => !j.endMax && faces.get(j.B) === 3;
+  // уже поставлені отвори в пластях плит (точка моделі, діаметр): отвори пласті B оминають їх з обох боків
+  /** @type {Map<PanelFrame, { p: number[], d: number }[]>} */
+  const onFaces = new Map();
+  const mark = (f, p, d) => onFaces.set(f, [...(onFaces.get(f) ?? []), { p: [...p], d }]);
+  // порядок: стики плит, що самі є B (гнізда ексцентриків у їхніх пластях), далі незсунуті, далі зсунуті
+  const isB = new Set(joints.map(j => j.B));
+  const rank = j => (isB.has(j.J) ? 0 : shiftedOf(j) ? 2 : 1);
+  [0, 1, 2]
+    .flatMap(r => joints.filter(j => rank(j) === r))
+    .forEach(joint => {
+      const { J, B, n, tJ, u, plane, endMax, u0, len } = joint;
+      // ексцентрик — з боку J, зверненого до середини B (дно — зверху, кришка й полиці у верхній половині — знизу)
+      const camMax = (lo(B.box, tJ) + hi(B.box, tJ)) / 2 > (lo(J.box, tJ) + hi(J.box, tJ)) / 2;
+      const plate = (hi(J.box, tJ) - lo(J.box, tJ)) / (J.box.stack ?? 1);
+      // вісь кріплення — посередині плити J (у склеєної — тієї, де ексцентрик)
+      const v = camMax ? hi(J.box, tJ) - plate / 2 : lo(J.box, tJ) + plate / 2;
+      const camSide = sideAt(J, tJ, camMax);
+      const endSide = sideAt(J, n, endMax);
+      const faceSide = sideAt(B, n, !endMax);
+      const taken = onFaces.get(B) ?? [];
+      /** @type {number[]} */
+      const placed = [];
+      jointPoints(len, shiftedOf(joint)).forEach(({ u: at, kind }) => {
+        const p = [0, 0, 0];
+        p[tJ] = v;
+        p[n] = plane;
+        const d = kind === 'minifix' ? BOLT_FACE_D : DOWEL_D;
+        const free = q => !taken.some(h => holesClash(Math.hypot(h.p[u] - u0 - q, h.p[tJ] - v), h.d, d));
+        p[u] = u0 + slideClear(at, { lo: MIN_EDGE, hi: len - MIN_EDGE, gap: STEP / 2, placed, free });
+        mark(B, p, d);
+        placed.push(p[u] - u0);
+        if (kind === 'minifix') {
+          minifix++;
+          add(J, holeAt(J, endSide, p, BOLT_END_D, BOLT_END_DEPTH));
+          const cam = [...p];
+          cam[n] = plane + (endMax ? -CAM_FROM_END : CAM_FROM_END);
+          cam[tJ] = camMax ? hi(J.box, tJ) : lo(J.box, tJ);
+          add(J, holeAt(J, camSide, cam, CAM_D, CAM_DEPTH));
+          mark(J, cam, CAM_D);
+          add(B, holeAt(B, faceSide, p, BOLT_FACE_D, BOLT_FACE_DEPTH));
+        } else {
+          dowels++;
+          add(J, holeAt(J, endSide, p, DOWEL_D, DOWEL_END_DEPTH));
+          add(B, holeAt(B, faceSide, p, DOWEL_D, DOWEL_FACE_DEPTH));
+        }
+      });
     });
-  });
   return { holes, minifix, dowels };
 }
 
