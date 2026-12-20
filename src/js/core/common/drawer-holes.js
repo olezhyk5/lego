@@ -8,7 +8,7 @@ import { mergeClose } from './hole-fit.js';
 // у торці стінки — під різьбу на довжину конфірмата за боковиною і з запасом
 export const CONFIRMAT_L = 50;
 export const CONFIRMAT_BODY_D = 7;
-export const CONFIRMAT_THREAD_D = 5;
+export const CONFIRMAT_THREAD_D = 4.5;
 export const CONFIRMAT_DEPTH_RESERVE = 3;
 // Відступ крайніх конфірматів від верху й низу стінки; третій (стінки вищі за DRAWER_TALL_H) — посередині
 export const CONFIRMAT_FROM_EDGE = 32;
