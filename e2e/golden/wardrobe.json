@@ -28,6 +28,10 @@
       "width": 600,
       "zones": [
         {
+          "type": "empty",
+          "height": 400
+        },
+        {
           "type": "shelves",
           "count": 3,
           "height": "auto"
