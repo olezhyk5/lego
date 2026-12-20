@@ -1,4 +1,4 @@
-import { T, GAP } from '../../config/constants.js';
+import { T, GAP, SHELF_SETBACK } from '../../config/constants.js';
 import { isAuto, round } from '../../utils/helpers.js';
 import { msg } from './msg.js';
 import {
@@ -21,7 +21,6 @@ export const SECTION_ZONES = ['empty', 'shelves', 'drawers'];
 export const SECTION_COUNTABLE = ['shelves', 'drawers'];
 
 // Розміри, потрібні лише для моделі (у специфікації їх немає), мм
-const SHELF_SETBACK = 20; // полиці коротші за глибину наповнення (у специфікації — inD - 20)
 const HANDLE_H = 12;
 const HANDLE_D = 18; // виліт ручки від фасаду
 const HANDLE_MAX_W = 180;
@@ -121,7 +120,7 @@ export function sectionLegRows(W, secs) {
  * @param {import('./parts-builder.js').PartsBuilder} P
  */
 export function addZoneParts(P, c, z, inD) {
-  if (z.shelfBelow) P.panel('part.zoneShelf', c.w, inD, 1);
+  if (z.shelfBelow) P.panel('part.zoneShelf', c.w, inD - SHELF_SETBACK, 1);
   if (z.type === 'shelves') P.panel('part.shelf', c.w, inD - SHELF_SETBACK, z.cnt);
   if (z.type === 'drawers') {
     const fw = c.w - 2 * GAP,
@@ -138,7 +137,7 @@ export function addZoneParts(P, c, z, inD) {
  * @param {import('./geometry-builder.js').GeometryBuilder} G
  */
 export function addZoneGeometry(G, c, z, D) {
-  if (z.shelfBelow) G.panel('part.zoneShelf', 'shelf', c.x, z.bottom - T, 0, c.w, T, D);
+  if (z.shelfBelow) G.panel('part.zoneShelf', 'shelf', c.x, z.bottom - T, 0, c.w, T, D - SHELF_SETBACK);
   if (z.type === 'shelves') {
     const gap = (z.h - z.cnt * T) / (z.cnt + 1);
     for (let k = 0; k < z.cnt; k++)

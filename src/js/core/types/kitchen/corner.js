@@ -5,7 +5,6 @@ import { SHELF_MAX_SPAN, legColumns } from './base-module.js';
 import { CORNER_COUNT, DEFAULT_CORNER } from './constants.js';
 
 const MIN_DOOR = 150;
-export const SHELF_SETBACK = 20; // полиці коротші за глибину модуля
 
 const cornerCount = c => {
   const n = Number.isInteger(c.count) ? c.count : DEFAULT_CORNER[c.type].count;

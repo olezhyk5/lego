@@ -35,8 +35,8 @@ describe('стелаж «Стелаж 3 секції» (1200 × 1800 × 350, ц�
     expect(panel(P, 'part.divider')).toMatchObject([{ a: 1704, b: 350, q: 2 }]); // 1800 - 18 - (60 + 18)
   });
 
-  it('полиці на всю глибину мінус 20', () => {
-    expect(panel(P, 'part.shelf')).toMatchObject([{ a: 376, b: 330, q: 9 }]); // 3 секції × 3
+  it('полиці втоплені на 4 мм від переднього краю', () => {
+    expect(panel(P, 'part.shelf')).toMatchObject([{ a: 376, b: 346, q: 9 }]); // 3 секції × 3; 350 - 4
   });
 
   it('задня стінка ДВП зі шурупами (прибирають її налаштування проєкту, core/common/back.js)', () => {
@@ -66,7 +66,7 @@ describe('стелаж із шухлядами', () => {
 
   it('полиця між полицями й шухлядами, фасади з зазорами', () => {
     // секція (1200 - 2*18 - 18) / 2 = 573
-    expect(panel(P, 'part.zoneShelf')).toMatchObject([{ a: 573, b: 400, q: 2 }]);
+    expect(panel(P, 'part.zoneShelf')).toMatchObject([{ a: 573, b: 396, q: 2 }]); // 400 - 4
     // (400 - 3 - 3 - 3) / 2 = 195,5 → 196 у специфікації (до мм); ширина 573 - 2*3
     expect(panel(P, 'part.drawerFront')).toMatchObject([{ a: 567, b: 196, q: 4 }]);
     expect(item(P, 'part.handle').q).toBe(4);

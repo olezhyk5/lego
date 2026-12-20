@@ -19,6 +19,7 @@ export const PRESETS = {
         {
           width: 600,
           zones: [
+            { type: 'empty', height: 400 },
             { type: 'shelves', count: 3, height: 'auto' },
             { type: 'drawers', count: 3, height: 600 },
           ],

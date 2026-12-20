@@ -45,16 +45,16 @@ describe('modelGeometry — пресет «Шафа 3 секції» на цок
       kind: 'panel',
       mat: 'chipboard',
       look: 'shelf',
-      ...{ x: 18, y: 1964, z: 0, w: 564, h: 18, d: 600 },
+      ...{ x: 18, y: 1964, z: 0, w: 564, h: 18, d: 596 }, // 600 - 4: втоплена від переднього краю
     });
-    expect(byKey(G, 'part.zoneShelf')).toHaveLength(4); // 2 + 1 + 1
+    expect(byKey(G, 'part.zoneShelf')).toHaveLength(5); // 2 + 2 + 1
   });
 
   it('полиці рівномірно в зоні', () => {
-    // секція 2, зона полиць: 2284 - 18 - 600 = 1666, низ 2382 - 1666 = 716
-    // проміжок (1666 - 3*18) / 4 = 403 → y = 716 + 403, + 403 + 18, + 2*(403 + 18)
-    expect(byKey(G, 'part.shelf').map(b => b.y)).toEqual([1119, 1540, 1961]);
-    expect(at(byKey(G, 'part.shelf')[0])).toEqual({ x: 600, y: 1119, z: 0, w: 600, h: 18, d: 580 });
+    // секція 2, зона полиць: 2284 - 2*18 - 400 - 600 = 1248, верх 2382 - 400 - 18 = 1964, низ 1964 - 1248 = 716
+    // проміжок (1248 - 3*18) / 4 = 298.5 → y = 716 + 298.5, + 298.5 + 18, + 2*(298.5 + 18)
+    expect(byKey(G, 'part.shelf').map(b => b.y)).toEqual([1014.5, 1331, 1647.5]);
+    expect(at(byKey(G, 'part.shelf')[0])).toEqual({ x: 600, y: 1014.5, z: 0, w: 600, h: 18, d: 596 }); // 600 - 4
   });
 
   it('фасади шухляд і ручки', () => {
@@ -262,13 +262,13 @@ describe('modelGeometry — розсувні двері', () => {
     );
   });
 
-  it('перегородки, полиці між зонами й полиці — глибиною 500 від задньої площини', () => {
+  it('перегородки — глибиною 500 від задньої площини, полиці — 500 - 4', () => {
     expect(byKey(G, 'part.divider').map(b => [b.z, b.d])).toEqual([
       [0, 500],
       [0, 500],
     ]);
-    expect(byKey(G, 'part.zoneShelf').every(b => b.z === 0 && b.d === 500)).toBe(true);
-    expect(byKey(G, 'part.shelf').every(b => b.z === 0 && b.d === 480)).toBe(true); // 500 - 20
+    expect(byKey(G, 'part.zoneShelf').every(b => b.z === 0 && b.d === 496)).toBe(true);
+    expect(byKey(G, 'part.shelf').every(b => b.z === 0 && b.d === 496)).toBe(true);
   });
 
   it('штанги посередині втопленої глибини: 500 / 2', () => {

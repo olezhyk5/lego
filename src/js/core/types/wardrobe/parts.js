@@ -1,3 +1,4 @@
+import { SHELF_SETBACK } from '../../../config/constants.js';
 import { round } from '../../../utils/helpers.js';
 import { partsBuilder } from '../../common/parts-builder.js';
 import { addCarcassPanels, addBackParts } from '../../common/carcass.js';
@@ -21,7 +22,7 @@ export function partsList(s, L) {
   const P = partsBuilder();
   addCarcassPanels(P, s, L.carcass);
   P.panel('part.divider', L.secH, L.inD, L.secs.length - 1);
-  if (L.topZone) P.panel('part.topZoneShelf', L.topZone.w, L.inD, 1);
+  if (L.topZone) P.panel('part.topZoneShelf', L.topZone.w, L.inD - SHELF_SETBACK, 1);
   L.secs.forEach(c =>
     c.zones.forEach(z => {
       addZoneParts(P, c, z, L.inD);

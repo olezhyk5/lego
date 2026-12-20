@@ -1,4 +1,4 @@
-import { T } from '../../../config/constants.js';
+import { T, SHELF_SETBACK } from '../../../config/constants.js';
 import { round } from '../../../utils/helpers.js';
 import { partsBuilder } from '../../common/parts-builder.js';
 import { msg } from '../../common/msg.js';
@@ -6,7 +6,6 @@ import { drawerBox, drawerFrontHoles, addDrawerParts } from '../../common/drawer
 import { legCount } from '../../common/legs.js';
 import { isNiche, isTall, hingesFor } from './base-module.js';
 import { RAIL_W } from './constants.js';
-import { SHELF_SETBACK } from './corner.js';
 import { L_SHAPE_LEGS } from './corner-geometry.js';
 
 const HANGERS = 2; // навіси на верхній модуль
@@ -42,7 +41,12 @@ function addTallCarcass(P, m) {
   P.panel('part.side', m.h, m.depth, 2);
   P.panel('part.bottom', inner, m.depth, 1);
   P.panel('part.top', inner, m.depth, 1);
-  P.panel('part.zoneShelf', inner, m.depth, m.type === 'tall' ? m.dividers.length : m.yShelf === null ? 0 : 1);
+  P.panel(
+    'part.zoneShelf',
+    inner,
+    m.depth - SHELF_SETBACK,
+    m.type === 'tall' ? m.dividers.length : m.yShelf === null ? 0 : 1,
+  );
 }
 
 function addUpperParts(P, m, up) {

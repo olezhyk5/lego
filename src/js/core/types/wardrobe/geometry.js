@@ -1,4 +1,4 @@
-import { T } from '../../../config/constants.js';
+import { T, SHELF_SETBACK } from '../../../config/constants.js';
 import { geometryBuilder } from '../../common/geometry-builder.js';
 import { addCarcassGeometry, plinthZ } from '../../common/carcass.js';
 import { addLegGeometry } from '../../common/legs.js';
@@ -18,7 +18,7 @@ export function modelGeometry(s, L) {
 
   if (L.topZone) {
     const { x, bottom, w } = L.topZone;
-    G.panel('part.topZoneShelf', 'shelf', x, bottom - T, 0, w, T, D);
+    G.panel('part.topZoneShelf', 'shelf', x, bottom - T, 0, w, T, D - SHELF_SETBACK);
   }
 
   addDividersGeometry(G, L, D);

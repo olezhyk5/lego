@@ -24,11 +24,11 @@ describe('спільна верхня зона — розрахунок, спе�
   it('перегородка коротша, полиця одна на всю ширину', () => {
     const s = withZone();
     expect(panels(s, 'part.divider')).toEqual([expect.objectContaining({ a: 1466, b: 600, q: 1 })]);
-    expect(panels(s, 'part.topZoneShelf')).toEqual([expect.objectContaining({ a: 964, b: 600, q: 1 })]);
+    expect(panels(s, 'part.topZoneShelf')).toEqual([expect.objectContaining({ a: 964, b: 596, q: 1 })]); // 600 - 4
   });
 
   it('під купе полиця втоплена разом з наповненням', () => {
-    expect(panels(withZone({ doors: 'sliding' }), 'part.topZoneShelf')[0].b).toBe(500); // 600 - 100
+    expect(panels(withZone({ doors: 'sliding' }), 'part.topZoneShelf')[0].b).toBe(496); // 600 - 100 - 4
   });
 
   it('геометрія збігається зі специфікацією', () => {
@@ -39,7 +39,7 @@ describe('спільна верхня зона — розрахунок, спе�
     const s = withZone();
     const { boxes } = modelGeometry(s, computeLayout(s));
     const shelf = boxes.find(b => b.key === 'part.topZoneShelf');
-    expect(shelf).toMatchObject({ x: 18, y: 1564, z: 0, w: 964, h: 18, d: 600 });
+    expect(shelf).toMatchObject({ x: 18, y: 1564, z: 0, w: 964, h: 18, d: 596 });
     expect(boxes.find(b => b.key === 'part.divider')).toMatchObject({ y: 98, h: 1466 });
   });
 

@@ -40,7 +40,7 @@ describe('partsList — пресет «Кухня 1,8 м»', () => {
       { key: 'part.side', mat: 'chipboard', a: 720, b: 560, q: 6 }, // по 2 на модуль
       { key: 'part.bottom', mat: 'chipboard', a: 564, b: 560, q: 3 },
       { key: 'part.rail', mat: 'chipboard', a: 564, b: 100, q: 6 }, // передня й задня царга
-      { key: 'part.shelf', mat: 'chipboard', a: 564, b: 540, q: 1 }, // лише в модулі з дверима; 560 - 20
+      { key: 'part.shelf', mat: 'chipboard', a: 564, b: 556, q: 1 }, // лише в модулі з дверима; 560 - 4 (втоплена)
       { key: 'part.drawerFront', mat: 'chipboard', a: 594, b: 176, q: 4 }, // (720 - 5*3) / 4 = 176,25
       { key: 'part.door', mat: 'chipboard', a: 296, b: 714, q: 4 }, // (600 - 6 - 3) / 2 = 295,5; 2 у мийці + 2
       // корпус шухляди: ширина 564 - 2*13 = 538, стінки 176,25 - 40 ≈ 136, глибина 560 - 50 = 510 → 500 (ряд)

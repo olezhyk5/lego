@@ -27,16 +27,18 @@ describe('computeLayout — пресет «Шафа 3 секції»', () => {
 
   it('ділить залишок висоти між «авто»-зонами з урахуванням полиць між зонами', () => {
     expect(L.secs[0].zones.map(z => z.h)).toEqual([400, 924, 924]); // (2284 - 2*18 - 400) / 2
-    expect(L.secs[1].zones.map(z => z.h)).toEqual([1666, 600]); // 2284 - 18 - 600
+    expect(L.secs[1].zones.map(z => z.h)).toEqual([400, 1248, 600]); // 2284 - 2*18 - 400 - 600
     expect(L.secs[2].zones.map(z => z.h)).toEqual([400, 1866]); // 2284 - 18 - 400
   });
 
   it('розставляє зони зверху вниз', () => {
-    const [z1, z2] = L.secs[1].zones;
+    const [z1, z2, z3] = L.secs[1].zones;
     expect(z1.top).toBe(L.yTop);
-    expect(z1.bottom).toBe(L.yTop - 1666);
+    expect(z1.bottom).toBe(L.yTop - 400);
     expect(z2.top).toBe(z1.bottom - T);
-    expect(z2.bottom).toBe(L.y0);
+    expect(z2.bottom).toBe(z2.top - 1248);
+    expect(z3.top).toBe(z2.bottom - T);
+    expect(z3.bottom).toBe(L.y0);
   });
 
   it('не має помилок і попереджень', () => {

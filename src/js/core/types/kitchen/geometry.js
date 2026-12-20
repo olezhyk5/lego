@@ -1,11 +1,10 @@
-import { T } from '../../../config/constants.js';
+import { T, SHELF_SETBACK } from '../../../config/constants.js';
 import { geometryBuilder, thickness } from '../../common/geometry-builder.js';
 import { drawerBox, addDrawerGeometry } from '../../common/drawers.js';
 import { addLegGeometry } from '../../common/legs.js';
 import { isNiche, isTall } from './base-module.js';
 import { addSinkGeometry } from './sink.js';
 import { addLShapeGeometry } from './corner-geometry.js';
-import { SHELF_SETBACK } from './corner.js';
 import { placedBuilder } from './walls.js';
 import { RAIL_W, PLINTH_SETBACK } from './constants.js';
 
@@ -59,7 +58,7 @@ function addTallCarcass(G, m) {
   G.panel('part.bottom', 'wood', x + T, y0, 0, inner, T, depth);
   G.panel('part.top', 'wood', x + T, y0 + h - T, 0, inner, T, depth);
   if (m.type === 'tall') {
-    m.dividers.forEach(y => G.panel('part.zoneShelf', 'shelf', x + T, y, 0, inner, T, depth));
+    m.dividers.forEach(y => G.panel('part.zoneShelf', 'shelf', x + T, y, 0, inner, T, depth - SHELF_SETBACK));
     m.appliances.forEach(a => {
       G.hardware(a.key, 'steel', a.x, a.y, APPLIANCE_INSET, a.w, a.h, depth + T - APPLIANCE_INSET);
       // темне скло дверцят, щоб техніку було видно окремо
@@ -69,7 +68,7 @@ function addTallCarcass(G, m) {
     addBack(G, m);
     return;
   }
-  if (m.yShelf !== null) G.panel('part.zoneShelf', 'shelf', x + T, m.yShelf, 0, inner, T, depth);
+  if (m.yShelf !== null) G.panel('part.zoneShelf', 'shelf', x + T, m.yShelf, 0, inner, T, depth - SHELF_SETBACK);
   const c = FRIDGE_CLEARANCE;
   G.hardware('part.fridge', 'handle', m.niche.x + c, y0 + T, 0, m.niche.w - 2 * c, m.niche.h - c, depth);
 }

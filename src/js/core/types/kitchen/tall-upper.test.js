@@ -53,7 +53,7 @@ describe('верхні модулі', () => {
     const P = partsList(s, L);
     expect(panelOf(P, 'part.side')).toContainEqual({ key: 'part.side', mat: 'chipboard', a: 720, b: 320, q: 2 });
     expect(panelOf(P, 'part.top')).toEqual([{ key: 'part.top', mat: 'chipboard', a: 564, b: 320, q: 1 }]); // 600 - 2*18
-    expect(panelOf(P, 'part.shelf')).toContainEqual({ key: 'part.shelf', mat: 'chipboard', a: 564, b: 300, q: 1 }); // 320 - 20
+    expect(panelOf(P, 'part.shelf')).toContainEqual({ key: 'part.shelf', mat: 'chipboard', a: 564, b: 316, q: 1 }); // 320 - 4 (втоплена)
     expect(P.items.find(i => i.key === 'part.hanger').q).toBe(2);
     expectGeometryMatchesParts(modelGeometry(s, L), P);
   });
@@ -153,7 +153,7 @@ describe('пенал', () => {
   it('специфікація: боковина на всю висоту, задня стінка, геометрія збігається', () => {
     const P = partsList(s, L);
     expect(panelOf(P, 'part.side')).toEqual([{ key: 'part.side', mat: 'chipboard', a: 2028, b: 560, q: 2 }]);
-    expect(panelOf(P, 'part.zoneShelf')).toEqual([{ key: 'part.zoneShelf', mat: 'chipboard', a: 564, b: 560, q: 3 }]);
+    expect(panelOf(P, 'part.zoneShelf')).toEqual([{ key: 'part.zoneShelf', mat: 'chipboard', a: 564, b: 556, q: 3 }]); // 560 - 4
     expect(panelOf(P, 'part.back')).toEqual([{ key: 'part.back', mat: 'hardboard', a: 2024, b: 596, q: 1 }]);
     expectGeometryMatchesParts(modelGeometry(s, L), P);
   });

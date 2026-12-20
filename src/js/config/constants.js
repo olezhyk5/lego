@@ -3,6 +3,8 @@ import { MATERIALS } from './materials.js';
 // товщина плити корпусу, мм; задається лише в MATERIALS.chipboard.t
 export const T = MATERIALS.chipboard.t;
 export const GAP = 3; // зазор між фасадами шухляд, мм
+// полиці (і між зонами) втоплені від переднього краю перегородок і боковин, мм
+export const SHELF_SETBACK = 4;
 // префікс ключів проєкту й пресета в localStorage (опція storageKey змінює його для екземпляра)
 export const STORAGE_PREFIX = 'lego';
 // проєкт у localStorage; старі ключі читаються (з міграцією), якщо нового ще немає

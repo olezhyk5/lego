@@ -22,9 +22,10 @@ describe('partsList — пресет «Шафа 3 секції» на цокол
   });
 
   it('групує однакові деталі й сумує кількість', () => {
-    expect(panel(P, 'part.zoneShelf', 564, 600).q).toBe(3); // 2 у секції 1 + 1 у секції 3
-    expect(panel(P, 'part.zoneShelf', 600, 600).q).toBe(1);
-    expect(panel(P, 'part.shelf', 600, 580).q).toBe(3);
+    // полиці втоплені на 4 мм: 600 - 4 = 596
+    expect(panel(P, 'part.zoneShelf', 564, 596).q).toBe(3); // 2 у секції 1 + 1 у секції 3
+    expect(panel(P, 'part.zoneShelf', 600, 596).q).toBe(2); // секція 2: під порожньою зоною й над шухлядами
+    expect(panel(P, 'part.shelf', 600, 596).q).toBe(3);
   });
 
   it('фасади шухляд — окремі плити ДСП', () => {
@@ -170,13 +171,13 @@ describe('sheetTotals', () => {
     const P = specOf(preset('wardrobe', PLINTH));
     // ДСП, мм²: боковини 2392*600*2 = 2 870 400; кришка + дно 1764*600*2 = 2 116 800;
     // цоколь 1764*72 = 127 008; перегородки 2284*600*2 = 2 740 800;
-    // полиці між зонами 564*600*3 + 600*600 = 1 375 200; полиці 600*580*3 = 1 044 000;
+    // полиці між зонами 564*596*3 + 600*596*2 = 1 723 632; полиці 600*596*3 = 1 072 800;
     // фасади шухляд 594*196*3 = 349 272; корпуси шухляд: боковини 550*156*6 = 514 800, стінки 538*156*6 = 503 568;
     // плита за шухлядами 600*600 = 360 000 (специфікація типу, до налаштувань задньої стінки)
-    // разом 12 001 848 мм² ≈ 12.00 м²; лист 2800*2070 = 5 796 000 → 2.07 → 3 листи
+    // разом 12 379 080 мм² ≈ 12.38 м²; лист 2800*2070 = 5 796 000 → 2.14 → 3 листи
     // ДВП: задня стінка 2318*1796 = 4 163 128 + дна шухляд 574*550*3 = 947 100 → 5 110 228 мм² ≈ 5.11 м² → 1 лист
     expect(sheetTotals(P.panels)).toEqual([
-      { mat: 'chipboard', area: 12, sheet: { a: 2800, b: 2070 }, sheets: 3 },
+      { mat: 'chipboard', area: 12.38, sheet: { a: 2800, b: 2070 }, sheets: 3 },
       { mat: 'hardboard', area: 5.11, sheet: { a: 2800, b: 2070 }, sheets: 1 },
     ]);
   });
@@ -207,7 +208,8 @@ describe('describe', () => {
       key: 'describe.section',
       params: { n: 2, w: 600 },
       children: [
-        { key: 'describe.shelves', params: { cnt: 3, h: 1666 } },
+        { key: 'describe.empty', params: { h: 400 } },
+        { key: 'describe.shelves', params: { cnt: 3, h: 1248 } },
         { key: 'describe.drawers', params: { cnt: 3, front: 196, h: 600 } },
       ],
     });
@@ -289,9 +291,9 @@ describe('partsList — розсувні двері', () => {
 
   it('перегородки й полиці коротші на 100 мм', () => {
     expect(panel(P, 'part.divider', 2284, 500).q).toBe(2);
-    expect(panel(P, 'part.zoneShelf', 564, 500).q).toBe(3);
-    expect(panel(P, 'part.zoneShelf', 600, 500).q).toBe(1);
-    expect(panel(P, 'part.shelf', 600, 480).q).toBe(3); // 500 - 20
+    expect(panel(P, 'part.zoneShelf', 564, 496).q).toBe(3); // 500 - 4
+    expect(panel(P, 'part.zoneShelf', 600, 496).q).toBe(2);
+    expect(panel(P, 'part.shelf', 600, 496).q).toBe(3);
   });
 
   it('шухляди під втоплену глибину: напрямна (500 - 50) / 50 → 450', () => {
@@ -337,7 +339,7 @@ describe('partsList — сусідні зони шухляд', () => {
 
   it('полиця між зонами — лише одна, між шухлядами й полицями', () => {
     expect(noEdges(P.panels.filter(p => p.key === 'part.zoneShelf'))).toEqual([
-      { key: 'part.zoneShelf', mat: 'chipboard', a: 964, b: 600, q: 1 },
+      { key: 'part.zoneShelf', mat: 'chipboard', a: 964, b: 596, q: 1 }, // 600 - 4
     ]);
   });
 

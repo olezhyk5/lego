@@ -1,8 +1,7 @@
-import { T, GAP } from '../../../config/constants.js';
+import { T, GAP, SHELF_SETBACK } from '../../../config/constants.js';
 import { thickness } from '../../common/geometry-builder.js';
 import { LEG, LEG_INSET, addLeg } from '../../common/legs.js';
 import { RAIL_W, PLINTH_SETBACK } from './constants.js';
-import { SHELF_SETBACK } from './corner.js';
 
 const BACK_INSET = 2;
 const HANDLE = { len: 128, h: 12, d: 18, fromTop: 60 };
