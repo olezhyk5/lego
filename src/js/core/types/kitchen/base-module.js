@@ -6,7 +6,7 @@ import { LEG, legRows } from '../../common/legs.js';
 import { MODULE_COUNT, DEFAULT_COUNT, SINK_TWO_DOORS_FROM, TALL_TYPES, DOOR_MAX_W } from './constants.js';
 
 export const SHELF_MAX_SPAN = 800; // проліт полиці з ДСП 16 без прогину, мм
-const LEG_SIDE_INSET = 40; // крайні ряди ніжок — від боків модуля, мм
+export const LEG_SIDE_INSET = 40; // крайні ряди ніжок — від боків модуля, мм
 
 // Петель на двері за висотою, мм (пороги погодити з технологом)
 export const hingesFor = h => (h <= 1000 ? 2 : h <= 1600 ? 3 : 4);

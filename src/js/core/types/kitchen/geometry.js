@@ -1,8 +1,8 @@
 import { T, SHELF_SETBACK } from '../../../config/constants.js';
 import { geometryBuilder, thickness } from '../../common/geometry-builder.js';
 import { drawerBox, addDrawerGeometry } from '../../common/drawers.js';
-import { addLegGeometry, addClipBores } from '../../common/legs.js';
-import { isNiche, isTall } from './base-module.js';
+import { LEG, legDepths, addLegGeometry, addClipGeometry } from '../../common/legs.js';
+import { isNiche, isTall, LEG_SIDE_INSET } from './base-module.js';
 import { addSinkGeometry } from './sink.js';
 import { addLShapeGeometry } from './corner-geometry.js';
 import { wallClips } from './clips.js';
@@ -134,8 +134,10 @@ export function modelGeometry(s, L) {
     wall.uppers.forEach(m => addUpper(G, L, m));
     if (s.legs > 0) {
       const back = depth => depth - PLINTH_SETBACK - T; // задня площина планки
+      // вісь передніх ніжок: в усіх модулів вони на однаковій відстані від боків
+      const frontLegZ = depth => legDepths(depth, back(depth), LEG_SIDE_INSET - T).front + LEG / 2;
       wall.plinths.forEach(p => G.panel('part.plinth', 'wood', p.x, 0, back(p.depth), p.w, s.legs, T));
-      wallClips(L, k, s.D).forEach(c => addClipBores(G, [c.x], s.legs / 2, back(c.depth)));
+      wallClips(L, k, s.D).forEach(c => addClipGeometry(G, [c.x], s.legs / 2, back(c.depth), frontLegZ(c.depth)));
     }
     wall.worktops.forEach(p =>
       G.panel(

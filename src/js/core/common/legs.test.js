@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { legRows, legCount, legsLowWarning, legDepths, addLeg, addLegGeometry } from './legs.js';
 import { geometryBuilder } from './geometry-builder.js';
-import { projectReport } from '../export.js';
+import { projectReport, projectGeometry } from '../export.js';
 import { presetIds, presetProject } from '../presets.js';
 import { createProject } from '../project-format.js';
 
@@ -172,6 +172,26 @@ describe('кліпси цоколя', () => {
     const screws = projectReport(s).P.items.find(i => i.key === 'part.clipScrew')?.q ?? 0;
     expect(screws).toBe(2 * clips(id));
     expect(plinths(s).reduce((n, p) => n + p.q * (p.holes?.length ?? 0), 0)).toBe(screws);
+  });
+
+  it.each(presetIds())('пресет %s: у 3D кожна кліпса — кільце на осі ніжки й планка впритул до цоколя', id => {
+    const s = presetProject(id);
+    const G = projectGeometry(s, projectReport(s).L);
+    const of = (list, key) => list.filter(b => b.key === key);
+    const rings = of(G.rods, 'part.plinthClip');
+    expect(rings).toHaveLength(clips(id));
+    const legs = of(G.rods, 'part.leg');
+    rings.forEach(r => expect(legs.some(l => Math.abs(l.x - r.x) < 0.01 && Math.abs(l.z - r.z) < 0.01)).toBe(true));
+    // планка, 2 бортики й перемичка; три з них торкаються цоколя
+    const boxes = of(G.boxes, 'part.plinthClip');
+    expect(boxes).toHaveLength(4 * rings.length);
+    const touch = (a, b) =>
+      ['x', 'y', 'z'].every((k, i) => {
+        const size = ['w', 'h', 'd'][i];
+        return a[k] <= b[k] + b[size] + 0.01 && b[k] <= a[k] + a[size] + 0.01;
+      });
+    const planks = of(G.boxes, 'part.plinth');
+    expect(boxes.filter(b => planks.some(p => touch(b, p)))).toHaveLength(3 * rings.length);
   });
 
   it('шафа 1800: пари отворів ззаду планки навпроти осей передніх ніжок', () => {

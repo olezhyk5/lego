@@ -23,6 +23,14 @@ export const LEG_HOLE_DEPTH = 12;
 export const CLIP_W = 37.75;
 export const CLIP_SCREWS = 2;
 export const CLIP_SCREW_STEP = 22.75;
+// Розміри, потрібні лише для моделі (з того самого креслення), мм
+const CLIP_H = 29.5;
+const CLIP_BASE_T = 5; // товщина планки
+const CLIP_DEPTH = 11.3; // планка з бортиками
+const CLIP_LIP_H = 3.75; // (29,5 - 22) / 2
+const CLIP_RING_H = 7;
+const CLIP_RING_R = 33.25 / 2; // зовнішній радіус кільця
+const CLIP_NECK_W = 17.3;
 
 /**
  * Ряди ніжок по ширині: обов'язкові ряди (під боковинами, перегородками) + проміжні,
@@ -81,14 +89,22 @@ export function addLegParts(P, h, legs, clips) {
 }
 
 /**
- * Отвори під шурупи кліпс у задній пласті цокольної планки, посередині її висоти
- * @param {{ bore: (b: import('../types.js').GeometryBore) => void }} G
+ * Кліпси цоколя в модель: планка на задній пласті цоколя (з бортиками зверху й знизу), кільце на передній ніжці
+ * й перемичка між ними; у цоколі — отвори під шурупи планки. Усе посередині висоти цоколя.
+ * @param {{ bore: (b: import('../types.js').GeometryBore) => void, hardware: Function, rod: Function }} G
  * @param {number[]} xs осі кліпс (передніх ніжок)
- * @param {number} y середина висоти планки
- * @param {number} plinthZ задня площина планки
+ * @param {number} y середина висоти цокольної планки
+ * @param {number} plinthZ задня площина цоколя
+ * @param {number} legZ вісь передньої ніжки
  */
-export function addClipBores(G, xs, y, plinthZ) {
-  xs.forEach(x =>
+export function addClipGeometry(G, xs, y, plinthZ, legZ) {
+  const box = (x, cy, z1, w, h, d) => G.hardware('part.plinthClip', 'handle', x - w / 2, cy - h / 2, z1 - d, w, h, d);
+  xs.forEach(x => {
+    box(x, y, plinthZ, CLIP_W, CLIP_H, CLIP_BASE_T);
+    const lip = (CLIP_H - CLIP_LIP_H) / 2;
+    [-lip, lip].forEach(dy => box(x, y + dy, plinthZ, CLIP_W, CLIP_LIP_H, CLIP_DEPTH));
+    box(x, y, plinthZ - CLIP_BASE_T, CLIP_NECK_W, CLIP_RING_H, plinthZ - CLIP_BASE_T - legZ);
+    G.rod('part.plinthClip', 'handle', x, y - CLIP_RING_H / 2, legZ, CLIP_RING_H, CLIP_RING_R, 'y');
     [-1, 1].forEach(k =>
       G.bore({
         x: x + (k * CLIP_SCREW_STEP) / 2,
@@ -99,8 +115,8 @@ export function addClipBores(G, xs, y, plinthZ) {
         d: LEG_HOLE_D,
         depth: LEG_HOLE_DEPTH,
       }),
-    ),
-  );
+    );
+  });
 }
 
 // Кількість ніжок у специфікації: по дві в ряду
@@ -155,9 +171,11 @@ export function addLeg(G, x, z, h) {
  * @param {number} h
  * @param {number} plinthZ
  * @param {{ x0: number, x1: number, depth: number }} bottom
+ * @returns {number} вісь передніх ніжок (z)
  */
 export function addLegGeometry(G, rows, h, plinthZ, { x0, x1, depth }) {
   const fromEnd = Math.min(...rows.flatMap(x => [x - x0, x1 - x - LEG]));
   const { rear, front } = legDepths(depth, plinthZ, fromEnd);
   rows.forEach(x => [rear, front].forEach(z => addLeg(G, x, z, h)));
+  return front + LEG / 2;
 }
