@@ -1,11 +1,11 @@
 import { T, SHELF_SETBACK } from '../../../config/constants.js';
 import { geometryBuilder } from '../../common/geometry-builder.js';
 import { addCarcassGeometry, plinthZ } from '../../common/carcass.js';
-import { addLegGeometry } from '../../common/legs.js';
+import { LEG, addLegGeometry, addClipBores } from '../../common/legs.js';
 import { addSideFeetGeometry } from '../../common/side-feet.js';
 import { addZoneGeometry, addDividersGeometry, addDrawerBackGeometry } from '../../common/sections.js';
 import { addPulloutRodGeometry } from './pullout-rod.js';
-import { addRodGeometry } from './rod.js';
+import { addRodGeometry, rodDepths } from './rod.js';
 
 // Геометрія моделі без Three.js, у мм: з неї будує 3D viewer/ і робитимуть експорт (SketchUp, DXF…).
 // Формат і координати — Geometry у core/types.js.
@@ -13,8 +13,18 @@ export function modelGeometry(s, L) {
   const G = geometryBuilder();
   const D = L.inD; // наповнення (перегородки, полиці, штанги, шухляди) — від z = 0 до D
   addCarcassGeometry(G, s, L.carcass);
-  addSideFeetGeometry(G, s.W, s.D);
-  if (L.legs.length) addLegGeometry(G, L.legs, s.plinth, plinthZ(s));
+  addSideFeetGeometry(G, s, L.carcass);
+  if (L.legs.length) {
+    const { floorY, plinthH } = L.carcass;
+    addLegGeometry(G, L.legs, s.plinth, plinthZ(s), { x0: T, x1: s.W - T, depth: s.D });
+    if (plinthH > 0)
+      addClipBores(
+        G,
+        L.legs.map(x => x + LEG / 2),
+        floorY + plinthH / 2,
+        plinthZ(s),
+      );
+  }
 
   if (L.topZone) {
     const { x, bottom, w } = L.topZone;
@@ -22,10 +32,11 @@ export function modelGeometry(s, L) {
   }
 
   addDividersGeometry(G, L, D);
+  const rodZ = rodDepths(L.secs, D);
   L.secs.forEach(c =>
     c.zones.forEach(z => {
       addZoneGeometry(G, c, z, D);
-      if (z.type === 'rod') addRodGeometry(G, c, z.top, D);
+      if (z.type === 'rod') addRodGeometry(G, c, z.top, rodZ.get(z) ?? D / 2);
       if (z.type === 'pulloutRod') addPulloutRodGeometry(G, c, z.top, D);
     }),
   );

@@ -7,6 +7,7 @@ import { legsLowWarning } from '../../common/legs.js';
 import { SIDE_FOOT_OUT } from '../../common/side-feet.js';
 import { SLIDING_RECESS } from './constants.js';
 import { pulloutRodWarnings } from './pullout-rod.js';
+import { rodLength, ROD_MAX_LEN } from './rod.js';
 import { topZoneOf, topZoneWarnings } from './top-zone.js';
 
 // drawerFront і hasShelfBelow — у core/common/sections.js (реекспорт для тестів і UI)
@@ -16,7 +17,7 @@ export { drawerFront, hasShelfBelow };
 function rodWarnings({ z, name, h, w, inD }) {
   const out = [];
   if ((z.type === 'rod' || z.type === 'pulloutRod') && h < 900) out.push(msg('check.rodLow', { name, h: round(h) }));
-  if (z.type === 'rod' && w > 1000) out.push(msg('check.rodLong', { name, w: round(w) }));
+  if (z.type === 'rod' && rodLength(w) > ROD_MAX_LEN) out.push(msg('check.rodLong', { name, w: rodLength(w) }));
   if (z.type === 'pulloutRod') out.push(...pulloutRodWarnings({ name, w, inD }));
   return out;
 }

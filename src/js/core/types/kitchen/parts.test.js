@@ -65,6 +65,9 @@ describe('partsList — пресет «Кухня 1,8 м»', () => {
       { key: 'part.hinge', size: { key: 'itemSize.hinge' }, q: 8 }, // по 2 на двері
       { key: 'part.sink', size: { key: 'itemSize.sink', params: { w: 600 } }, q: 1 },
       { key: 'part.leg', size: { key: 'itemSize.leg', params: { h: 100 } }, q: 12 }, // модулі по 600: 2 ряди × 2 ніжки × 3 модулі
+      { key: 'part.legScrew', size: { key: 'itemSize.legScrew' }, q: 48 }, // 4 × 12
+      { key: 'part.plinthClip', size: { key: 'itemSize.plinthClip' }, q: 6 }, // передні ніжки
+      { key: 'part.clipScrew', size: { key: 'itemSize.clipScrew' }, q: 12 }, // 2 на кліпсу
     ]);
   });
 
@@ -116,6 +119,9 @@ describe('посудомийка (пресети її не містять)', () 
       { key: 'part.handle', size: { key: 'itemSize.handle' }, q: 1 },
       { key: 'part.dishwasher', size: { key: 'itemSize.dishwasher', params: { w: 450 } }, q: 1 },
       { key: 'part.leg', size: { key: 'itemSize.leg', params: { h: 100 } }, q: 4 }, // 2 ряди × 2 ніжки
+      { key: 'part.legScrew', size: { key: 'itemSize.legScrew' }, q: 16 }, // 4 × 4
+      { key: 'part.plinthClip', size: { key: 'itemSize.plinthClip' }, q: 2 }, // передні ніжки
+      { key: 'part.clipScrew', size: { key: 'itemSize.clipScrew' }, q: 4 }, // 2 на кліпсу
     ]);
   });
 

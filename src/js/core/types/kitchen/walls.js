@@ -2,6 +2,8 @@
 // Рух завжди йде вздовж стін кімнати за годинниковою стрілкою, тож Г- і П-подібні кухні (і дзеркальні) —
 // той самий запис, лише з іншого боку кімнати; окремого напряму повороту немає.
 
+import { AXES } from '../../common/panel-frames.js';
+
 export const runsOf = s => [
   { modules: s.modules, uppers: s.uppers || [], corner: null },
   ...(s.walls || []).map(w => ({ modules: w.modules, uppers: w.uppers || [], corner: w.corner })),
@@ -77,6 +79,13 @@ export function placedBuilder(G, p) {
       }
       const q = rect(axis === 'x' ? { x, z, w: len, d: 0 } : { x, z, w: 0, d: len });
       G.rod(key, look, q.x, y, q.z, len, r, q.w > 0 ? 'x' : 'z');
+    },
+    /** @param {import('../../types.js').GeometryBore} b */
+    bore(b) {
+      const [x, y, z] = placePoint(p, [b.x, b.y, b.z]);
+      const v = placeDir(p, [b.axis === 'x' ? b.dir : 0, b.axis === 'y' ? b.dir : 0, b.axis === 'z' ? b.dir : 0]);
+      const i = v.findIndex(n => n !== 0);
+      G.bore({ ...b, x, y, z, axis: AXES[i], dir: v[i] > 0 ? 1 : -1 });
     },
     /** @param {[number, number, number]} dir @param {number} travel @param {() => void} fn @param {number} [follow] */
     moving(dir, travel, fn, follow) {

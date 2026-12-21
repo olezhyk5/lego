@@ -13,6 +13,8 @@ export function geometryBuilder() {
   const rods = [];
   /** @type {import('../types.js').GeometryMove[]} */
   const moves = [];
+  /** @type {import('../types.js').GeometryBore[]} */
+  const bores = [];
   /** @type {number | null} */
   let move = null; // індекс рухомої групи, яку зараз заповнюємо
   const tag = () => (move === null ? {} : { move });
@@ -52,6 +54,13 @@ export function geometryBuilder() {
       rods.push(rod);
     },
     /**
+     * Отвір у пласті чи торці плити під фурнітуру (див. GeometryBore)
+     * @param {import('../types.js').GeometryBore} b
+     */
+    bore(b) {
+      bores.push(b);
+    },
+    /**
      * Рухома група (шухляда): усе, що додає fn, у 3D висувається разом у напрямку dir на частку travel.
      * @param {import('../types.js').Vec3} dir одиничний вектор висування
      * @param {number} travel повний хід, мм
@@ -71,7 +80,7 @@ export function geometryBuilder() {
       return index;
     },
     /** @returns {Geometry} */
-    result: () => ({ boxes, rods, moves }),
+    result: () => ({ boxes, rods, moves, ...(bores.length ? { bores } : {}) }),
   };
 }
 

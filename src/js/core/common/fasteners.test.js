@@ -9,6 +9,7 @@ describe('fastenersLast', () => {
       { key: 'part.drawerBottomScrew' },
       { key: 'part.handle' },
       { key: 'part.drawerConfirmat' },
+      { key: 'part.rodScrew' },
       { key: 'part.backScrew' },
       { key: 'part.leg' },
     ];
@@ -17,6 +18,7 @@ describe('fastenersLast', () => {
       'part.handle',
       'part.leg',
       'part.backScrew',
+      'part.rodScrew',
       'part.drawerConfirmat',
       'part.drawerBottomScrew',
       'part.drawerFrontScrew',

@@ -1,6 +1,6 @@
 import { T, GAP, SHELF_SETBACK } from '../../../config/constants.js';
 import { thickness } from '../../common/geometry-builder.js';
-import { LEG, LEG_INSET, addLeg } from '../../common/legs.js';
+import { LEG, legDepths, addLeg } from '../../common/legs.js';
 import { RAIL_W, PLINTH_SETBACK } from './constants.js';
 
 const BACK_INSET = 2;
@@ -10,13 +10,13 @@ export const L_SHAPE_LEGS = 6;
 
 // Ніжки Г-подібного модуля: на кінцях обох плечей і у внутрішньому куті
 const lShapeLegs = (s, c) => {
-  const front = s.D - PLINTH_SETBACK - T - LEG - 10;
+  const { rear, front } = legDepths(s.D, s.D - PLINTH_SETBACK - T, LEG - T);
   return [
-    [c.x + LEG, LEG_INSET],
+    [c.x + LEG, rear],
     [c.x + LEG, front],
-    [c.end - LEG_INSET - LEG, LEG_INSET],
+    [c.end - rear - LEG, rear],
     [c.end - front - LEG, front],
-    [c.end - LEG_INSET - LEG, c.b - 2 * LEG],
+    [c.end - rear - LEG, c.b - 2 * LEG],
     [c.end - front - LEG, c.b - 2 * LEG],
   ];
 };

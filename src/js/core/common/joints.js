@@ -125,7 +125,7 @@ function wallAxis(f, k) {
 }
 
 // Сторона плити (Hole.side) на кінці осі моделі k: atMax — на більшому кінці
-function sideAt(f, k, atMax) {
+export function sideAt(f, k, atMax) {
   const { i, sign } = wallAxis(f, k);
   const larger = sign > 0 === atMax;
   const names = i === f.aAxis ? ['b2', 'b1'] : i === f.bAxis ? ['a2', 'a1'] : ['f2', 'f1'];
@@ -139,7 +139,7 @@ function sideAt(f, k, atMax) {
  * @param {number[]} p
  * @returns {Hole}
  */
-function holeAt(f, side, p, d, depth) {
+export function holeAt(f, side, p, d, depth) {
   const local = [0, 1, 2].map(i => {
     const { k, sign } = worldAxis(f.turn, i);
     const start = lo(f.box, k);
@@ -159,9 +159,11 @@ function holeAt(f, side, p, d, depth) {
 /**
  * Отвори всіх стиків у системі боксів (для склеєних плит — усього боксу) і кількість фурнітури.
  * @param {PanelFrame[]} frames
+ * @param {Map<PanelFrame, { p: number[], d: number }[]>} [taken] уже наявні отвори в пластях (точка моделі, діаметр),
+ *   які стики оминають (core/common/face-bores.js)
  * @returns {{ holes: Map<PanelFrame, Hole[]>, minifix: number, dowels: number }}
  */
-export function jointHoles(frames) {
+export function jointHoles(frames, taken = new Map()) {
   /** @type {Map<PanelFrame, Hole[]>} */
   const holes = new Map();
   const add = (f, h) => holes.set(f, [...(holes.get(f) ?? []), h]);
@@ -174,7 +176,7 @@ export function jointHoles(frames) {
   const shiftedOf = j => !j.endMax && faces.get(j.B) === 3;
   // уже поставлені отвори в пластях плит (точка моделі, діаметр): отвори пласті B оминають їх з обох боків
   /** @type {Map<PanelFrame, { p: number[], d: number }[]>} */
-  const onFaces = new Map();
+  const onFaces = new Map(taken);
   const mark = (f, p, d) => onFaces.set(f, [...(onFaces.get(f) ?? []), { p: [...p], d }]);
   // порядок: стики плит, що самі є B (гнізда ексцентриків у їхніх пластях), далі незсунуті, далі зсунуті
   const isB = new Set(joints.map(j => j.B));
@@ -191,7 +193,7 @@ export function jointHoles(frames) {
       const camSide = sideAt(J, tJ, camMax);
       const endSide = sideAt(J, n, endMax);
       const faceSide = sideAt(B, n, !endMax);
-      const taken = onFaces.get(B) ?? [];
+      const others = onFaces.get(B) ?? [];
       /** @type {number[]} */
       const placed = [];
       jointPoints(len, shiftedOf(joint)).forEach(({ u: at, kind }) => {
@@ -199,7 +201,7 @@ export function jointHoles(frames) {
         p[tJ] = v;
         p[n] = plane;
         const d = kind === 'minifix' ? BOLT_FACE_D : DOWEL_D;
-        const free = q => !taken.some(h => holesClash(Math.hypot(h.p[u] - u0 - q, h.p[tJ] - v), h.d, d));
+        const free = q => !others.some(h => holesClash(Math.hypot(h.p[u] - u0 - q, h.p[tJ] - v), h.d, d));
         p[u] = u0 + slideClear(at, { lo: MIN_EDGE, hi: len - MIN_EDGE, gap: STEP / 2, placed, free });
         mark(B, p, d);
         placed.push(p[u] - u0);

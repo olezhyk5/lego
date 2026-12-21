@@ -3,7 +3,7 @@ import { round } from '../../../utils/helpers.js';
 import { partsBuilder } from '../../common/parts-builder.js';
 import { addCarcassPanels, addBackParts } from '../../common/carcass.js';
 import { msg } from '../../common/msg.js';
-import { legCount } from '../../common/legs.js';
+import { legCount, addLegParts } from '../../common/legs.js';
 import { addSideFeetParts } from '../../common/side-feet.js';
 import {
   addZoneParts,
@@ -32,7 +32,7 @@ export function partsList(s, L) {
     }),
   );
   addSideFeetParts(P, s.W);
-  if (L.legs.length) P.item('part.leg', msg('itemSize.leg', { h: round(s.plinth) }), legCount(L.legs));
+  if (L.legs.length) addLegParts(P, s.plinth, legCount(L.legs), L.carcass.plinthH > 0 ? L.legs.length : 0);
   addBackParts(P, s, L.carcass);
   addDrawerBackParts(P, L); // лише без задньої стінки — core/common/back.js
   return P.result();

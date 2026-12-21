@@ -1,10 +1,11 @@
 import { T, SHELF_SETBACK } from '../../../config/constants.js';
 import { geometryBuilder, thickness } from '../../common/geometry-builder.js';
 import { drawerBox, addDrawerGeometry } from '../../common/drawers.js';
-import { addLegGeometry } from '../../common/legs.js';
+import { addLegGeometry, addClipBores } from '../../common/legs.js';
 import { isNiche, isTall } from './base-module.js';
 import { addSinkGeometry } from './sink.js';
 import { addLShapeGeometry } from './corner-geometry.js';
+import { wallClips } from './clips.js';
 import { placedBuilder } from './walls.js';
 import { RAIL_W, PLINTH_SETBACK } from './constants.js';
 
@@ -35,6 +36,10 @@ function addBack(G, m) {
   const backT = thickness('hardboard');
   G.panel('part.back', 'back', m.x + BACK_INSET, m.y0 + BACK_INSET, -backT, m.w - 4, m.h - 4, backT, 'hardboard');
 }
+
+// Ніжки модуля під його дном (між боковинами)
+const addLegs = (G, s, m) =>
+  addLegGeometry(G, m.legs, s.legs, m.depth - PLINTH_SETBACK - T, { x0: m.x + T, x1: m.x + m.w - T, depth: m.depth });
 
 // Звичайний корпус: боковини, дно, царги під стільницею (також глухий кутовий)
 function addCabinet(G, s, m) {
@@ -89,7 +94,7 @@ function addModule(G, s, L, m, holes) {
   const inner = m.w - 2 * T;
   m.shelves.forEach(y => G.panel('part.shelf', 'shelf', m.x + T, y, 0, inner, T, m.depth - SHELF_SETBACK));
   addFronts(G, m, inner, m.x + T);
-  if (m.legs.length) addLegGeometry(G, m.legs, s.legs, m.depth - PLINTH_SETBACK - T);
+  if (m.legs.length) addLegs(G, s, m);
   if (m.type === 'sink') holes.push(addSinkGeometry(G, { x: m.x, w: m.w, y: yTop + L.worktopSpec.t, D: s.D, H: s.H }));
 }
 
@@ -113,7 +118,7 @@ function addCorner(G, s, c) {
   const inner = c.w - 2 * T;
   c.shelves.forEach(y => G.panel('part.shelf', 'shelf', c.x + T, y, 0, inner, T, s.D - SHELF_SETBACK));
   addFronts(G, c, inner, c.x + T);
-  if (c.legs.length) addLegGeometry(G, c.legs, s.legs, s.D - PLINTH_SETBACK - T);
+  if (c.legs.length) addLegs(G, s, c);
   c.fillers.forEach(f => G.panel('part.filler', 'front', f.x, c.y0, f.z, f.w, s.H, f.d));
 }
 
@@ -121,14 +126,17 @@ function addCorner(G, s, c) {
 export function modelGeometry(s, L) {
   const root = geometryBuilder();
   const yTop = L.y0 + s.H;
-  L.walls.forEach(wall => {
+  L.walls.forEach((wall, k) => {
     const G = placedBuilder(root, wall.place);
     const holes = []; // вирізи під мийки в стільниці
     wall.modules.forEach(m => addModule(G, s, L, m, holes));
     if (wall.corner) addCorner(G, s, wall.corner);
     wall.uppers.forEach(m => addUpper(G, L, m));
-    if (s.legs > 0)
-      wall.plinths.forEach(p => G.panel('part.plinth', 'wood', p.x, 0, p.depth - PLINTH_SETBACK - T, p.w, s.legs, T));
+    if (s.legs > 0) {
+      const back = depth => depth - PLINTH_SETBACK - T; // задня площина планки
+      wall.plinths.forEach(p => G.panel('part.plinth', 'wood', p.x, 0, back(p.depth), p.w, s.legs, T));
+      wallClips(L, k, s.D).forEach(c => addClipBores(G, [c.x], s.legs / 2, back(c.depth)));
+    }
     wall.worktops.forEach(p =>
       G.panel(
         'part.worktop',

@@ -79,7 +79,13 @@
  * @typedef {{ dir: Vec3, travel: number, follow?: number }} GeometryMove
  */
 
-/** @typedef {{ boxes: GeometryBox[], rods: GeometryRod[], moves?: GeometryMove[] }} Geometry */
+/**
+ * Отвір у пласті чи торці плити під фурнітуру (мм): (x, y, z) — точка на поверхні плити, свердлять уздовж axis у бік dir;
+ * d — діаметр, depth — глибина. Плиту за точкою знаходить core/common/face-bores.js, далі отвір — у Panel.holes і в 3D.
+ * @typedef {{ x: number, y: number, z: number, axis: 'x' | 'y' | 'z', dir: 1 | -1, d: number, depth: number }} GeometryBore
+ */
+
+/** @typedef {{ boxes: GeometryBox[], rods: GeometryRod[], moves?: GeometryMove[], bores?: GeometryBore[] }} Geometry */
 
 /** @typedef {{ W: number, H: number, D: number }} Bounds */
 

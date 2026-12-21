@@ -3,10 +3,11 @@ import { round } from '../../../utils/helpers.js';
 import { partsBuilder } from '../../common/parts-builder.js';
 import { msg } from '../../common/msg.js';
 import { drawerBox, drawerFrontHoles, addDrawerParts } from '../../common/drawers.js';
-import { legCount } from '../../common/legs.js';
+import { legCount, addLegParts } from '../../common/legs.js';
 import { isNiche, isTall, hingesFor } from './base-module.js';
 import { RAIL_W } from './constants.js';
 import { L_SHAPE_LEGS } from './corner-geometry.js';
+import { wallClips } from './clips.js';
 
 const HANGERS = 2; // навіси на верхній модуль
 
@@ -125,7 +126,8 @@ export function partsList(s, L) {
     if (m.type !== 'gap') P.item('part.hanger', msg('itemSize.hanger'), HANGERS);
   });
   const legs = withFronts.reduce((n, m) => n + legCount(m.legs), 0) + (s.legs > 0 ? lShapes.length * L_SHAPE_LEGS : 0);
-  if (legs) P.item('part.leg', msg('itemSize.leg', { h: round(s.legs) }), legs);
+  const clips = s.legs > 0 ? L.walls.reduce((n, w, k) => n + wallClips(L, k, s.D).length, 0) : 0;
+  addLegParts(P, s.legs, legs, clips);
   return P.result();
 }
 

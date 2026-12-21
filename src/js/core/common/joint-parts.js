@@ -1,23 +1,28 @@
 import { deepEqual } from '../../utils/helpers.js';
 import { panelFrames } from './panel-frames.js';
 import { jointHoles, holesByPlate } from './joints.js';
+import { faceBores } from './face-bores.js';
 import { msg } from './msg.js';
 
 // З'єднання на мініфікс + шкант (core/common/joints.js) поверх специфікації типу: отвори в плитах і фурнітура.
 // Застосовується в core/export.js до специфікації (projectReport) і до отворів у 3D (projectHoleMarks)
+// (разом з отворами під фурнітуру — Geometry.bores, core/common/face-bores.js)
 // за тією самою геометрією, тож плита специфікації й бокс у моделі мають однакові отвори.
 
 export const MINIFIX = 'part.minifix';
 export const DOWEL = 'part.dowel';
 
 /**
- * Отвори стиків для кожного боксу геометрії (у системі боксу) і кількість фурнітури.
+ * Отвори стиків і фурнітури (Geometry.bores) для кожного боксу геометрії (у системі боксу) і кількість фурнітури.
  * @param {import('../types.js').Geometry} G
  * @param {import('../types.js').Panel[]} panels специфікація для цієї геометрії (з урахуванням задньої стінки)
  */
 export function jointsOf(G, panels) {
   const frames = panelFrames(G, panels);
-  return { frames, ...jointHoles(frames) };
+  const bores = faceBores(G, frames);
+  const joints = jointHoles(frames, bores.points);
+  bores.holes.forEach((own, f) => joints.holes.set(f, [...(joints.holes.get(f) ?? []), ...own]));
+  return { frames, ...joints };
 }
 
 /**

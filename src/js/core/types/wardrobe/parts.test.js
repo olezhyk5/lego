@@ -59,6 +59,7 @@ describe('partsList — пресет «Шафа 3 секції» на цокол
     expect(P.items).toEqual([
       { key: 'part.rod', size: { key: 'itemSize.rod', params: { w: 556 } }, q: 3 }, // 564 - 8
       { key: 'part.rodHolder', size: { key: 'itemSize.rodHolder' }, q: 6 }, // 2 на штангу × 3
+      { key: 'part.rodScrew', size: { key: 'itemSize.rodScrew' }, q: 18 }, // 3 на тримач × 6
       { key: 'part.runner', size: { key: 'itemSize.runner', params: { l: 550 } }, q: 3 }, // пара на шухляду
       { key: 'part.drawerConfirmat', size: { key: 'itemSize.drawerConfirmat' }, q: 24 }, // стінки 156 ≤ 200: 4 кути × 2 × 3
       // дно 574 × 550: 2 × (574 + 550) / 100 = 22,48 → 23 на шухляду × 3
@@ -236,7 +237,12 @@ describe('partsList — пресет «Шафа 3 секції» на опора
 
   it('ніжки — останні у фурнітурі перед шурупами задньої стінки', () => {
     expect(L.legs).toEqual([18, 571, 1189, 1742]);
-    expect(P.items.at(-2)).toEqual({ key: 'part.leg', size: { key: 'itemSize.leg', params: { h: 80 } }, q: 8 });
+    expect(P.items.slice(-5, -1)).toEqual([
+      { key: 'part.leg', size: { key: 'itemSize.leg', params: { h: 80 } }, q: 8 },
+      { key: 'part.legScrew', size: { key: 'itemSize.legScrew' }, q: 32 }, // 4 на ніжку × 8
+      { key: 'part.plinthClip', size: { key: 'itemSize.plinthClip' }, q: 4 }, // по одній на передню ніжку
+      { key: 'part.clipScrew', size: { key: 'itemSize.clipScrew' }, q: 8 }, // 2 на кліпсу
+    ]);
   });
 
   it('у шапці — цоколь на опорах', () => {
@@ -259,6 +265,9 @@ describe('partsList — ніжки за шириною', () => {
     expect(partsList(s, L).items).toEqual([
       { key: 'part.sideFoot', size: { key: 'itemSize.sideFoot', params: { h: 25 } }, q: 6 }, // W 2000 → по 3 на боковину
       { key: 'part.leg', size: { key: 'itemSize.leg', params: { h: 80 } }, q: 8 },
+      { key: 'part.legScrew', size: { key: 'itemSize.legScrew' }, q: 32 }, // 4 на ніжку × 8
+      { key: 'part.plinthClip', size: { key: 'itemSize.plinthClip' }, q: 4 }, // по одній на передню ніжку
+      { key: 'part.clipScrew', size: { key: 'itemSize.clipScrew' }, q: 8 }, // 2 на кліпсу
       { key: 'part.backScrew', size: { key: 'itemSize.backScrew' }, q: 62 }, // 2 × (2000 + 2000) / 130 = 61,5 → 62
     ]);
   });

@@ -1,6 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { legRows, legCount, legsLowWarning, addLeg, addLegGeometry } from './legs.js';
+import { legRows, legCount, legsLowWarning, legDepths, addLeg, addLegGeometry } from './legs.js';
 import { geometryBuilder } from './geometry-builder.js';
+import { projectReport } from '../export.js';
+import { presetIds, presetProject } from '../presets.js';
+import { createProject } from '../project-format.js';
 
 describe('legRows', () => {
   it('обов’язкові ряди з кроком до 700 — без проміжних', () => {
@@ -61,9 +64,9 @@ describe('addLeg', () => {
 });
 
 describe('addLegGeometry', () => {
-  it('у ряду задня (40 від стінки) і передня (за цоколем: 554 - 40 - 10); по пластині й 4 циліндри на ніжку', () => {
+  it('у ряду задня (40 від стінки: торці дна далеко, зсувати не треба) і передня (за цоколем: 554 - 40 - 10); по пластині й 4 циліндри на ніжку', () => {
     const G = geometryBuilder();
-    addLegGeometry(G, [0, 760], 100, 554);
+    addLegGeometry(G, [0, 760], 100, 554, { x0: -60, x1: 860, depth: 602 });
     const { boxes, rods } = G.result();
     expect(boxes.map(({ x, z }) => [x, z])).toEqual([
       [0, 40],
@@ -72,5 +75,118 @@ describe('addLegGeometry', () => {
       [760, 504],
     ]);
     expect(rods).toHaveLength(16);
+  });
+});
+
+describe('legDepths — шурупи оминають кріплення дна', () => {
+  it('дно 600, ніжка впритул до торця: задня 40 → 32, передня за цоколем без змін', () => {
+    // шурупи задньої на z 46 і 74: 46 — у гнізді ексцентрика на 50. Зсув +8: 54 — теж; -8: 38 і 66 — вільно
+    // передня: 552 - 10 - 40 = 502, шурупи 508 і 536 між шкантом 518 і мініфіксом 550
+    expect(legDepths(600, 552, 0)).toEqual({ rear: 32, front: 502 });
+  });
+
+  it('ніжка далеко від торця дна — без зсуву', () => {
+    expect(legDepths(600, 552, 60)).toEqual({ rear: 40, front: 502 });
+  });
+});
+
+describe('отвори під шурупи ніжок', () => {
+  it('addLeg: 4 отвори 2,5 × 12 знизу в дно, 6 мм від країв пластини 40 × 40', () => {
+    const G = geometryBuilder();
+    addLeg(G, 0, 40, 100);
+    expect(G.result().bores).toEqual(
+      [
+        [6, 46],
+        [6, 74], // 40 + 34
+        [34, 46],
+        [34, 74],
+      ].map(([x, z]) => ({ x, y: 100, z, axis: 'y', dir: 1, d: 2.5, depth: 12 })),
+    );
+  });
+
+  // Габарит отвору в плиті a × b × t: [x0, x1, y0, y1, z0, z1]
+  const extent = (h, p, t) => {
+    const r = h.d / 2;
+    const span = {
+      f1: [h.x - r, h.x + r, h.y - r, h.y + r, t - h.depth, t],
+      f2: [h.x - r, h.x + r, h.y - r, h.y + r, 0, h.depth],
+      b2: [0, h.depth, h.y - r, h.y + r, h.z - r, h.z + r],
+      b1: [p.a - h.depth, p.a, h.y - r, h.y + r, h.z - r, h.z + r],
+      a2: [h.x - r, h.x + r, 0, h.depth, h.z - r, h.z + r],
+      a1: [h.x - r, h.x + r, p.b - h.depth, p.b, h.z - r, h.z + r],
+    };
+    return span[h.side];
+  };
+  const overlap = (m, n) => [0, 2, 4].every(i => m[i] < n[i + 1] && n[i] < m[i + 1]);
+
+  const checkBottoms = s => {
+    const { P } = projectReport(s);
+    const bottoms = P.panels.filter(p => p.key === 'part.bottom');
+    const isLeg = h => h.side === 'f2' && h.d === 2.5;
+    const screws = P.items.find(i => i.key === 'part.legScrew')?.q ?? 0;
+    // кожному шурупу — отвір у дні
+    expect(bottoms.reduce((n, p) => n + p.q * (p.holes ?? []).filter(isLeg).length, 0)).toBe(screws);
+    bottoms.forEach(p =>
+      (p.holes ?? [])
+        .filter(isLeg)
+        .forEach(a =>
+          p.holes
+            .filter(b => b !== a)
+            .forEach(b =>
+              expect(overlap(extent(a, p, 18), extent(b, p, 18)), JSON.stringify([p.a, p.b, a, b])).toBe(false),
+            ),
+        ),
+    );
+    return screws;
+  };
+
+  it.each(presetIds())('пресет %s: отвір на кожен шуруп, без перетину з кріпленнями дна', id => {
+    checkBottoms(presetProject(id));
+  });
+
+  it('шафа на опорах різної глибини', () => {
+    for (let D = 300; D <= 700; D += 25) {
+      const zones = [{ type: 'empty', height: 'auto' }];
+      const sections = [
+        { width: 'auto', zones },
+        { width: 'auto', zones },
+      ];
+      const s = createProject('wardrobe', { W: 1200, H: 2000, D, plinth: 80, base: 'legs', sections });
+      expect(checkBottoms(s)).toBe(24); // 3 ряди × 2 ніжки × 4
+    }
+  });
+});
+
+describe('кліпси цоколя', () => {
+  const clips = id => projectReport(presetProject(id)).P.items.find(i => i.key === 'part.plinthClip')?.q ?? 0;
+
+  it('на цоколі без ніжок кліпс немає', () => {
+    expect(clips('wardrobe.komod')).toBe(0);
+  });
+
+  // отвори під шурупи кліпс у плитах цоколя, з урахуванням кількості плит
+  const plinths = s => projectReport(s).P.panels.filter(p => p.key === 'part.plinth');
+
+  it.each(presetIds())('пресет %s: на кожен шуруп — отвір у цоколі', id => {
+    const s = presetProject(id);
+    const screws = projectReport(s).P.items.find(i => i.key === 'part.clipScrew')?.q ?? 0;
+    expect(screws).toBe(2 * clips(id));
+    expect(plinths(s).reduce((n, p) => n + p.q * (p.holes?.length ?? 0), 0)).toBe(screws);
+  });
+
+  it('шафа 1800: пари отворів ззаду планки навпроти осей передніх ніжок', () => {
+    // осі ніжок 38, 591, 1209, 1762 від лівого краю корпусу, планка — з 18: 20, 573, 1191, 1744; ± 22,75 / 2 = 11,375
+    // висота планки 80 - 8 = 72, отвори посередині
+    const [p] = plinths(presetProject('wardrobe.wardrobe'));
+    expect(p.b).toBe(72);
+    expect(p.holes.map(h => h.x)).toEqual([8.6, 31.4, 561.6, 584.4, 1179.6, 1202.4, 1732.6, 1755.4]);
+    p.holes.forEach(h => expect(h).toMatchObject({ side: 'f2', y: 36, d: 2.5, depth: 12 }));
+  });
+
+  it('кутові кухні: по одній на передню ніжку, крім тих, перед якими немає планки', () => {
+    // Г-подібна: 4 модулі × 2 ряди + 2 на плечах кутового (ніжка у внутрішньому куті — без кліпси)
+    expect(clips('kitchen.cornerL')).toBe(10);
+    // П-подібна: 5 модулів × 2 + 2 у Г-подібному куті + 2 у глухому (третій ряд — за сусідньою стіною)
+    expect(clips('kitchen.cornerU')).toBe(14);
   });
 });
