@@ -28,16 +28,16 @@ const SIDES = panel('part.side', 700, 400, 2);
 const SHELVES = panel('part.shelf', 564, 400);
 
 describe('jointPoints', () => {
-  it('довгий стик: 2 мініфікси по 50 мм від країв, шканти — 32 мм углиб і посередині', () => {
-    expect(pts(jointPoints(400, false))).toEqual(['m50', 'd82', 'd200', 'd318', 'm350']); // 400 - 50 - 32; 400 - 50
+  it('довгий стик: 2 мініфікси по 50 мм від країв, 2 шканти — 32 мм углиб', () => {
+    expect(pts(jointPoints(400, false))).toEqual(['m50', 'd82', 'd318', 'm350']); // 400 - 50 - 32; 400 - 50
   });
 
   it('зсунутий: усі точки на 16 мм далі від країв, жодна не збігається з незсунутими', () => {
-    expect(pts(jointPoints(400, true))).toEqual(['m66', 'd98', 'd216', 'd302', 'm334']); // 50 + 16; 400 - 50 - 32 - 16
+    expect(pts(jointPoints(400, true))).toEqual(['m66', 'd98', 'd302', 'm334']); // 50 + 16; 400 - 50 - 32 - 16
   });
 
   it('коротший за 260 мм — менший відступ від країв: (220 - 160) / 2 = 30', () => {
-    expect(pts(jointPoints(220, false))).toEqual(['m30', 'd62', 'd110', 'd158', 'm190']);
+    expect(pts(jointPoints(220, false))).toEqual(['m30', 'd62', 'd158', 'm190']);
   });
 
   it('коротший за 200 мм — один мініфікс посередині і два шканти; коротший за 120 — без кріплення', () => {
@@ -68,17 +68,16 @@ describe('jointHoles', () => {
   it('полиця нижче середини боковини: ексцентрик зверху (f1), отвори в торцях і в пласті боковин', () => {
     const F = frames([LEFT, RIGHT, SHELF], [SIDES, SHELVES]);
     const { holes, minifix, dowels } = jointHoles(F);
-    expect([minifix, dowels]).toEqual([4, 6]); // 2 стики × 2 і × 3
+    expect([minifix, dowels]).toEqual([4, 4]); // 2 стики × 2 і × 2
     // ліва боковина: a — по y (700), b — по z; внутрішня пласть — на більшому x (f1); вісь — 300 + 18 / 2
     expect(holes.get(F[0])).toEqual([
       { side: 'f1', x: 309, y: 50, d: 5, depth: 12 },
       { side: 'f1', x: 309, y: 82, d: 8, depth: 12 },
-      { side: 'f1', x: 309, y: 200, d: 8, depth: 12 },
       { side: 'f1', x: 309, y: 318, d: 8, depth: 12 },
       { side: 'f1', x: 309, y: 350, d: 5, depth: 12 },
     ]);
     // права — пласть f2 (менший x)
-    expect(holes.get(F[1]).map(h => h.side)).toEqual(['f2', 'f2', 'f2', 'f2', 'f2']);
+    expect(holes.get(F[1]).map(h => h.side)).toEqual(['f2', 'f2', 'f2', 'f2']);
     // полиця: a — по x (564); лівий торець b2 (x = 0), правий b1 (x = 564); ексцентрик — 34 мм від торця
     const shelf = holes.get(F[2]);
     expect(shelf.slice(0, 3)).toEqual([
@@ -106,14 +105,14 @@ describe('jointHoles', () => {
     const F = frames([LEFT, RIGHT, divider, shelfL, shelfR], P);
     const h = jointHoles(F).holes.get(F[2]);
     // f2 — ліва пласть (полиця ліворуч), f1 — права (зсув на 16 мм)
-    expect(h.filter(e => e.side === 'f2').map(e => e.y)).toEqual([50, 82, 200, 318, 350]);
-    expect(h.filter(e => e.side === 'f1').map(e => e.y)).toEqual([66, 98, 216, 302, 334]);
+    expect(h.filter(e => e.side === 'f2').map(e => e.y)).toEqual([50, 82, 318, 350]);
+    expect(h.filter(e => e.side === 'f1').map(e => e.y)).toEqual([66, 98, 302, 334]);
     // у боковин стики лише з одного боку — без зсуву
     expect(
       jointHoles(F)
         .holes.get(F[0])
         .map(e => e.y),
-    ).toEqual([50, 82, 200, 318, 350]);
+    ).toEqual([50, 82, 318, 350]);
   });
 
   it('перегородка: полиці з двох боків різної глибини — отвори з різних пластей не перетинаються', () => {
@@ -124,10 +123,10 @@ describe('jointHoles', () => {
     const P = [SIDES, panel('part.divider', 700, 400), panel('part.shelf', 273, 400), panel('part.shelf', 273, 384)];
     const F = frames([LEFT, RIGHT, divider, shelfL, shelfR], P);
     const h = jointHoles(F).holes.get(F[2]);
-    expect(h.filter(e => e.side === 'f2').map(e => e.y)).toEqual([50, 82, 200, 318, 350]);
-    // зі зсувом 16: 16 + [66, 98, 208, 286, 318] = 82, 114, 224, 302, 334; мініфікс 82 навпроти шканта 82
+    expect(h.filter(e => e.side === 'f2').map(e => e.y)).toEqual([50, 82, 318, 350]);
+    // зі зсувом 16: 16 + [66, 98, 286, 318] = 82, 114, 302, 334; мініфікс 82 навпроти шканта 82
     // зсувається ще на 16 углиб (± 8 — ближче за 8 / 2 + 5 / 2 + 2 мм перемички)
-    expect(h.filter(e => e.side === 'f1').map(e => e.y)).toEqual([98, 114, 224, 302, 334]);
+    expect(h.filter(e => e.side === 'f1').map(e => e.y)).toEqual([98, 114, 302, 334]);
   });
 
   it('полиця біля кришки з боку, протилежного ексцентрику перегородки: шток оминає гніздо Ø 15', () => {
@@ -144,10 +143,10 @@ describe('jointHoles', () => {
       [648, 50],
       [648, 350],
     ]);
-    // без гнізд було б 50, 82, 200, 318, 350; крайні мініфікси Ø 5 зсуваються углиб на 16
+    // без гнізд було б 50, 82, 318, 350; крайні мініфікси Ø 5 зсуваються углиб на 16
     // (8 — ближче за 15 / 2 + 5 / 2 + 2 мм перемички)
     const other = h.filter(e => e.side !== cams[0].side && e.x === 648);
-    expect(other.map(e => e.y)).toEqual([66, 82, 200, 318, 334]);
+    expect(other.map(e => e.y)).toEqual([66, 82, 318, 334]);
   });
 
   it('кришка над боковинами: торець боковини — у пласті кришки, ексцентрик — у боковині з внутрішнього боку', () => {

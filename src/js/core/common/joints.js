@@ -33,7 +33,7 @@ export const DOWEL_D = 8;
 export const DOWEL_END_DEPTH = 21;
 export const DOWEL_FACE_DEPTH = 12;
 
-// Розстановка вздовж з'єднання: мініфікси EDGE від країв, шканти — STEP углиб від мініфіксів і посередині.
+// Розстановка вздовж з'єднання: мініфікси EDGE від країв, шканти — STEP углиб від мініфіксів.
 // Якщо стики є на обох пластях B (полиці ліворуч і праворуч від перегородки), то стики на її більшій пласті
 // зсунуті на SHIFT, щоб отвори з двох боків плити не стояли один навпроти одного (сума глибин більша за товщину).
 // Якщо отвір усе одно перетинається з іншим отвором плити B (стики з двох боків не збігаються, гніздо ексцентрика,
@@ -42,7 +42,7 @@ const EDGE = 50;
 const MIN_EDGE = 20;
 const STEP = 32;
 const SHIFT = 16;
-// Довгий ряд (2 мініфікси + 3 шканти) потребує 2 × відступ + 160 мм; коротший — 1 мініфікс + 2 шканти;
+// Довгий ряд (2 мініфікси + 2 шканти) потребує 2 × відступ + 160 мм; коротший — 1 мініфікс + 2 шканти;
 // з'єднання коротші за MIN_JOINT не кріпимо
 const LONG_SPAN = 160;
 const MIN_JOINT = 120;
@@ -67,7 +67,7 @@ export function jointPoints(len, shifted) {
   const d = u => ({ u, kind: /** @type {const} */ ('dowel') });
   if (len < 2 * MIN_EDGE + LONG_SPAN) return [d(len / 2 - STEP + s), m(len / 2 + s), d(len / 2 + STEP + s)];
   const e = Math.min(EDGE, (len - LONG_SPAN) / 2);
-  return [m(e + s), d(e + STEP + s), d(len / 2 + s), d(len - e - STEP - s), m(len - e - s)];
+  return [m(e + s), d(e + STEP + s), d(len - e - STEP - s), m(len - e - s)];
 }
 
 const lo = (b, k) => [b.x, b.y, b.z][k];

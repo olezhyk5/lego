@@ -89,9 +89,10 @@ describe('кріплення тримачів штанги', () => {
     screwHoles(s, 'part.divider').forEach(h => expect(h).toHaveLength(6)); // по 3 з кожного боку
   });
 
-  it('шканти полиці сусідньої секції оминають отвори тримача', () => {
+  it('кріплення полиці сусідньої секції оминає отвори тримача', () => {
     // верх зони штанги 1982, отвір на 1905; порожня зона сусідньої секції 68 мм → вісь полиці 1982 - 68 - 9 = 1905
-    const s = project([
+    // глибина 190: стик полиці коротший за 200 мм — мініфікс посередині, саме навпроти тримача
+    const sections = [
       { width: 'auto', zones: [{ type: 'rod', height: 'auto' }] },
       {
         width: 'auto',
@@ -100,14 +101,15 @@ describe('кріплення тримачів штанги', () => {
           { type: 'empty', height: 'auto' },
         ],
       },
-    ]);
+    ];
+    const s = project(sections, { D: 190 });
     const holes = projectReport(s)
       .P.panels.find(p => p.key === 'part.divider')
       .holes.filter(h => h.side === 'f1' || h.side === 'f2');
     const screws = holes.filter(h => h.d === 2.5);
     expect(screws).toHaveLength(3);
     const level = holes.filter(h => h.d !== 2.5 && h.x === screws[2].x);
-    expect(level).toHaveLength(5); // 2 мініфікси + 3 шканти на тій самій висоті, що нижній шуруп
+    expect(level).toHaveLength(3); // мініфікс + 2 шканти на тій самій висоті, що нижній шуруп
     level.forEach(h => expect(Math.abs(h.y - screws[2].y)).toBeGreaterThanOrEqual((h.d + 2.5) / 2 + 2));
   });
 });
