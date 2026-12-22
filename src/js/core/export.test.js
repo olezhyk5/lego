@@ -69,8 +69,8 @@ describe('projectHoleMarks — невидимі боковини', () => {
         .flat(),
     );
     expect(marks).toHaveLength(all.length);
-    expect(marks.filter(m => m.r === 7.5)).toHaveLength(8); // ексцентрики Ø 15 лише праворуч: 4 стики × 2
-    expect(marks.filter(m => m.r === 3.5)).toHaveLength(8); // конфірмати Ø 7 ліворуч
+    expect(marks.filter(m => m.r === 7.5)).toHaveLength(6); // ексцентрики Ø 15 лише праворуч: кришка, дно, 1 полиця (друга знімна) × 2
+    expect(marks.filter(m => m.r === 3.5)).toHaveLength(6); // конфірмати Ø 7 ліворуч
   });
 });
 

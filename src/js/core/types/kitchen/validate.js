@@ -1,4 +1,5 @@
 import { runValidation } from '../../validate.js';
+import { normalizeMounts } from '../../common/removable-shelves.js';
 import {
   MODULE_TYPES,
   MODULE_COUNT,
@@ -19,6 +20,7 @@ const MAX_MM = 10000;
 const MAX_SMALL_MM = 1000; // ніжки, виступи й товщина стільниці
 const MAX_MODULES = 30;
 const MAX_ZONES = 10;
+const MAX_MOUNTS = 20;
 
 const field = (name, params) => ({ key: `validate.field.${name}`, params });
 
@@ -31,6 +33,8 @@ function normalizeZone(z, path, p, check) {
   const range = TALL_ZONE_COUNT[z.type];
   if (range && check.integer(z.count, [...path, 'count'], field('moduleZoneCount', p), range[0], range[1]))
     out.count = z.count;
+  const mounts = normalizeMounts(z.mounts, [...path, 'mounts'], check, field('moduleZoneMounts', p), MAX_MOUNTS);
+  if (mounts) out.mounts = mounts;
   return out;
 }
 

@@ -1,3 +1,4 @@
+import { capitalize } from '../../utils/helpers.js';
 import { t, formatNumber } from '../../i18n/index.js';
 import { EDGE_THICKNESSES } from '../../core/settings.js';
 import { BACK_COLORS } from '../../core/common/back.js';
@@ -58,7 +59,8 @@ export const backSettings = settings => `<label class="check">
   <div class="field-grid">
     <label class="field">${t('settings.backColor')}
       <select class="select" data-field="backColor">${BACK_COLORS.map(
-        c => `<option value="${c}"${c === settings.back.color ? ' selected' : ''}>${t(`color.${c}`)}</option>`,
+        c =>
+          `<option value="${c}"${c === settings.back.color ? ' selected' : ''}>${capitalize(t(`color.${c}`))}</option>`,
       ).join('')}</select>
     </label>
   </div>

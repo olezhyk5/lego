@@ -48,9 +48,12 @@ describe.each(typeIds())('тип %s', id => {
 
     it('отвори присадки в пластях плити не перетинаються (ні на одній пласті, ні навпроти)', () => {
       projectReport(s).P.panels.forEach(p => {
+        const t = p.t ?? MATERIALS[p.mat].t;
         const face = (p.holes ?? []).filter(h => h.side === 'f1' || h.side === 'f2');
         face.forEach((a, i) =>
           face.slice(i + 1).forEach(b => {
+            // з різних пластей отвори не зустрінуться, якщо разом мілкіші за плиту (полицетримачі з двох боків)
+            if (a.side !== b.side && a.depth + b.depth < t) return;
             const gap = Math.hypot(a.x - b.x, a.y - b.y) - (a.d + b.d) / 2;
             expect(gap, `${p.key} ${JSON.stringify([a, b])}`).toBeGreaterThan(0);
           }),

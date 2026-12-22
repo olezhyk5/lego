@@ -35,6 +35,10 @@ export const GEAR_ICON = `<svg class="option-btn__icon" viewBox="0 0 24 24" widt
   <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
 </svg>`;
 
+// Кнопка налаштувань зони «Полиці» (секції шафи й стелажа, пенал кухні)
+export const zoneSettingsBtn = (titleKey = 'zone.shelvesSettings') =>
+  iconBtn('zSettings', titleKey, GEAR_ICON.replace('option-btn__icon', 'btn__svg'));
+
 // disabled — дія зараз неможлива (напр. зсунути крайню секцію)
 export const iconBtn = (act, titleKey, icon, disabled = false) =>
   `<button class="btn btn--icon" data-act="${act}" title="${t(titleKey)}" aria-label="${t(titleKey)}"${disabled ? ' disabled' : ''}>${icon}</button>`;

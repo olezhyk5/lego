@@ -29,6 +29,7 @@ describe('зона pulloutRod — специфікація й підписи', (
       key: 'part.pulloutRod',
       size: { key: 'itemSize.pulloutRod', params: { l: 350 } },
       q: 1,
+      color: 'chrome',
     });
     const empty = project([{ width: 'auto', zones: [{ type: 'empty', height: 'auto' }] }], { W: 600, D: 400 });
     expect(partsList(s, computeLayout(s)).panels).toEqual(partsList(empty, computeLayout(empty)).panels);
@@ -56,7 +57,7 @@ describe('зона pulloutRod — геометрія', () => {
     const G = modelGeometry(s, L);
     // вісь секції 18 + 564/2 = 300; z = (400 - 350) / 2 = 25
     expect(G.boxes.filter(b => b.key === 'part.pulloutRod')).toEqual([
-      { key: 'part.pulloutRod', kind: 'hardware', look: 'rod', x: 285, y: 1967, z: 25, w: 30, h: 15, d: 350 },
+      { key: 'part.pulloutRod', kind: 'hardware', look: 'rodChrome', x: 285, y: 1967, z: 25, w: 30, h: 15, d: 350 },
       // вузька всередині широкої: 300 - 16/2, низ 1982 - 12, спереду виступає на 2
       { key: 'part.pulloutRod', kind: 'hardware', look: 'steel', x: 292, y: 1970, z: 25, w: 16, h: 9, d: 352, move: 0 },
     ]);
@@ -94,5 +95,21 @@ describe('зона pulloutRod — перевірки', () => {
       { type: 'empty', height: 'auto' },
     ];
     expect(warnKeys(s)).toContain('check.rodLow');
+  });
+});
+
+describe('колір торцевої штанги (rodColor)', () => {
+  const colored = rodColor => {
+    const s = withRod();
+    s.sections[0].zones[0].rodColor = rodColor;
+    return s;
+  };
+
+  it('колір у специфікації; у моделі — рейка, штанга й стійки, вузька рейка лишається сталевою', () => {
+    const s = colored('black');
+    expect(rodItem(s).color).toBe('black');
+    const G = modelGeometry(s, computeLayout(s));
+    expect(G.boxes.filter(b => b.key === 'part.pulloutRod').map(b => b.look)).toEqual(['rodBlack', 'steel']);
+    expect(G.rods.filter(r => r.key === 'part.pulloutRod').map(r => r.look)).toEqual(Array(3).fill('rodBlack'));
   });
 });

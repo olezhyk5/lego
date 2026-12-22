@@ -14,6 +14,7 @@ export const panelSize = p => `${p.a} × ${p.b}`;
 // Назва з кольором плити, якщо він є (color — core/common/back.js): «Задня стінка (ДВП), білий»
 const withColor = (name, color) => (color ? t('report.colored', { name, color: t(`color.${color}`) }) : name);
 export const panelName = p => withColor(t(p.key), p.color);
+export const itemName = panelName; // елемент фурнітури з кольором називається так само
 export const sheetLabel = r =>
   t('material.sheet', {
     name: withColor(t(`material.${r.mat}`), r.color),

@@ -1,0 +1,9 @@
+{
+  "version": 2,
+  "type": "wardrobe",
+  "W": 800,
+  "H": 2000,
+  "D": 560,
+  "plinth": 80,
+  "sections": [{ "width": "auto", "zones": [{ "type": "rod", "height": "auto", "rodColor": "black" }] }]
+}

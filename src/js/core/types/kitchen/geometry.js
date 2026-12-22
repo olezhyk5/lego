@@ -4,6 +4,7 @@ import { drawerBox, addDrawerGeometry } from '../../common/drawers.js';
 import { LEG, legDepths, addLegGeometry, addClipGeometry } from '../../common/legs.js';
 import { isNiche, isTall, LEG_SIDE_INSET } from './base-module.js';
 import { addSinkGeometry } from './sink.js';
+import { addRemovableShelfGeometry } from '../../common/removable-shelves.js';
 import { addLShapeGeometry } from './corner-geometry.js';
 import { wallClips } from './clips.js';
 import { placedBuilder } from './walls.js';
@@ -93,6 +94,9 @@ function addModule(G, s, L, m, holes) {
   }
   const inner = m.w - 2 * T;
   m.shelves.forEach(y => G.panel('part.shelf', 'shelf', m.x + T, y, 0, inner, T, m.depth - SHELF_SETBACK));
+  m.removableShelves?.forEach(y =>
+    addRemovableShelfGeometry(G, { x: m.x + T, y, w: inner, depth: m.depth - SHELF_SETBACK }),
+  );
   addFronts(G, m, inner, m.x + T);
   if (m.legs.length) addLegs(G, s, m);
   if (m.type === 'sink') holes.push(addSinkGeometry(G, { x: m.x, w: m.w, y: yTop + L.worktopSpec.t, D: s.D, H: s.H }));

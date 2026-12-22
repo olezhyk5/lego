@@ -81,6 +81,17 @@
       "required": ["type", "height"],
       "additionalProperties": false,
       "properties": {
+        "mounts": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 20,
+          "items": { "enum": ["support", "minifix"] },
+          "description": "Кріплення полиць знизу вгору: полицетримачі або мініфікси зі шкантами. Немає — через одну, нижня на тримачах."
+        },
+        "rodColor": {
+          "enum": ["white", "black", "chrome"],
+          "description": "Колір штанги зон rod (з тримачами) і pulloutRod. Немає — chrome."
+        },
         "type": { "enum": ["empty", "shelves", "rod", "pulloutRod", "drawers"] },
         "height": { "$ref": "#/$defs/autoOrMm" },
         "count": { "$ref": "#/$defs/count", "description": "Обов'язкове для shelves і drawers." }

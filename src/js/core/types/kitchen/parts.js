@@ -8,6 +8,7 @@ import { isNiche, isTall, hingesFor } from './base-module.js';
 import { RAIL_W } from './constants.js';
 import { L_SHAPE_LEGS } from './corner-geometry.js';
 import { wallClips } from './clips.js';
+import { addRemovableShelfParts } from '../../common/removable-shelves.js';
 
 const HANGERS = 2; // навіси на верхній модуль
 
@@ -78,7 +79,10 @@ export function partsList(s, L) {
   L.modules.filter(isTall).forEach(m => addTallCarcass(P, m));
   // додаткові боковини ніші: від підлоги до стільниці
   L.modules.forEach(m => P.edgedPanel('part.side', s.legs + s.H, s.D, m.endSides.length, UNDER_WORKTOP));
-  withFronts.forEach(m => P.panel('part.shelf', inner(m), m.depth - SHELF_SETBACK, m.shelves.length));
+  withFronts.forEach(m => {
+    P.panel('part.shelf', inner(m), m.depth - SHELF_SETBACK, m.shelves.length);
+    if (m.removableShelves) addRemovableShelfParts(P, inner(m), m.depth - SHELF_SETBACK, m.removableShelves.length);
+  });
   // фасад шухляди — з отворами під шурупи до корпусу шухляди
   const drawerOf = (m, f) => drawerBox(inner(m), f.h, m.depth);
   withFronts.forEach(m =>

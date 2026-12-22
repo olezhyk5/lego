@@ -1,0 +1,9 @@
+{
+  "version": 2,
+  "type": "shelving",
+  "W": 800,
+  "H": 1000,
+  "D": 350,
+  "plinth": 60,
+  "sections": [{ "width": "auto", "zones": [{ "type": "shelves", "height": "auto", "count": 2, "mounts": ["glue"] }] }]
+}

@@ -12,6 +12,13 @@ import {
 import { thickness } from './geometry-builder.js';
 import { LEG, legRows } from './legs.js';
 import { DRAWER_ZONE_BACK } from './back.js';
+import {
+  isRemovable,
+  removableCount,
+  normalizeMounts,
+  addRemovableShelfParts,
+  addRemovableShelfGeometry,
+} from './removable-shelves.js';
 
 // Секції зліва направо із зонами зверху вниз (шафа, стелаж). Спільні види зон — порожня, полиці, шухляди;
 // інші види (штанга тощо) тип додає сам через параметри-обробники. Поля проєкту: W, sections.
@@ -121,7 +128,11 @@ export function sectionLegRows(W, secs) {
  */
 export function addZoneParts(P, c, z, inD) {
   if (z.shelfBelow) P.panel('part.zoneShelf', c.w, inD - SHELF_SETBACK, 1);
-  if (z.type === 'shelves') P.panel('part.shelf', c.w, inD - SHELF_SETBACK, z.cnt);
+  if (z.type === 'shelves') {
+    const removable = removableCount(z.cnt, z.mounts);
+    P.panel('part.shelf', c.w, inD - SHELF_SETBACK, z.cnt - removable);
+    addRemovableShelfParts(P, c.w, inD - SHELF_SETBACK, removable);
+  }
   if (z.type === 'drawers') {
     const fw = c.w - 2 * GAP,
       fh = z.front;
@@ -140,8 +151,11 @@ export function addZoneGeometry(G, c, z, D) {
   if (z.shelfBelow) G.panel('part.zoneShelf', 'shelf', c.x, z.bottom - T, 0, c.w, T, D - SHELF_SETBACK);
   if (z.type === 'shelves') {
     const gap = (z.h - z.cnt * T) / (z.cnt + 1);
-    for (let k = 0; k < z.cnt; k++)
-      G.panel('part.shelf', 'shelf', c.x, z.bottom + gap * (k + 1) + T * k, 0, c.w, T, D - SHELF_SETBACK);
+    for (let k = 0; k < z.cnt; k++) {
+      const y = z.bottom + gap * (k + 1) + T * k;
+      if (isRemovable(k, z.mounts)) addRemovableShelfGeometry(G, { x: c.x, y, w: c.w, depth: D - SHELF_SETBACK });
+      else G.panel('part.shelf', 'shelf', c.x, y, 0, c.w, T, D - SHELF_SETBACK);
+    }
   }
   if (z.type === 'drawers') {
     const fh = z.front;
@@ -271,7 +285,7 @@ const MAX_COUNT = 20; // полиць / шухляд у зоні
 const field = (name, params) => ({ key: `validate.field.${name}`, params });
 
 /** @param {import('../validate.js').Checker} check */
-function normalizeZone(z, i, j, check, zoneTypes, countable) {
+function normalizeZone(z, i, j, check, { zoneTypes, countable, extraFields }) {
   const path = ['sections', i, 'zones', j];
   const p = { n: i + 1, z: j + 1 };
   if (!check.object(z, path, field('zone', p))) return null;
@@ -284,18 +298,22 @@ function normalizeZone(z, i, j, check, zoneTypes, countable) {
     // у зоні без кількості поле не перевіряємо: UI зберігає його, щоб не губити при зміні типу
     out.count = z.count;
   }
+  // кріплення полиць, як і кількість, лишається при зміні виду зони
+  const mounts = normalizeMounts(z.mounts, [...path, 'mounts'], check, field('zoneMounts', p), MAX_COUNT);
+  if (mounts) out.mounts = mounts;
+  extraFields?.(z, out, path, p, check);
   return out;
 }
 
 /** @param {import('../validate.js').Checker} check */
-function normalizeSection(c, i, check, zoneTypes, countable) {
+function normalizeSection(c, i, check, kinds) {
   const path = ['sections', i];
   const p = { n: i + 1 };
   if (!check.object(c, path, field('section', p))) return null;
   const out = {};
   if (check.autoOrNumber(c.width, [...path, 'width'], field('sectionWidth', p), 1, MAX_MM)) out.width = c.width;
   if (check.array(c.zones, [...path, 'zones'], field('zones', p), 1, MAX_ITEMS))
-    out.zones = c.zones.map((z, j) => normalizeZone(z, i, j, check, zoneTypes, countable));
+    out.zones = c.zones.map((z, j) => normalizeZone(z, i, j, check, kinds));
   return out;
 }
 
@@ -303,9 +321,10 @@ function normalizeSection(c, i, check, zoneTypes, countable) {
  * Поле sections: перевірка + нормалізація (невідомі поля відкидаються). undefined — поле з помилкою.
  * @param {any} sections
  * @param {import('../validate.js').Checker} check
- * @param {{ zoneTypes: string[], countable: string[] }} kinds види зон типу і ті, що мають кількість
+ * @param {{ zoneTypes: string[], countable: string[], extraFields?: Function }} kinds види зон типу і ті, що мають
+ *   кількість; extraFields(zone, out, path, params, check) — власні поля зони типу
  */
-export function normalizeSections(sections, check, { zoneTypes, countable }) {
+export function normalizeSections(sections, check, kinds) {
   if (!check.array(sections, ['sections'], field('sections'), 1, MAX_ITEMS)) return undefined;
-  return sections.map((c, i) => normalizeSection(c, i, check, zoneTypes, countable));
+  return sections.map((c, i) => normalizeSection(c, i, check, kinds));
 }

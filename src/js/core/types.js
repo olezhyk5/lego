@@ -42,7 +42,7 @@
 
 /**
  * Фурнітура / блок специфікації.
- * @typedef {{ key: string, size: Msg, q: number }} Item
+ * @typedef {{ key: string, size: Msg, q: number, color?: string }} Item
  */
 
 /** @typedef {{ panels: Panel[], items: Item[] }} PartsList */

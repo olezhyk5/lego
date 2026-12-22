@@ -66,7 +66,7 @@ describe('попап налаштувань', () => {
     open();
     expect($('[data-field="backEnabled"]').checked).toBe(true);
     expect($('[data-field="backColor"]').value).toBe('white');
-    expect($$('[data-field="backColor"] option').map(o => o.textContent)).toEqual(['білий', 'у колір корпусу']);
+    expect($$('[data-field="backColor"] option').map(o => o.textContent)).toEqual(['Білий', 'У колір корпусу']);
   });
 
   it('задня стінка: прибрати й вибрати колір → settings.back', () => {

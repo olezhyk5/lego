@@ -14,7 +14,7 @@ import {
 } from '../../../core/types/kitchen/constants.js';
 import { t } from '../../../i18n/index.js';
 import { isAuto, round } from '../../../utils/helpers.js';
-import { COPY_ICON, GEAR_ICON, iconBtn, calcMm, dimField } from '../../templates.js';
+import { COPY_ICON, GEAR_ICON, iconBtn, zoneSettingsBtn, calcMm, dimField } from '../../templates.js';
 
 // HTML-шаблони форми кухні. Класи — для стилів (картки модулів повторюють вигляд секцій шафи),
 // data-атрибути — для JS, тексти — лише через t().
@@ -134,6 +134,7 @@ function zoneRow(z, i, j, lz, total) {
     ${count}
     <input class="input" data-field="zHeight" inputmode="numeric" placeholder="${t('common.auto')}" value="${isAuto(z.height) ? '' : z.height}">
     <div class="zone__btns">
+      ${z.type === 'shelves' ? zoneSettingsBtn() : ''}
       ${iconBtn('zUp', 'zone.up', '↑', j === 0)}
       ${iconBtn('zDown', 'zone.down', '↓', j === total - 1)}
       ${iconBtn('zDel', 'zone.delete', '✕', total === 1)}

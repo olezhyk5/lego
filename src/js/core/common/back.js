@@ -26,6 +26,7 @@ const BACK_EDGE_KEYS = [
   'part.topZoneShelf',
   'part.zoneShelf',
   'part.shelf',
+  'part.removableShelf',
 ];
 
 /** @typedef {{ enabled: boolean, color: string }} BackSettings */

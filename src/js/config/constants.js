@@ -32,4 +32,17 @@ export const CARCASS_BASES = ['plinth', 'legs'];
 export const DEFAULT_BASE = 'plinth';
 
 // Ролі матеріалів у 3D (look у геометрії типу): viewer/materials.js має матеріал для кожної
-export const LOOKS = ['wood', 'shelf', 'back', 'backWhite', 'front', 'handle', 'rod', 'steel', 'worktop'];
+export const LOOKS = [
+  'wood',
+  'shelf',
+  'back',
+  'backWhite',
+  'front',
+  'handle',
+  'rod',
+  'rodChrome',
+  'rodWhite',
+  'rodBlack',
+  'steel',
+  'worktop',
+];

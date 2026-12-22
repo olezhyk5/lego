@@ -1,13 +1,13 @@
 import { t } from '../../i18n/index.js';
 import { isAuto, round } from '../../utils/helpers.js';
-import { COPY_ICON, iconBtn, calcMm } from '../templates.js';
+import { COPY_ICON, iconBtn, zoneSettingsBtn, calcMm } from '../templates.js';
 
 // Картки секцій із зонами (шафа, стелаж): спільна розмітка для форм типів. Обробники — ui/sections.js.
 
 // Короткий підсумок у заголовку згорнутої секції
 export const sectionSummary = lc => t('section.summary', { w: round(lc.w), n: lc.zones.length });
 
-function zoneRow(z, i, j, lz, total, { zoneTypes, countable }) {
+function zoneRow(z, i, j, lz, total, { zoneTypes, countable, zoneSettings }) {
   const opts = zoneTypes
     .map(k => `<option value="${k}"${k === z.type ? ' selected' : ''}>${t('zoneType.' + k)}</option>`)
     .join('');
@@ -17,6 +17,7 @@ function zoneRow(z, i, j, lz, total, { zoneTypes, countable }) {
     <input class="input zone__count" data-field="zCount" type="number" min="1" max="20" value="${hasCnt ? z.count || 1 : ''}" ${hasCnt ? '' : 'disabled'} title="${t('zone.countTitle')}">
     <input class="input" data-field="zHeight" inputmode="numeric" placeholder="${t('common.auto')}" value="${isAuto(z.height) ? '' : z.height}" title="${t('zone.heightTitle')}">
     <div class="zone__btns">
+      ${zoneSettings[z.type] ? zoneSettingsBtn(zoneSettings[z.type].titleKey) : ''}
       ${iconBtn('zUp', 'zone.up', '↑', j === 0)}
       ${iconBtn('zDown', 'zone.down', '↓', j === total - 1)}
       ${iconBtn('zDel', 'zone.delete', '✕', total === 1)}
@@ -25,7 +26,7 @@ function zoneRow(z, i, j, lz, total, { zoneTypes, countable }) {
   </div>`;
 }
 
-// uid — префікс id екземпляра (для aria-controls); kinds — { zoneTypes, countable } типу меблів
+// uid — префікс id екземпляра (для aria-controls); kinds — { zoneTypes, countable, zoneSettings } типу меблів
 export function sectionCard(c, i, lc, { selected, collapsed, total, uid }, kinds) {
   const toggleKey = collapsed ? 'section.expand' : 'section.collapse';
   return `<div class="section${selected ? ' is-selected' : ''}${collapsed ? ' is-collapsed' : ''}" data-section="${i}">

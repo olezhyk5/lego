@@ -8,6 +8,7 @@ import {
   DEFAULT_ZONE_COUNT,
   APPLIANCE_NICHE,
 } from '../../../core/types/kitchen/constants.js';
+import { openShelvesSettings } from '../../shelves-settings.js';
 import { clone } from '../../../utils/helpers.js';
 import { runOf, isUpper, rowOf, minCount } from './row.js';
 
@@ -107,19 +108,26 @@ function onModuleInput(el, m, j, upper) {
 }
 
 /** @param {import('../../app.js').App} app */
-export function bindModules({ store, ref, update, fit }) {
+export function bindModules(app) {
+  const { store, ref, update, fit } = app;
   const box = ref('modules');
   box.addEventListener('click', e => {
     if (!e.target.closest('[data-module]')) return;
     const { i, j } = position(e.target);
     const b = e.target.closest('[data-act]');
-    if (store.ui.sel !== i) {
+    const reselected = store.ui.sel !== i;
+    if (reselected) {
       store.ui.sel = i;
       box.querySelectorAll('[data-module]').forEach(m => m.classList.toggle('is-selected', +m.dataset.module === i));
       if (!b) update(false);
     }
     if (!b) return;
     const act = b.dataset.act;
+    // попап не змінює проєкт: сайдбар не перемальовуємо, щоб фокус повернувся на кнопку
+    if (act === 'zSettings') {
+      if (reselected) update(false);
+      return openShelvesSettings(app, rowOf(store)[i].zones[j]);
+    }
     if (act.startsWith('z')) onZoneAction(act, rowOf(store)[i], j);
     else onModuleAction(store, act, i);
     update(true);

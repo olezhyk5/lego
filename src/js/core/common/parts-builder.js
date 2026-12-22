@@ -58,12 +58,12 @@ export function partsBuilder() {
     edgedPanel(key, a, b, q, sides) {
       this.panel(key, a, b, q, DEFAULT_MATERIAL, undefined, edgesOn(sides));
     },
-    /** Фурнітура / блок; size — {key, params} */
-    item(key, size, q) {
+    /** Фурнітура / блок; size — {key, params}; color — колір, якщо деталь його має */
+    item(key, size, q, color) {
       if (q <= 0) return;
       const id = JSON.stringify(size);
-      const f = items.find(p => p.key === key && JSON.stringify(p.size) === id);
-      f ? (f.q += q) : items.push({ key, size, q });
+      const f = items.find(p => p.key === key && p.color === color && JSON.stringify(p.size) === id);
+      f ? (f.q += q) : items.push({ key, size, q, ...(color ? { color } : {}) });
     },
     /** @returns {PartsList} */
     result: () => ({ panels, items }),

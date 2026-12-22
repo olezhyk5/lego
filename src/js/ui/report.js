@@ -1,4 +1,5 @@
 import {
+  itemName,
   panelSize,
   panelName,
   sheetLabel,
@@ -47,7 +48,7 @@ export function createReport({ store, ref }) {
         R.edges.map(r => row(`<td>${edgeLabel(r)}</td><td class="table__qty">${edgeLengthText(r)}</td>`)).join('')
       : '';
     ref('tI').innerHTML = P.items.length
-      ? head('report.item', 'report.size') + P.items.map(p => dataRow(t(p.key), tm(p.size), p.q)).join('')
+      ? head('report.item', 'report.size') + P.items.map(p => dataRow(itemName(p), tm(p.size), p.q)).join('')
       : row(`<td class="table__empty">${t('report.noItems')}</td>`);
     ref('descTitle').textContent = t(R.type.describeTitle.report);
     ref('desc').innerHTML = R.describe.map(d => `<li>${describeText(d)}</li>`).join('');

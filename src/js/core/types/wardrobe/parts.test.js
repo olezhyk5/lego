@@ -25,7 +25,8 @@ describe('partsList — пресет «Шафа 3 секції» на цокол
     // полиці втоплені на 4 мм: 600 - 4 = 596
     expect(panel(P, 'part.zoneShelf', 564, 596).q).toBe(3); // 2 у секції 1 + 1 у секції 3
     expect(panel(P, 'part.zoneShelf', 600, 596).q).toBe(2); // секція 2: під порожньою зоною й над шухлядами
-    expect(panel(P, 'part.shelf', 600, 596).q).toBe(3);
+    expect(panel(P, 'part.shelf', 600, 596).q).toBe(1); // з трьох полиць зони — середня
+    expect(panel(P, 'part.removableShelf', 598, 596).q).toBe(2); // нижня й верхня: 600 - 2 × 1
   });
 
   it('фасади шухляд — окремі плити ДСП', () => {
@@ -57,9 +58,10 @@ describe('partsList — пресет «Шафа 3 секції» на цокол
 
   it('фурнітура та блоки', () => {
     expect(P.items).toEqual([
-      { key: 'part.rod', size: { key: 'itemSize.rod', params: { w: 556 } }, q: 3 }, // 564 - 8
-      { key: 'part.rodHolder', size: { key: 'itemSize.rodHolder' }, q: 6 }, // 2 на штангу × 3
+      { key: 'part.rod', size: { key: 'itemSize.rod', params: { w: 556 } }, q: 3, color: 'chrome' }, // 564 - 8
+      { key: 'part.rodHolder', size: { key: 'itemSize.rodHolder' }, q: 6, color: 'chrome' }, // 2 на штангу × 3
       { key: 'part.rodScrew', size: { key: 'itemSize.rodScrew' }, q: 18 }, // 3 на тримач × 6
+      { key: 'part.shelfSupport', size: { key: 'itemSize.shelfSupport' }, q: 8 }, // 2 знімні полиці × 4
       { key: 'part.runner', size: { key: 'itemSize.runner', params: { l: 550 } }, q: 3 }, // пара на шухляду
       { key: 'part.drawerConfirmat', size: { key: 'itemSize.drawerConfirmat' }, q: 24 }, // стінки 156 ≤ 200: 4 кути × 2 × 3
       // дно 574 × 550: 2 × (574 + 550) / 100 = 22,48 → 23 на шухляду × 3
@@ -143,10 +145,11 @@ describe('partsList — умовні деталі', () => {
     expect(specOf(s).panels.some(p => p.key === 'part.drawerFront')).toBe(false);
   });
 
-  it('без штанг і шухляд у фурнітурі лише ніжки боковин і шурупи задньої стінки', () => {
+  it('без штанг і шухляд у фурнітурі лише полицетримачі, ніжки боковин і шурупи задньої стінки', () => {
     const s = project([{ width: 'auto', zones: [{ type: 'shelves', count: 2, height: 'auto' }] }]);
     // W 1000 < 1400 → по 2 на боковину
     expect(specOf(s).items).toEqual([
+      { key: 'part.shelfSupport', size: { key: 'itemSize.shelfSupport' }, q: 4 }, // 1 знімна з 2 полиць
       { key: 'part.sideFoot', size: { key: 'itemSize.sideFoot', params: { h: 25 } }, q: 4 },
       { key: 'part.backScrew', size: { key: 'itemSize.backScrew' }, q: 47 }, // 2 × (1000 + 2000) / 130 = 46,2 → 47
     ]);
@@ -154,9 +157,9 @@ describe('partsList — умовні деталі', () => {
 });
 
 describe('кромка — пресет «Тумба»', () => {
-  // 600 × 700 × 400, без цоколя: боковина 692 × 400 ×2 (700 - 8 на ніжки), кришка й дно 564 × 400, полиці 564 × 380 ×2, ДВП.
-  // боковини — спереду й зверху: 2 × (692 + 400) = 2184; кришка, дно й дві полиці — спереду: 4 × 564 = 2256;
-  // задня стінка (ДВП) — 0. Разом 4440 мм = 4,44 м.
+  // 600 × 700 × 400, без цоколя: боковина 692 × 400 ×2 (700 - 8 на ніжки), кришка й дно 564 × 400, полиця 564 × 380 і знімна 562 × 380, ДВП.
+  // боковини — спереду й зверху: 2 × (692 + 400) = 2184; кришка, дно й полиця — спереду: 3 × 564, знімна полиця — 562; разом 2254;
+  // задня стінка (ДВП) — 0. Разом 4438 мм = 4,44 м.
   const P = specOf(preset('tumba'));
 
   it('погонні метри ПВХ 1 мм', () => expect(edgeTotals(P.panels)).toEqual([{ edge: 'pvc1', length: 4.44 }]));
@@ -302,7 +305,8 @@ describe('partsList — розсувні двері', () => {
     expect(panel(P, 'part.divider', 2284, 500).q).toBe(2);
     expect(panel(P, 'part.zoneShelf', 564, 496).q).toBe(3); // 500 - 4
     expect(panel(P, 'part.zoneShelf', 600, 496).q).toBe(2);
-    expect(panel(P, 'part.shelf', 600, 496).q).toBe(3);
+    expect(panel(P, 'part.shelf', 600, 496).q).toBe(1);
+    expect(panel(P, 'part.removableShelf', 598, 496).q).toBe(2);
   });
 
   it('шухляди під втоплену глибину: напрямна (500 - 50) / 50 → 450', () => {

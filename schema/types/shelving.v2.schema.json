@@ -88,6 +88,13 @@
       "required": ["type", "height"],
       "additionalProperties": false,
       "properties": {
+        "mounts": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 20,
+          "items": { "enum": ["support", "minifix"] },
+          "description": "Кріплення полиць знизу вгору: полицетримачі або мініфікси зі шкантами. Немає — через одну, нижня на тримачах."
+        },
         "type": {
           "enum": ["empty", "shelves", "drawers"]
         },

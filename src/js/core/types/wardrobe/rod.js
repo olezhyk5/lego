@@ -2,8 +2,16 @@ import { round } from '../../../utils/helpers.js';
 import { msg } from '../../common/msg.js';
 import { holesClash, slideClear } from '../../common/hole-fit.js';
 
-// Штанга для одягу (зона rod): овальна хромована, поперек секції між боковинами (перегородками),
+// Штанга для одягу (зона rod): овальна (колір — поле зони rodColor), поперек секції між боковинами (перегородками),
 // на двох торцевих тримачах — фланець на стінці секції з овальною чашкою, у яку заходить кінець штанги.
+
+/** Кольори штанги (зони rod і pulloutRod, поле зони rodColor). Назви — у словнику: color.<id>. */
+export const ROD_COLORS = ['white', 'black', 'chrome'];
+/** Колір, коли поля rodColor у зоні немає */
+export const DEFAULT_ROD_COLOR = 'chrome';
+// Роль 3D за кольором
+/** @type {Record<string, string>} */
+export const ROD_LOOKS = { white: 'rodWhite', black: 'rodBlack', chrome: 'rodChrome' };
 
 /** Тримачів на одну штангу */
 export const ROD_HOLDERS = 2;
@@ -43,10 +51,11 @@ const screwLevels = top => HOLDER_SCREWS.map(v => top - HOLDER_DROP - v);
  * Штанга й тримачі в специфікації
  * @param {import('../../common/parts-builder.js').PartsBuilder} P
  * @param {number} w ширина секції у світлі, мм
+ * @param {string} [color] колір із ROD_COLORS
  */
-export function addRodParts(P, w) {
-  P.item('part.rod', msg('itemSize.rod', { w: rodLength(w) }), 1);
-  P.item('part.rodHolder', msg('itemSize.rodHolder'), ROD_HOLDERS);
+export function addRodParts(P, w, color = DEFAULT_ROD_COLOR) {
+  P.item('part.rod', msg('itemSize.rod', { w: rodLength(w) }), 1, color);
+  P.item('part.rodHolder', msg('itemSize.rodHolder'), ROD_HOLDERS, color);
   P.item('part.rodScrew', msg('itemSize.rodScrew'), ROD_HOLDERS * HOLDER_SCREWS.length);
 }
 
@@ -88,19 +97,21 @@ export function rodDepths(secs, inD) {
  * @param {{ x: number, w: number }} section
  * @param {number} top верх зони
  * @param {number} z вісь штанги від задньої площини (rodDepths)
+ * @param {string} [color] колір із ROD_COLORS
  */
-export function addRodGeometry(G, { x, w }, top, z) {
+export function addRodGeometry(G, { x, w }, top, z, color = DEFAULT_ROD_COLOR) {
   if (w <= 0) return;
+  const look = ROD_LOOKS[color];
   const y = top - ROD_DROP;
   const len = rodLength(w);
-  G.rod('part.rod', 'rod', x + (w - len) / 2, y, z, len, ROD_RZ, 'x', ROD_RY);
+  G.rod('part.rod', look, x + (w - len) / 2, y, z, len, ROD_RZ, 'x', ROD_RY);
   // лівий тримач від стінки вправо, правий — дзеркально
   [
     [x, x + FLANGE_T],
     [x + w - FLANGE_T, x + w - FLANGE_T - CUP_L],
   ].forEach(([flange, cup]) => {
-    G.rod('part.rodHolder', 'rod', flange, y, z, FLANGE_T, FLANGE_RZ, 'x', FLANGE_RY);
-    G.rod('part.rodHolder', 'rod', cup, y, z, CUP_L, ROD_RZ + CUP_WALL, 'x', ROD_RY + CUP_WALL);
+    G.rod('part.rodHolder', look, flange, y, z, FLANGE_T, FLANGE_RZ, 'x', FLANGE_RY);
+    G.rod('part.rodHolder', look, cup, y, z, CUP_L, ROD_RZ + CUP_WALL, 'x', ROD_RY + CUP_WALL);
   });
   screwLevels(top).forEach(sy => {
     const hole = { y: sy, z, axis: /** @type {const} */ ('x'), d: HOLDER_HOLE_D, depth: HOLDER_HOLE_DEPTH };

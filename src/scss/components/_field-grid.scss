@@ -9,4 +9,9 @@
   .input {
     width: 100%;
   }
+
+  // одна колонка: список, де важливий порядок (полиці згори донизу)
+  &--single {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

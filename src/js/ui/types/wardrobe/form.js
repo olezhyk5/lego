@@ -5,11 +5,21 @@ import { DIMS, setupMarkup, mainMarkup } from './templates.js';
 import { topSection } from './top-settings.js';
 import { doorSection } from './door-settings.js';
 import { initTopZone } from './top-zone.js';
+import { openRodSettings } from './rod-settings.js';
 
 // Форма шафи: габарити, секції й зони; кришка й двері — розділи попапу «Налаштування». Контракт форми — див. ui/forms.js.
 
 // Пресети без дверей: розділу «Двері» в налаштуваннях для них немає
 const NO_DOOR_PRESETS = ['wardrobe.komod', 'wardrobe.tumba'];
+
+const SECTION_KINDS = {
+  zoneTypes: ZONE_TYPES,
+  countable: COUNTABLE_ZONES,
+  zoneSettings: {
+    rod: { titleKey: 'zone.rodSettings', open: openRodSettings },
+    pulloutRod: { titleKey: 'zone.rodSettings', open: openRodSettings },
+  },
+};
 
 function bind({ store, ref, update, fit }) {
   DIMS.forEach(({ id }) =>
@@ -40,7 +50,7 @@ export function createWardrobeForm({ setup, main }, app) {
   main.innerHTML = mainMarkup();
   bind(app);
   const topZone = initTopZone(app);
-  const sections = initSections(app, { zoneTypes: ZONE_TYPES, countable: COUNTABLE_ZONES });
+  const sections = initSections(app, SECTION_KINDS);
 
   return {
     sync() {

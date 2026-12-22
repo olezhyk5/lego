@@ -1,5 +1,6 @@
 import { round } from '../../../utils/helpers.js';
 import { msg } from '../../common/msg.js';
+import { ROD_LOOKS, DEFAULT_ROD_COLOR } from './rod.js';
 
 // Торцева висувна штанга (зона pulloutRod): уздовж глибини, кріпиться під плиту над зоною, висувається вперед.
 // Одяг висить фронтом до дверей, тож плечикам потрібна ширина секції, а не глибина шафи.
@@ -44,18 +45,20 @@ export function pulloutRodWarnings({ name, w, inD }) {
  * @param {{ x: number, w: number }} section
  * @param {number} top верх зони
  * @param {number} inD глибина наповнення
+ * @param {string} [color] колір із ROD_COLORS (rod.js): широка рейка, штанга й стійки
  */
-export function addPulloutRodGeometry(G, { x, w }, top, inD) {
+export function addPulloutRodGeometry(G, { x, w }, top, inD, color = DEFAULT_ROD_COLOR) {
+  const look = ROD_LOOKS[color];
   const len = pulloutRodLength(inD);
   if (w <= 0 || len <= 0) return;
   const key = 'part.pulloutRod';
   const cx = x + w / 2;
   const z = (inD - len) / 2;
   const y = top - ROD_DROP;
-  G.hardware(key, 'rod', cx - RAIL_W / 2, top - RAIL_H, z, RAIL_W, RAIL_H, len);
+  G.hardware(key, look, cx - RAIL_W / 2, top - RAIL_H, z, RAIL_W, RAIL_H, len);
   G.moving([0, 0, 1], len, () => {
     G.hardware(key, 'steel', cx - SLIDE_W / 2, top - SLIDE_DROP, z, SLIDE_W, SLIDE_H, len + SLIDE_OUT);
-    G.rod(key, 'rod', cx, y, z, len, ROD_R, 'z');
-    [z + ROD_R, z + len - ROD_R].forEach(pz => G.rod(key, 'rod', cx, y, pz, ROD_DROP - SLIDE_DROP, POST_R, 'y'));
+    G.rod(key, look, cx, y, z, len, ROD_R, 'z');
+    [z + ROD_R, z + len - ROD_R].forEach(pz => G.rod(key, look, cx, y, pz, ROD_DROP - SLIDE_DROP, POST_R, 'y'));
   });
 }

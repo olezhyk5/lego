@@ -30,6 +30,71 @@ describe('форма шафи', () => {
     expect(sec(0, '').classList.contains('is-selected')).toBe(true);
   });
 
+  it('кріплення полиць: за замовчуванням через одну, зберігається лише відмінне', () => {
+    const zone = store.state.sections.flatMap(s => s.zones).find(z => z.type === 'shelves');
+    const open = () => click($$('[title="Налаштування полиць"]')[0]);
+    const selects = () => [...ref('modalBody').querySelectorAll('[data-field="mount"]')];
+    const save = () => click(ref('modalSubmit'));
+
+    open();
+    // згори донизу: у списку останньою є нижня полиця (на тримачах)
+    expect(selects()).toHaveLength(zone.count);
+    expect(selects().at(-1).value).toBe('support');
+    save();
+    expect(zone.mounts).toBeUndefined();
+
+    open();
+    selects().at(-1).value = 'minifix';
+    save();
+    expect(zone.mounts[0]).toBe('minifix');
+    expect(zone.mounts).toHaveLength(zone.count);
+    expect(app.update).toHaveBeenLastCalledWith(false);
+
+    open();
+    expect(selects().at(-1).value).toBe('minifix');
+    selects().at(-1).value = 'support';
+    save();
+    expect(zone.mounts).toBeUndefined();
+  });
+
+  it('колір штанги: хром за замовчуванням не записується', () => {
+    const zone = store.state.sections.flatMap(s => s.zones).find(z => z.type === 'rod');
+    const open = () => click($$('[title="Налаштування штанги"]')[0]);
+    const select = () => ref('modalBody').querySelector('[data-field="rodColor"]');
+    const save = () => click(ref('modalSubmit'));
+
+    open();
+    expect([...select().options].map(o => o.value)).toEqual(['white', 'black', 'chrome']);
+    expect(select().value).toBe('chrome');
+    expect([...select().options].map(o => o.textContent)).toEqual(['Білий', 'Чорний', 'Хром']);
+    select().value = 'black';
+    save();
+    expect(zone.rodColor).toBe('black');
+    expect(app.update).toHaveBeenLastCalledWith(false);
+
+    open();
+    expect(select().value).toBe('black');
+    select().value = 'chrome';
+    save();
+    expect(zone.rodColor).toBeUndefined();
+  });
+
+  it('шестерня є в зонах «Полиці» й «Штанга», перед «Вище», і відкриває попап', () => {
+    const zones = store.state.sections.flatMap(s => s.zones);
+    expect($$('[data-act="zSettings"]')).toHaveLength(
+      zones.filter(z => ['shelves', 'rod', 'pulloutRod'].includes(z.type)).length,
+    );
+    const btn = $$('[title="Налаштування полиць"]')[0];
+    expect(btn.nextElementSibling.dataset.act).toBe('zUp');
+
+    const before = structuredClone(store.state);
+    click(btn);
+    expect(ref('modal').open).toBe(true);
+    expect(ref('modalTitle').textContent).toBe('Налаштування полиць');
+    expect(btn.isConnected).toBe(true);
+    expect(store.state).toEqual(before);
+  });
+
   // попап «Налаштування» з розділами форми, як у createConfigurator
   const openSettings = id => {
     click(ref('settings'));

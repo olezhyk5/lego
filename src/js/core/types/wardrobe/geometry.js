@@ -37,8 +37,8 @@ export function modelGeometry(s, L) {
   L.secs.forEach(c =>
     c.zones.forEach(z => {
       addZoneGeometry(G, c, z, D);
-      if (z.type === 'rod') addRodGeometry(G, c, z.top, rodZ.get(z) ?? D / 2);
-      if (z.type === 'pulloutRod') addPulloutRodGeometry(G, c, z.top, D);
+      if (z.type === 'rod') addRodGeometry(G, c, z.top, rodZ.get(z) ?? D / 2, z.rodColor);
+      if (z.type === 'pulloutRod') addPulloutRodGeometry(G, c, z.top, D, z.rodColor);
     }),
   );
   addDrawerBackGeometry(G, L);

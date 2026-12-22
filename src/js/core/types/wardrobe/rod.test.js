@@ -14,9 +14,11 @@ describe('зона rod — штанга на торцевих тримачах',
   it('у специфікації штанга на 8 мм коротша за секцію і 2 тримачі', () => {
     const s = withRod();
     expect(items(s, 'part.rod')).toEqual([
-      { key: 'part.rod', size: { key: 'itemSize.rod', params: { w: 556 } }, q: 1 }, // 564 - 8
+      { key: 'part.rod', size: { key: 'itemSize.rod', params: { w: 556 } }, q: 1, color: 'chrome' }, // 564 - 8
     ]);
-    expect(items(s, 'part.rodHolder')).toEqual([{ key: 'part.rodHolder', size: { key: 'itemSize.rodHolder' }, q: 2 }]);
+    expect(items(s, 'part.rodHolder')).toEqual([
+      { key: 'part.rodHolder', size: { key: 'itemSize.rodHolder' }, q: 2, color: 'chrome' },
+    ]);
   });
 
   it('тримачі сумуються по всіх штангах', () => {
@@ -123,5 +125,33 @@ describe('попередження про провисання', () => {
   it('штанга до 900 мм включно — без попередження, довша — з довжиною штанги', () => {
     expect(rodLong(944)).toEqual([]); // 944 - 2*18 - 8 = 900
     expect(rodLong(945)[0].params.w).toBe(901);
+  });
+});
+
+describe('колір штанги (rodColor)', () => {
+  const colored = rodColor => withRod([{ type: 'rod', height: 'auto', ...(rodColor ? { rodColor } : {}) }]);
+  const colors = s => [items(s, 'part.rod')[0].color, items(s, 'part.rodHolder')[0].color];
+  const looks = s => [...rods(s, 'part.rod'), ...rods(s, 'part.rodHolder')].map(r => r.look);
+
+  it('без поля — хром', () => {
+    expect(colors(colored())).toEqual(['chrome', 'chrome']);
+    expect(new Set(looks(colored()))).toEqual(new Set(['rodChrome']));
+  });
+
+  it('штанга й тримачі в кольорі зони', () => {
+    expect(colors(colored('black'))).toEqual(['black', 'black']);
+    expect(new Set(looks(colored('black')))).toEqual(new Set(['rodBlack']));
+    expect(new Set(looks(colored('white')))).toEqual(new Set(['rodWhite']));
+  });
+
+  it('штанги різних кольорів — окремі рядки специфікації', () => {
+    const s = withRod([
+      { type: 'rod', height: 'auto', rodColor: 'white' },
+      { type: 'rod', height: 'auto' },
+    ]);
+    expect(items(s, 'part.rod').map(i => [i.color, i.q])).toEqual([
+      ['white', 1],
+      ['chrome', 1],
+    ]);
   });
 });

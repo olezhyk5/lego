@@ -1,4 +1,5 @@
 import { clone } from '../utils/helpers.js';
+import { openShelvesSettings } from './shelves-settings.js';
 import { calcMm } from './templates.js';
 import { sectionCard, sectionSummary } from './templates/sections.js';
 
@@ -60,13 +61,19 @@ function position(el) {
   return { secEl, i: secEl ? +secEl.dataset.section : -1, j: zEl ? +zEl.dataset.zone : -1 };
 }
 
+// Попапи налаштувань зон спільних видів (кнопка-шестерня в рядку зони)
+const SHARED_SETTINGS = { shelves: { titleKey: 'zone.shelvesSettings', open: openShelvesSettings } };
+
 /**
- * Підключає секції до форми. kinds — { zoneTypes, countable }: види зон типу й ті, що мають кількість.
+ * Підключає секції до форми. kinds — { zoneTypes, countable, zoneSettings? }: види зон типу, ті, що мають кількість,
+ * і попапи налаштувань власних видів типу ({ вид: { titleKey, open(app, zone) } }).
  * @param {import('./app.js').App} app
- * @param {{ zoneTypes: string[], countable: string[] }} kinds
+ * @param {{ zoneTypes: string[], countable: string[], zoneSettings?: object }} kinds
  */
-export function initSections({ store, ref, update, uid }, kinds) {
+export function initSections(app, kinds) {
+  const { store, ref, update, uid } = app;
   const { countable } = kinds;
+  const zoneSettings = { ...SHARED_SETTINGS, ...kinds.zoneSettings };
   const box = ref('sections');
   const calc = key => box.querySelector(`[data-calc="${key}"]`);
 
@@ -75,7 +82,8 @@ export function initSections({ store, ref, update, uid }, kinds) {
     if (!secEl) return;
     const b = e.target.closest('[data-act]');
     const act = b?.dataset.act;
-    if (store.ui.sel !== i) {
+    const reselected = store.ui.sel !== i;
+    if (reselected) {
       store.ui.sel = i;
       box
         .querySelectorAll('[data-section]')
@@ -85,6 +93,12 @@ export function initSections({ store, ref, update, uid }, kinds) {
       if (!b || onlySelect) return update(false);
     }
     if (!b) return;
+    // попап не змінює проєкт: сайдбар не перемальовуємо, щоб фокус повернувся на кнопку
+    if (act === 'zSettings') {
+      if (reselected) update(false);
+      const zone = store.state.sections[i].zones[j];
+      return zoneSettings[zone.type].open(app, zone);
+    }
     onSectionAction(store, act, i, j);
     update(true);
     // сайдбар перемальовано — повертаємо фокус на перемикач, щоб не губився з клавіатури
@@ -128,7 +142,7 @@ export function initSections({ store, ref, update, uid }, kinds) {
           i,
           L.secs[i],
           { selected: i === store.ui.sel, collapsed: store.ui.collapsed.has(c), total: S.length, uid },
-          kinds,
+          { ...kinds, zoneSettings },
         ),
       ).join('');
     },

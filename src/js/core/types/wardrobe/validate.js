@@ -2,12 +2,20 @@ import { TOP_MOUNTS, TOP_OVERHANG_SIDES, CARCASS_BASES } from '../../../config/c
 import { ZONE_TYPES, COUNTABLE_ZONES, DOOR_TYPES } from './constants.js';
 import { runValidation, isPlainObject } from '../../validate.js';
 import { normalizeSections } from '../../common/sections.js';
+import { ROD_COLORS } from './rod.js';
 
 // Межі навмисно широкі: це перевірка формату, а не конструкції (її робить check.* у layout)
 const MAX_MM = 10000;
 const MAX_SMALL_MM = 1000; // цоколь, виступи кришки
 
 const field = (name, params) => ({ key: `validate.field.${name}`, params });
+
+// Колір штанги, як і кількість, лишається при зміні виду зони
+function rodFields(z, out, path, p, check) {
+  const f = field('zoneRodColor', p);
+  if (z.rodColor !== undefined && check.oneOf(z.rodColor, ROD_COLORS, [...path, 'rodColor'], f))
+    out.rodColor = z.rodColor;
+}
 
 /** @param {import('../../validate.js').Checker} check */
 function normalizeTop(top, check) {
@@ -45,7 +53,11 @@ export function normalizeWardrobe(s, check) {
     const { height } = s.topZone;
     if (check.number(height, ['topZone', 'height'], field('topZoneHeight'), 1, MAX_MM)) out.topZone = { height };
   }
-  const sections = normalizeSections(s.sections, check, { zoneTypes: ZONE_TYPES, countable: COUNTABLE_ZONES });
+  const sections = normalizeSections(s.sections, check, {
+    zoneTypes: ZONE_TYPES,
+    countable: COUNTABLE_ZONES,
+    extraFields: rodFields,
+  });
   if (sections) out.sections = sections;
   return out;
 }

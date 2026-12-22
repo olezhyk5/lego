@@ -3,6 +3,7 @@ import { isAuto, round } from '../../../utils/helpers.js';
 import { msg } from '../../common/msg.js';
 import { drawerWarnings, drawerDepth } from '../../common/drawers.js';
 import { drawerFront, legColumns, SHELF_MAX_SPAN } from './base-module.js';
+import { isRemovable } from '../../common/removable-shelves.js';
 import { APPLIANCE_NICHE, DOOR_MAX_W, TALL_ZONE_COUNT, DEFAULT_ZONE_COUNT } from './constants.js';
 
 const HANDLE_Y = 1050; // ручка високих дверей — на зручній висоті, мм
@@ -71,6 +72,7 @@ export function layoutTall(s, m, { x, no, y0, top, errs, warns }) {
   const heightOf = zoneHeights(m.zones, h - 2 * T - (m.zones.length - 1) * T, name, errs);
   const fronts = [];
   const shelves = [];
+  const removableShelves = [];
   const appliances = [];
   let y = y0 + h - T;
   const zones = m.zones.map((src, j) => {
@@ -90,7 +92,8 @@ export function layoutTall(s, m, { x, no, y0, top, errs, warns }) {
       const gap = (zh - z.cnt * T) / (z.cnt + 1);
       if (gap < SHELVES_MIN_GAP) warns.push(msg('check.shelvesTight', { name: zn, gap: round(gap) }));
       if (inner > SHELF_MAX_SPAN) warns.push(msg('check.shelfSag', { name: zn, w: round(inner) }));
-      for (let k = 0; k < z.cnt; k++) shelves.push(z.bottom + gap * (k + 1) + T * k);
+      for (let k = 0; k < z.cnt; k++)
+        (isRemovable(k, src.mounts) ? removableShelves : shelves).push(z.bottom + gap * (k + 1) + T * k);
     }
     const need = APPLIANCE_NICHE[z.type];
     if (need) {
@@ -124,6 +127,7 @@ export function layoutTall(s, m, { x, no, y0, top, errs, warns }) {
     appliances,
     fronts,
     shelves,
+    removableShelves,
     legs,
     niche: null,
     endSides: [],
