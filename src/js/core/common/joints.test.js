@@ -88,6 +88,38 @@ describe('jointHoles', () => {
     expect(shelf.filter(h => h.d === 15).map(h => h.x)).toEqual([34, 34, 530, 530]); // 564 - 34
   });
 
+  it('невидима ліва боковина (outer): до неї конфірмати замість мініфіксів, шканти ті самі', () => {
+    const left = { ...LEFT, outer: 'left' };
+    const right = { ...RIGHT, outer: 'right' };
+    const F = frames([left, right, SHELF], [SIDES, SHELVES]);
+    const { holes, minifix, dowels, confirmats } = jointHoles(F, new Map(), ['left']);
+    expect([minifix, confirmats, dowels]).toEqual([2, 2, 4]); // праворуч 2 мініфікси, ліворуч 2 конфірмати; 2 × 2 шканти
+    // ліва боковина: конфірмат — наскрізний Ø 7 з зовнішньої пласті (f2, менший x) на всю товщину 18
+    expect(holes.get(F[0])).toEqual([
+      { side: 'f2', x: 309, y: 50, d: 7, depth: 18 },
+      { side: 'f1', x: 309, y: 82, d: 8, depth: 12 },
+      { side: 'f1', x: 309, y: 318, d: 8, depth: 12 },
+      { side: 'f2', x: 309, y: 350, d: 7, depth: 18 },
+    ]);
+    // права боковина без змін
+    expect(holes.get(F[1]).map(h => h.d)).toEqual([5, 8, 8, 5]);
+    const shelf = holes.get(F[2]);
+    // лівий торець полиці: Ø 4,5 під різьбу на 50 - 18 + 3 = 35, без ексцентрика
+    expect(shelf.filter(h => h.side === 'b2')).toEqual([
+      { side: 'b2', x: 0, y: 50, z: 9, d: 4.5, depth: 35 },
+      { side: 'b2', x: 0, y: 82, z: 9, d: 8, depth: 21 },
+      { side: 'b2', x: 0, y: 318, z: 9, d: 8, depth: 21 },
+      { side: 'b2', x: 0, y: 350, z: 9, d: 4.5, depth: 35 },
+    ]);
+    expect(shelf.filter(h => h.d === 15).map(h => h.x)).toEqual([530, 530]); // ексцентрики лише праворуч: 564 - 34
+  });
+
+  it('боковини видимі або без outer — лише мініфікси', () => {
+    const F = frames([{ ...LEFT, outer: 'left' }, RIGHT, SHELF], [SIDES, SHELVES]);
+    expect(jointHoles(F).confirmats).toBe(0);
+    expect(jointHoles(frames([LEFT, RIGHT, SHELF], [SIDES, SHELVES]), new Map(), ['left', 'right']).confirmats).toBe(0);
+  });
+
   it('полиця вище середини боковини — ексцентрик знизу (f2)', () => {
     const high = box('part.shelf', 18, 500, 0, 564, 18, 400);
     const F = frames([LEFT, RIGHT, high], [SIDES, SHELVES]);

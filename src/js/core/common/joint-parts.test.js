@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { applyJointParts, MINIFIX, DOWEL } from './joint-parts.js';
+import { applyJointParts, MINIFIX, DOWEL, CONFIRMAT } from './joint-parts.js';
 import { edgesOn } from './edges.js';
 import { projectReport } from '../export.js';
 import { presetProject } from '../presets.js';
@@ -53,5 +53,22 @@ describe('мініфікси в пресетах', () => {
     const { P } = projectReport(presetProject('wardrobe.tumba'));
     const q = key => P.items.find(i => i.key === key)?.q;
     expect([q(MINIFIX), q(DOWEL)]).toEqual([16, 16]); // 8 стиків × 2; × 2
+    expect(q(CONFIRMAT)).toBeUndefined();
+  });
+
+  it('тумба з невидимою лівою боковиною: 4 стики ліворуч на конфірматах, шканти ті самі', () => {
+    const s = { ...presetProject('wardrobe.tumba'), settings: { sides: { left: false, right: true } } };
+    const { P } = projectReport(s);
+    const q = key => P.items.find(i => i.key === key)?.q;
+    expect([q(MINIFIX), q(CONFIRMAT), q(DOWEL)]).toEqual([8, 8, 16]); // 4 стики × 2 з кожного боку; 8 × 2
+    // ліва боковина — наскрізні Ø 7 на всю товщину 18
+    const holes = P.panels.filter(p => p.key === 'part.side').flatMap(p => p.holes ?? []);
+    expect(holes.filter(h => h.d === 7).map(h => h.depth)).toEqual(Array(8).fill(18));
+  });
+
+  it('обидві боковини невидимі — мініфіксів немає', () => {
+    const s = { ...presetProject('wardrobe.tumba'), settings: { sides: { left: false, right: false } } };
+    const q = key => projectReport(s).P.items.find(i => i.key === key)?.q;
+    expect([q(MINIFIX), q(CONFIRMAT), q(DOWEL)]).toEqual([undefined, 16, 16]);
   });
 });

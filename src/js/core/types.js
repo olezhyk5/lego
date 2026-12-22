@@ -56,11 +56,13 @@
  * holes — наскрізні прямокутні вирізи в площині xz, у координатах моделі (лише вигляд: на специфікацію не впливають).
  * notch — прямокутний виріз із кута плити в площині xz, у координатах моделі (у специфікації — розмір заготовки).
  * move — індекс рухомої групи в Geometry.moves (шухляда), немає поля — бокс нерухомий.
+ * outer — зовнішня ліва чи права боковина виробу (налаштування sides, core/common/joints.js), немає поля — не вона.
  * turn — бокс з координат стіни, поверненої на turn × 90° (кухня), немає поля — 0; потрібен, щоб знайти торці плити (core/common/edge-marks.js).
  * @typedef {{ key: string, kind: 'panel' | 'hardware', mat?: string, look: string,
  *   x: number, y: number, z: number, w: number, h: number, d: number,
  *   holes?: { x: number, z: number, w: number, d: number }[],
- *   notch?: { x: number, z: number, w: number, d: number }, stack?: number, move?: number, turn?: number }} GeometryBox
+ *   notch?: { x: number, z: number, w: number, d: number }, stack?: number, move?: number, turn?: number,
+ *   outer?: 'left' | 'right' }} GeometryBox
  */
 
 /**

@@ -11,16 +11,22 @@ import { msg } from './msg.js';
 
 export const MINIFIX = 'part.minifix';
 export const DOWEL = 'part.dowel';
+export const CONFIRMAT = 'part.confirmat';
+
+// Невидимі зовнішні боковини за налаштуванням sides (core/settings.js)
+const hiddenSides = sides => /** @type {const} */ (['left', 'right']).filter(k => sides?.[k] === false);
 
 /**
  * Отвори стиків і фурнітури (Geometry.bores) для кожного боксу геометрії (у системі боксу) і кількість фурнітури.
  * @param {import('../types.js').Geometry} G
  * @param {import('../types.js').Panel[]} panels специфікація для цієї геометрії (з урахуванням задньої стінки)
+ * @param {{ left: boolean, right: boolean }} [sides] видимість зовнішніх боковин (settings.sides): до невидимої —
+ *   конфірмати замість мініфіксів
  */
-export function jointsOf(G, panels) {
+export function jointsOf(G, panels, sides) {
   const frames = panelFrames(G, panels);
   const bores = faceBores(G, frames);
-  const joints = jointHoles(frames, bores.points);
+  const joints = jointHoles(frames, bores.points, hiddenSides(sides));
   bores.holes.forEach((own, f) => joints.holes.set(f, [...(joints.holes.get(f) ?? []), ...own]));
   return { frames, ...joints };
 }
@@ -30,10 +36,11 @@ export function jointsOf(G, panels) {
  * полиці біля перегородки…), загальна кількість та сама.
  * @param {import('../types.js').PartsList} P
  * @param {import('../types.js').Geometry} G
+ * @param {{ left: boolean, right: boolean }} [sides] видимість зовнішніх боковин (settings.sides)
  * @returns {import('../types.js').PartsList}
  */
-export function applyJointParts(P, G) {
-  const { frames, holes, minifix, dowels } = jointsOf(G, P.panels);
+export function applyJointParts(P, G, sides) {
+  const { frames, holes, minifix, dowels, confirmats } = jointsOf(G, P.panels, sides);
   /** @type {Map<import('../types.js').Panel, import('../types.js').Hole[][]>} */
   const pieces = new Map();
   frames.forEach(f => {
@@ -60,6 +67,7 @@ export function applyJointParts(P, G) {
   });
   const items = [...P.items];
   if (minifix) items.push({ key: MINIFIX, size: msg('itemSize.minifix'), q: minifix });
+  if (confirmats) items.push({ key: CONFIRMAT, size: msg('itemSize.confirmat'), q: confirmats });
   if (dowels) items.push({ key: DOWEL, size: msg('itemSize.dowel'), q: dowels });
   return { panels, items };
 }

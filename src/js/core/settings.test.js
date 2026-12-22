@@ -68,10 +68,15 @@ describe('налаштування проєкту', () => {
       ['settings', 'sides', 'right'],
     ]);
   });
-  it('боковини поки не впливають на специфікацію', () => {
+  it('невидимі боковини змінюють лише кріплення: плити й габарити ті самі, мініфікси → конфірмати', () => {
     const s = presetProject('komod');
     const hidden = { ...s, settings: { sides: { left: false, right: false } } };
-    expect(projectReport(hidden)).toEqual(projectReport(s));
+    const plain = p => ({ ...p, holes: undefined });
+    const a = projectReport(hidden);
+    const b = projectReport(s);
+    expect(a.P.panels.map(plain)).toEqual(b.P.panels.map(plain));
+    const q = (R, key) => R.P.items.find(i => i.key === key)?.q;
+    expect(q(a, 'part.confirmat')).toBe(q(b, 'part.minifix'));
   });
   it('валідація зберігає налаштування й відкидає невідомі поля', () => {
     const p = { ...presetProject('komod'), settings: { edges: { visible: 0.8, hidden: 0.4, x: 1 }, junk: true } };

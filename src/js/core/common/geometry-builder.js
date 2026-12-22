@@ -38,6 +38,13 @@ export function geometryBuilder() {
         ...tag(),
       });
     },
+    /**
+     * Позначити щойно додану плиту як зовнішню ліву чи праву боковину виробу (GeometryBox.outer)
+     * @param {'left' | 'right'} side
+     */
+    outer(side) {
+      boxes[boxes.length - 1].outer = side;
+    },
     hardware(key, look, x, y, z, w, h, d) {
       boxes.push({ key, kind: 'hardware', look, x, y, z, w, h, d, ...tag() });
     },

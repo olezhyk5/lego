@@ -58,6 +58,22 @@ describe('projectReport — елементи', () => {
   });
 });
 
+describe('projectHoleMarks — невидимі боковини', () => {
+  it('тумба без лівої боковини: у 3D ті самі отвори, що в специфікації (без ексцентриків ліворуч)', () => {
+    const s = { ...presetOf('wardrobe.tumba'), settings: { sides: { left: false, right: true } } };
+    const L = getType(s.type).layout(s);
+    const marks = projectHoleMarks(s, L, projectGeometry(s, L));
+    const all = projectReport(s).P.panels.flatMap(p =>
+      Array(p.q)
+        .fill(p.holes ?? [])
+        .flat(),
+    );
+    expect(marks).toHaveLength(all.length);
+    expect(marks.filter(m => m.r === 7.5)).toHaveLength(8); // ексцентрики Ø 15 лише праворуч: 4 стики × 2
+    expect(marks.filter(m => m.r === 3.5)).toHaveLength(8); // конфірмати Ø 7 ліворуч
+  });
+});
+
 const BOTH = { visible: 1, hidden: 0.4 };
 
 // Кожен кромкований торець специфікації має рівно одну смужку в 3D

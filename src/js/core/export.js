@@ -51,8 +51,8 @@ export function projectReport(s) {
   const L = type.layout(s);
   const settings = settingsOf(s);
   // специфікація з урахуванням налаштувань проєкту: задня стінка (і задні торці без неї), стики на мініфіксах
-  // (за геометрією), потім кромка; кріплення — разом у кінці елементів
-  const parts = applyJointParts(applyBackParts(type.parts(s, L), settings.back), projectGeometry(s, L));
+  // (за геометрією; до невидимих боковин — на конфірматах), потім кромка; кріплення — разом у кінці елементів
+  const parts = applyJointParts(applyBackParts(type.parts(s, L), settings.back), projectGeometry(s, L), settings.sides);
   const P = { ...parts, panels: applyEdgeSettings(parts.panels, settings.edges), items: fastenersLast(parts.items) };
   return {
     type,
@@ -95,9 +95,10 @@ export function projectEdgeMarks(s, L, G) {
  * @param {import('./types.js').Geometry} G геометрія projectGeometry(s, L)
  */
 export function projectHoleMarks(s, L, G) {
-  const { panels } = applyBackParts(getType(s.type).parts(s, L), settingsOf(s).back);
+  const settings = settingsOf(s);
+  const { panels } = applyBackParts(getType(s.type).parts(s, L), settings.back);
   // panelFrames у holeMarks дає нові об'єкти рамок, тож отвори стиків шукаємо за боксом
-  const { frames, holes } = jointsOf(G, panels);
+  const { frames, holes } = jointsOf(G, panels, settings.sides);
   const byBox = new Map(frames.map(f => [f.box, holes.get(f) ?? []]));
   return holeMarks(G, panels, f => byBox.get(f.box) ?? []);
 }

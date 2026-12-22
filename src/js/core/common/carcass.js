@@ -114,7 +114,9 @@ export function addBackParts(P, s, C) {
 export function addCarcassGeometry(G, s, C) {
   const { sideH, topW, topX, topD, topZ, topT, topQ, backH, floorY, plinthH, bottomY } = C;
   G.panel('part.side', 'wood', 0, floorY, 0, T, sideH, s.D);
+  G.outer('left');
   G.panel('part.side', 'wood', s.W - T, floorY, 0, T, sideH, s.D);
+  G.outer('right');
   // потовщена кришка — у 3D одна плита товщиною topT (у специфікації topQ плит)
   G.panel('part.top', 'wood', topX, s.H - topT, topZ, topW, topT, topD, undefined, [], null, topQ);
   G.panel('part.bottom', 'wood', T, bottomY, 0, s.W - 2 * T, T, s.D);

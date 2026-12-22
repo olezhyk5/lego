@@ -2,6 +2,7 @@
 // Нове кріплення (шуруп, конфірмат…) — рядок у FASTENERS.
 export const FASTENERS = [
   'part.minifix',
+  'part.confirmat',
   'part.dowel',
   'part.backScrew',
   'part.rodScrew',

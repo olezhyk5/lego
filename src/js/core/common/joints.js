@@ -1,11 +1,14 @@
 import { DEFAULT_MATERIAL } from '../../config/materials.js';
 import { worldAxis } from './panel-frames.js';
 import { holesClash, slideClear } from './hole-fit.js';
+import { CONFIRMAT_L, CONFIRMAT_BODY_D, CONFIRMAT_THREAD_D, CONFIRMAT_DEPTH_RESERVE } from './drawer-holes.js';
 
 // З'єднання корпусу й полиць на мініфікс (ексцентрикова стяжка) + меблевий шкант, спільне для всіх типів.
 // З'єднання шукаємо в геометрії: торець плити J (полиця, дно, кришка…) впирається в пласть плити B (боковина,
 // перегородка…). У J — ексцентрик у пласті й отвори в торці під шток і шканти, у B — отвори в пласті під
 // різьбу штока й шканти. Система координат отворів — Hole у core/types.js. Значення — від технолога (грудень 2026).
+// Невидима зовнішня боковина (settings.sides, бокс з outer у геометрії): замість мініфікса — конфірмат 6,3 × 50
+// через боковину (головка зовні): у пласті B — наскрізний Ø 7, у торці J — Ø 4,5 під різьбу; шканти ті самі.
 
 // Деталі, які з'єднуються мініфіксами (цоколь, царги, плити за шухлядами — поки ні: див. TODO.md)
 export const JOINT_KEYS = [
@@ -47,6 +50,9 @@ const SHIFT = 16;
 const LONG_SPAN = 160;
 const MIN_JOINT = 120;
 const EPS = 0.5;
+
+// Отвір під різьбу конфірмата в торці J: довжина конфірмата за боковиною + запас (50 - 18 + 3)
+const confirmatEndDepth = bT => CONFIRMAT_L - bT + CONFIRMAT_DEPTH_RESERVE;
 
 /** @typedef {import('../types.js').Hole} Hole */
 /** @typedef {import('./panel-frames.js').PanelFrame} PanelFrame */
@@ -161,14 +167,16 @@ export function holeAt(f, side, p, d, depth) {
  * @param {PanelFrame[]} frames
  * @param {Map<PanelFrame, { p: number[], d: number }[]>} [taken] уже наявні отвори в пластях (точка моделі, діаметр),
  *   які стики оминають (core/common/face-bores.js)
- * @returns {{ holes: Map<PanelFrame, Hole[]>, minifix: number, dowels: number }}
+ * @param {('left' | 'right')[]} [hidden] невидимі зовнішні боковини (GeometryBox.outer): стики до них — на конфірматах
+ * @returns {{ holes: Map<PanelFrame, Hole[]>, minifix: number, dowels: number, confirmats: number }}
  */
-export function jointHoles(frames, taken = new Map()) {
+export function jointHoles(frames, taken = new Map(), hidden = []) {
   /** @type {Map<PanelFrame, Hole[]>} */
   const holes = new Map();
   const add = (f, h) => holes.set(f, [...(holes.get(f) ?? []), h]);
   let minifix = 0,
-    dowels = 0;
+    dowels = 0,
+    confirmats = 0;
   const joints = findJoints(frames);
   // плити B зі стиками на обох пластях (перегородка): стики на пласті f1 зсуваються
   const faces = new Map();
@@ -193,6 +201,10 @@ export function jointHoles(frames, taken = new Map()) {
       const camSide = sideAt(J, tJ, camMax);
       const endSide = sideAt(J, n, endMax);
       const faceSide = sideAt(B, n, !endMax);
+      // невидима зовнішня боковина: конфірмат свердлять з її зовнішньої пласті наскрізь
+      const outer = B.box.outer;
+      const confirmat = outer !== undefined && hidden.includes(outer);
+      const bT = hi(B.box, n) - lo(B.box, n);
       const others = onFaces.get(B) ?? [];
       /** @type {number[]} */
       const placed = [];
@@ -200,12 +212,16 @@ export function jointHoles(frames, taken = new Map()) {
         const p = [0, 0, 0];
         p[tJ] = v;
         p[n] = plane;
-        const d = kind === 'minifix' ? BOLT_FACE_D : DOWEL_D;
+        const d = kind === 'dowel' ? DOWEL_D : confirmat ? CONFIRMAT_BODY_D : BOLT_FACE_D;
         const free = q => !others.some(h => holesClash(Math.hypot(h.p[u] - u0 - q, h.p[tJ] - v), h.d, d));
         p[u] = u0 + slideClear(at, { lo: MIN_EDGE, hi: len - MIN_EDGE, gap: STEP / 2, placed, free });
         mark(B, p, d);
         placed.push(p[u] - u0);
-        if (kind === 'minifix') {
+        if (kind === 'minifix' && confirmat) {
+          confirmats++;
+          add(J, holeAt(J, endSide, p, CONFIRMAT_THREAD_D, confirmatEndDepth(bT)));
+          add(B, holeAt(B, sideAt(B, n, endMax), p, CONFIRMAT_BODY_D, bT));
+        } else if (kind === 'minifix') {
           minifix++;
           add(J, holeAt(J, endSide, p, BOLT_END_D, BOLT_END_DEPTH));
           const cam = [...p];
@@ -221,7 +237,7 @@ export function jointHoles(frames, taken = new Map()) {
         }
       });
     });
-  return { holes, minifix, dowels };
+  return { holes, minifix, dowels, confirmats };
 }
 
 /**
