@@ -11,8 +11,14 @@ import { createShelvingForm } from './types/shelving/form.js';
 //   sync()     — переписати значення полів зі store.state (після нового проєкту)
 //   render(L)  — перемалювати структуру (update(true))
 //   refresh(L) — оновити лише розраховані значення, не чіпаючи полів (update(false))
+//   settingsSections() — необов'язково: свої розділи попапу «Налаштування» (SettingsSection з save)
 /**
- * @typedef {{ sync: () => void, render: (L: any) => void, refresh: (L: any) => void }} Form
+ * @typedef {{
+ *   sync: () => void,
+ *   render: (L: any) => void,
+ *   refresh: (L: any) => void,
+ *   settingsSections?: () => import('./templates/settings.js').SettingsSection[],
+ * }} Form
  * @typedef {(slots: { setup: HTMLElement, main: HTMLElement }, app: import('./app.js').App) => Form} CreateForm
  */
 

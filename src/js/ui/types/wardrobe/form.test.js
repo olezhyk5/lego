@@ -2,6 +2,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { setupDom, createTestApp, ref, typeInto, click } from '../../test-dom.js';
 import { createWardrobeForm } from './form.js';
+import { initSettings } from '../../settings.js';
 import { presetProject } from '../../../core/presets.js';
 import { projectReport } from '../../../core/export.js';
 import { $, $$ } from '../../../utils/dom.js';
@@ -16,6 +17,7 @@ beforeEach(() => {
   store = app.store;
   store.setProject(presetProject('wardrobe.wardrobe2'), 'wardrobe.wardrobe2');
   form = createWardrobeForm({ setup: ref('formSetup'), main: ref('formMain') }, app);
+  initSettings(app, undefined, () => form.settingsSections());
   form.sync();
   render();
 });
@@ -28,11 +30,17 @@ describe('форма шафи', () => {
     expect(sec(0, '').classList.contains('is-selected')).toBe(true);
   });
 
-  it('кнопка налаштування дверей: є для шаф і пенала, немає для комода й тумби', () => {
+  // попап «Налаштування» з розділами форми, як у createConfigurator
+  const openSettings = id => {
+    click(ref('settings'));
+    click(ref('modalBody').querySelector(`[data-settings-tab="${id}"]`));
+  };
+  const field = sel => ref('modalBody').querySelector(sel);
+
+  it('розділ «Двері»: є для шаф і пенала, немає для комода й тумби', () => {
     const visible = id => {
       store.setProject(presetProject(id), id);
-      form.sync();
-      return !ref('doorSettings').hidden;
+      return form.settingsSections().some(s => s.id === 'doors');
     };
     expect(visible('wardrobe.wardrobe')).toBe(true);
     expect(visible('wardrobe.wardrobe2')).toBe(true);
@@ -41,11 +49,10 @@ describe('форма шафи', () => {
     expect(visible('wardrobe.tumba')).toBe(false);
   });
 
-  it('налаштування дверей: три варіанти з іконками, без поля обрано «Без дверей», до «Зберегти» проєкт не змінюється', () => {
+  it('двері: три варіанти з іконками, без поля обрано «Без дверей», до «Зберегти» проєкт не змінюється', () => {
     const before = structuredClone(store.state);
-    click(ref('doorSettings'));
+    openSettings('doors');
     expect(ref('modal').open).toBe(true);
-    expect(ref('modalTitle').textContent).toBe('Налаштування дверей');
     const opts = [...ref('modalBody').querySelectorAll('[data-field="doors"]')];
     expect(opts.map(o => o.value)).toEqual(['none', 'sliding', 'hinged']);
     expect(opts.map(o => o.closest('label').textContent.trim())).toEqual([
@@ -60,14 +67,35 @@ describe('форма шафи', () => {
     expect(app.update).not.toHaveBeenCalled();
   });
 
-  it('налаштування дверей: «Зберегти» записує тип у проєкт, update(false); повторне відкриття показує його', () => {
-    click(ref('doorSettings'));
-    click(ref('modalBody').querySelector('[data-field="doors"][value="sliding"]'));
+  it('двері: «Зберегти» записує тип у проєкт, update(false); повторне відкриття показує його', () => {
+    openSettings('doors');
+    click(field('[data-field="doors"][value="sliding"]'));
     click(ref('modalSubmit'));
     expect(store.state.doors).toBe('sliding');
     expect(app.update).toHaveBeenLastCalledWith(false);
-    click(ref('doorSettings'));
-    expect(ref('modalBody').querySelector('[data-field="doors"]:checked').value).toBe('sliding');
+    openSettings('doors');
+    expect(field('[data-field="doors"]:checked').value).toBe('sliding');
+  });
+
+  it('«Зберегти» без змін не додає кришку й двері в проєкт', () => {
+    const before = structuredClone(store.state);
+    openSettings('top');
+    click(ref('modalSubmit'));
+    expect(store.state).toEqual(before);
+  });
+
+  it('кришка над боковинами: виступи показуються й зберігаються', () => {
+    openSettings('top');
+    expect(field('[data-overhang]').hidden).toBe(true);
+    click(field('[data-field="topMount"][value="over"]'));
+    expect(field('[data-overhang]').hidden).toBe(false);
+    typeInto(field('[data-side="front"]'), '20');
+    click(ref('modalSubmit'));
+    expect(store.state.top).toEqual({
+      mount: 'over',
+      double: false,
+      overhang: { back: 0, front: 20, left: 0, right: 0 },
+    });
   });
 
   it('спільна верхня зона: вмикання забирає порожні зони, висота редагується, вимикання повертає їх', () => {

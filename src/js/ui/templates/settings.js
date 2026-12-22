@@ -8,7 +8,15 @@ import { BACK_COLORS } from '../../core/common/back.js';
 /**
  * Розділ налаштувань: id, ключ назви і вміст панелі за налаштуваннями проєкту (settingsOf).
  * view — стан перегляду екземпляра, що не входить у проєкт (підсвітка кромки).
- * @typedef {{ id: string, titleKey: string, body: (settings: import('../../core/settings.js').Settings, view: SettingsView) => string }} SettingsSection
+ * Спільні розділи мають read(body) — свою частину settings; розділи типу меблів — save(body), що пише в поля проєкту.
+ * @typedef {{
+ *   id: string,
+ *   titleKey: string,
+ *   body: (settings: import('../../core/settings.js').Settings, view: SettingsView) => string,
+ *   onOpen?: (body: HTMLElement) => void,
+ *   read?: (body: HTMLElement) => object,
+ *   save?: (body: HTMLElement) => void,
+ * }} SettingsSection
  */
 
 /** @typedef {{ edgeHighlight: boolean }} SettingsView */

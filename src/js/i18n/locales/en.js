@@ -32,8 +32,6 @@ export default {
     addSection: '+ Add section',
     topZone: 'Shared top zone',
     topZoneHeight: 'Top zone height, mm',
-    topSettings: 'Top panel settings',
-    doorSettings: 'Door settings',
     switchTypeTitle: 'Another furniture type',
     switchTypeText:
       'The current project has been changed. Open a preset of another type? Unsaved changes will be lost.',
@@ -218,6 +216,8 @@ export default {
     sideLeft: 'Left side panel is visible',
     sideRight: 'Right side panel is visible',
     sidesHint: 'A hidden side panel is one that stands against a wall or another piece of furniture.',
+    top: 'Top panel',
+    doors: 'Doors',
   },
   topSettings: {
     double: 'Thick top (2 panels)',

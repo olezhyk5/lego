@@ -4,12 +4,13 @@ import { settingsDialog, edgesSettings, backSettings, sidesSettings } from './te
 
 // Попап «Налаштування конфігуратора» (кнопка в тулбарі): ліворуч розділи, праворуч опції розділу.
 // Налаштування — частина проєкту (поле settings, core/settings.js): зберігаються з ним у файл і сховище.
+// Після спільних розділів — розділи типу меблів (кришка й двері шафи), їх дає поточна форма.
 // Вибір — чернетка: у проєкт потрапляє лише після «Зберегти», разом з усіх розділів; значення за замовчуванням — поля немає.
 
 const fieldOf = (body, field) => body.querySelector(`[data-field="${field}"]`);
 const fieldValue = (body, field) => Number(fieldOf(body, field).value);
 
-// Розділи по порядку. Новий розділ: шаблон у ui/templates/settings.js, поле в core/settings.js і рядок тут;
+// Спільні розділи по порядку. Новий розділ: шаблон у ui/templates/settings.js, поле в core/settings.js і рядок тут;
 // read(body) повертає свою частину налаштувань.
 export const SECTIONS = [
   {
@@ -53,11 +54,18 @@ const KEY_STEP = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 };
 
 /**
  * @param {import('./app.js').App} app
- * @param {typeof SECTIONS} [sections] розділи (інші — лише в тестах)
+ * @param {import('./templates/settings.js').SettingsSection[]} [common] спільні розділи (інші — лише в тестах)
+ * @param {() => import('./templates/settings.js').SettingsSection[]} [typeSections] розділи поточного типу меблів
  */
-export function initSettings({ store, ref, update, openModal, uid, setEdgeHighlight }, sections = SECTIONS) {
+export function initSettings(
+  { store, ref, update, openModal, uid, setEdgeHighlight },
+  common = SECTIONS,
+  typeSections = () => [],
+) {
+  // розділи відкритого попапу
+  let sections = common;
   // останній відкритий розділ — поки живе екземпляр
-  let active = sections[0].id;
+  let active = common[0].id;
 
   function onOpen(body) {
     // підсвітка кромки — режим перегляду: діє одразу, без «Зберегти»
@@ -83,21 +91,28 @@ export function initSettings({ store, ref, update, openModal, uid, setEdgeHighli
       active = sections[next].id;
       selectSection(body, active, true);
     });
+    sections.forEach(s => s.onOpen?.(body));
   }
 
   ref('settings').addEventListener('click', () => {
+    sections = [...common, ...typeSections()];
+    // розділу вже може не бути (інший тип чи пресет)
+    if (!sections.some(s => s.id === active)) active = sections[0].id;
     openModal({
       title: t('settings.title'),
       body: settingsDialog(uid, sections, settingsOf(store.state), active, { edgeHighlight: store.edgeHighlight }),
       wide: true,
       onOpen,
       onSave: body => {
-        const settings = compactSettings(Object.assign({}, ...sections.map(s => s.read(body))));
+        const settings = compactSettings(Object.assign({}, ...sections.map(s => s.read?.(body))));
         if (settings) store.state.settings = settings;
         else delete store.state.settings;
-        // змінюється лише специфікація; update перераховує звіт і зберігає проєкт
+        sections.forEach(s => s.save?.(body));
+        // структура сайдбару не змінюється; update перераховує звіт і зберігає проєкт
         update(false);
       },
     });
+    // на вузькому екрані список розділів прокручується: вибраний має бути видно
+    ref('modalBody').querySelector('[aria-selected="true"]').scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
   });
 }

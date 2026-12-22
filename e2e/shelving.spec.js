@@ -20,8 +20,10 @@ test('пресети стелажа заповнюють габарити й с�
     for (const k of ['W', 'H', 'D', 'plinth']) await expect(page.locator(ref(k))).toHaveValue(String(p[k]));
     await expect(sections(page)).toHaveCount(p.sections);
     await expect(page.locator(`[data-preset="shelving.${key}"]`)).toHaveAttribute('aria-pressed', 'true');
-    // кнопок кришки й дверей шафи немає
-    await expect(page.locator(ref('topSettings'))).toHaveCount(0);
+    // розділів кришки й дверей шафи в налаштуваннях немає
+    await page.click(ref('settings'));
+    await expect(page.locator('[data-settings-tab="top"], [data-settings-tab="doors"]')).toHaveCount(0);
+    await page.locator('button[data-modal-close]').first().click();
   }
 });
 

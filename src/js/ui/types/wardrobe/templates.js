@@ -2,7 +2,7 @@ import { TOP_MOUNTS, TOP_OVERHANG_SIDES } from '../../../config/constants.js';
 import { DOOR_TYPES } from '../../../core/types/wardrobe/constants.js';
 import { t } from '../../../i18n/index.js';
 import { round } from '../../../utils/helpers.js';
-import { GEAR_ICON, dimField } from '../../templates.js';
+import { dimField } from '../../templates.js';
 
 // HTML-шаблони форми шафи. Класи — для стилів, data-атрибути — для JS, тексти — лише через t().
 
@@ -13,7 +13,7 @@ export const DIMS = [
   { id: 'plinth', labelKey: 'sidebar.plinth', min: 0, max: 200 },
 ];
 
-// Над 3D на мобільному: габарити, основа (цоколь / регульовані опори) й кнопки налаштувань кришки та дверей
+// Над 3D на мобільному: габарити, основа (цоколь / регульовані опори)
 export const setupMarkup = () => `<section class="card">
     <h2 class="card__title">${t('sidebar.dimensions')}</h2>
     <div class="dims">${DIMS.map(dimField).join('')}</div>
@@ -21,16 +21,6 @@ export const setupMarkup = () => `<section class="card">
       <input class="check__input" type="checkbox" data-ref="baseLegs">
       <span>${t('sidebar.baseLegs')}</span>
     </label>
-  </section>
-  <section class="card">
-    <button type="button" class="btn option-btn" data-ref="topSettings">
-      ${GEAR_ICON}
-      <span>${t('sidebar.topSettings')}</span>
-    </button>
-    <button type="button" class="btn option-btn" data-ref="doorSettings">
-      ${GEAR_ICON}
-      <span>${t('sidebar.doorSettings')}</span>
-    </button>
   </section>`;
 
 // Під 3D на мобільному: секції
@@ -51,7 +41,7 @@ export const mainMarkup = () => `<section class="card">
     <p class="hint">${t('sidebar.hint')}</p>
   </section>`;
 
-// Вміст попапу «Налаштування кришки». c — поточний корпус: carcass(s)
+// Вміст розділу «Кришка» в налаштуваннях. c — поточний корпус: carcass(s)
 export function topSettingsForm(c) {
   const opts = TOP_MOUNTS.map(
     k => `<label class="choice__option">
@@ -98,7 +88,7 @@ const DOOR_ICONS = {
 const doorIcon = k =>
   `<svg class="choice__icon" viewBox="0 0 48 48" width="48" height="48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${DOOR_ICONS[k]}</svg>`;
 
-// Вміст попапу «Налаштування дверей». doors — тип дверей проєкту (немає поля → none)
+// Вміст розділу «Двері» в налаштуваннях. doors — тип дверей проєкту (немає поля → none)
 export function doorSettingsForm(doors = 'none') {
   const opts = DOOR_TYPES.map(
     k => `<label class="choice__option">

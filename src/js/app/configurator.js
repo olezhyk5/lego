@@ -241,7 +241,7 @@ export function createConfigurator(root, options = {}) {
   };
   const sidebar = createSidebar(app);
   const toolbar = createToolbar(app);
-  initSettings(app);
+  initSettings(app, undefined, () => form.settingsSections?.() ?? []);
   const report = createReport(app);
 
   // Цей екземпляр змінив мову — інші перекладаються

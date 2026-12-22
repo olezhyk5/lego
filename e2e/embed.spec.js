@@ -37,7 +37,7 @@ test('два екземпляри на сторінці незалежні', asy
   await expect(page.locator(inMain(ref('presets')))).toHaveCount(1);
 
   // попап — лише свого екземпляра
-  await page.click(inSecond(ref('doorSettings')));
+  await page.click(inSecond(ref('settings')));
   await expect(page.locator(inSecond(ref('modal')))).toHaveAttribute('open', '');
   await expect(page.locator(inMain(ref('modal')))).not.toHaveAttribute('open', '');
   await page

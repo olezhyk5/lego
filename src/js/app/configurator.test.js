@@ -78,7 +78,7 @@ describe('createConfigurator', () => {
   it('попап відкривається лише у своєму екземплярі', () => {
     const a = mount();
     const b = mount();
-    click(ref(a.root, 'doorSettings'));
+    click(ref(a.root, 'settings'));
     expect(ref(a.root, 'modal').open).toBe(true);
     expect(ref(b.root, 'modal').open).toBeFalsy();
   });

@@ -2,13 +2,13 @@ import { ZONE_TYPES, COUNTABLE_ZONES } from '../../../core/types/wardrobe/consta
 import { LEGS_MIN_H, LEGS_DEFAULT_H } from '../../../core/common/legs.js';
 import { initSections } from '../../sections.js';
 import { DIMS, setupMarkup, mainMarkup } from './templates.js';
-import { initTopSettings } from './top-settings.js';
-import { initDoorSettings } from './door-settings.js';
+import { topSection } from './top-settings.js';
+import { doorSection } from './door-settings.js';
 import { initTopZone } from './top-zone.js';
 
-// Форма шафи: габарити, кришка, секції й зони. Контракт форми — див. ui/forms.js.
+// Форма шафи: габарити, секції й зони; кришка й двері — розділи попапу «Налаштування». Контракт форми — див. ui/forms.js.
 
-// Пресети без дверей: кнопки «Налаштування дверей» для них немає
+// Пресети без дверей: розділу «Двері» в налаштуваннях для них немає
 const NO_DOOR_PRESETS = ['wardrobe.komod', 'wardrobe.tumba'];
 
 function bind({ store, ref, update, fit }) {
@@ -39,8 +39,6 @@ export function createWardrobeForm({ setup, main }, app) {
   setup.innerHTML = setupMarkup();
   main.innerHTML = mainMarkup();
   bind(app);
-  initTopSettings(app);
-  initDoorSettings(app);
   const topZone = initTopZone(app);
   const sections = initSections(app, { zoneTypes: ZONE_TYPES, countable: COUNTABLE_ZONES });
 
@@ -48,7 +46,6 @@ export function createWardrobeForm({ setup, main }, app) {
     sync() {
       DIMS.forEach(({ id }) => (ref(id).value = store.state[id]));
       ref('baseLegs').checked = store.state.base === 'legs';
-      ref('doorSettings').hidden = NO_DOOR_PRESETS.includes(store.preset);
     },
 
     render(L) {
@@ -58,5 +55,7 @@ export function createWardrobeForm({ setup, main }, app) {
 
     // Оновлює лише розраховані значення, не чіпаючи поля вводу (щоб не губився фокус).
     refresh: L => sections.refresh(L),
+
+    settingsSections: () => [topSection(app), ...(NO_DOOR_PRESETS.includes(store.preset) ? [] : [doorSection(app)])],
   };
 }
