@@ -39,6 +39,7 @@ describe('попап налаштувань', () => {
     expect(app.store.state.settings).toEqual({
       edges: { visible: 1, hidden: 0.4 },
       back: { enabled: true, color: 'white' },
+      sides: { left: true, right: true },
     });
     expect(app.update).toHaveBeenCalledWith(false);
     expect(ref('modal').open).toBe(false);
@@ -76,6 +77,24 @@ describe('попап налаштувань', () => {
     expect(app.store.state.settings).toEqual({
       edges: { visible: 1, hidden: 0 },
       back: { enabled: false, color: 'carcass' },
+      sides: { left: true, right: true },
+    });
+  });
+
+  it('боковини: за замовчуванням обидві видимі', () => {
+    open();
+    expect($('[data-field="sideLeft"]').checked).toBe(true);
+    expect($('[data-field="sideRight"]').checked).toBe(true);
+  });
+
+  it('боковини: ліва невидима → settings.sides', () => {
+    open();
+    click($('[data-field="sideLeft"]'));
+    save();
+    expect(app.store.state.settings).toEqual({
+      edges: { visible: 1, hidden: 0 },
+      back: { enabled: true, color: 'white' },
+      sides: { left: false, right: true },
     });
   });
 
@@ -101,7 +120,7 @@ describe('розділи', () => {
   });
 
   it('ліворуч розділи, вибрано перший — «Кромка ДСП»; панель вибраного видима', () => {
-    expect($$('[data-settings-tab]').map(b => b.textContent)).toEqual(['Кромка ДСП', 'Задня стінка']);
+    expect($$('[data-settings-tab]').map(b => b.textContent)).toEqual(['Кромка ДСП', 'Задня стінка', 'Боковини']);
     expect(tab('edges').getAttribute('aria-selected')).toBe('true');
     expect(panel('edges').hidden).toBe(false);
     expect(panel('back').hidden).toBe(true);
@@ -120,6 +139,8 @@ describe('розділи', () => {
     key('ArrowDown');
     expect(panel('back').hidden).toBe(false);
     key('ArrowDown');
+    expect(panel('sides').hidden).toBe(false);
+    key('ArrowDown');
     expect(panel('edges').hidden).toBe(false);
   });
 
@@ -130,6 +151,7 @@ describe('розділи', () => {
     expect(app.store.state.settings).toEqual({
       edges: { visible: 0.8, hidden: 0 },
       back: { enabled: true, color: 'white' },
+      sides: { left: true, right: true },
     });
   });
 

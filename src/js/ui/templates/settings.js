@@ -56,6 +56,16 @@ export const backSettings = settings => `<label class="check">
   </div>
   <p class="hint">${t('settings.backHint')}</p>`;
 
+// Розділ «Боковини»: чи видима кожна боковина виробу
+const sideCheck = (field, key, on) => `<label class="check">
+    <input class="check__input" type="checkbox" data-field="${field}"${on ? ' checked' : ''}>
+    <span>${t(key)}</span>
+  </label>`;
+
+export const sidesSettings = settings => `${sideCheck('sideLeft', 'settings.sideLeft', settings.sides.left)}
+  ${sideCheck('sideRight', 'settings.sideRight', settings.sides.right)}
+  <p class="hint">${t('settings.sidesHint')}</p>`;
+
 const tabId = (uid, id) => `${uid}-settings-tab-${id}`;
 const panelId = (uid, id) => `${uid}-settings-${id}`;
 

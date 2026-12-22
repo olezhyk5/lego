@@ -84,6 +84,20 @@
               "enum": ["white", "carcass"]
             }
           }
+        },
+        "sides": {
+          "description": "Чи видима ліва (left) і права (right) боковина виробу; за замовчуванням обидві видимі (true).",
+          "type": "object",
+          "required": ["left", "right"],
+          "additionalProperties": false,
+          "properties": {
+            "left": {
+              "type": "boolean"
+            },
+            "right": {
+              "type": "boolean"
+            }
+          }
         }
       }
     }

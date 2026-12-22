@@ -1,0 +1,41 @@
+{
+  "version": 2,
+  "type": "shelving",
+  "W": 1200,
+  "H": 1800,
+  "D": 350,
+  "plinth": 100,
+  "sections": [
+    {
+      "width": "auto",
+      "zones": [
+        {
+          "type": "shelves",
+          "count": 3,
+          "height": "auto"
+        }
+      ]
+    },
+    {
+      "width": "auto",
+      "zones": [
+        {
+          "type": "empty",
+          "height": "auto"
+        },
+        {
+          "type": "drawers",
+          "count": 2,
+          "height": 400
+        }
+      ]
+    }
+  ],
+  "base": "legs",
+  "settings": {
+    "sides": {
+      "left": false,
+      "right": true
+    }
+  }
+}

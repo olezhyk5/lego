@@ -214,6 +214,10 @@ export default {
     backColor: 'Colour',
     backHint:
       'Without a back panel, the parts list has no hardboard or screws, and the back edges of the carcass, dividers and shelves are banded as visible.',
+    sides: 'Side panels',
+    sideLeft: 'Left side panel is visible',
+    sideRight: 'Right side panel is visible',
+    sidesHint: 'A hidden side panel is one that stands against a wall or another piece of furniture.',
   },
   topSettings: {
     double: 'Thick top (2 panels)',
@@ -445,6 +449,9 @@ export default {
       settingsBack: 'Back panel settings',
       backEnabled: 'Back panel',
       backColor: 'Back panel colour',
+      settingsSides: 'Side panel settings',
+      sideLeft: 'Left side panel visibility',
+      sideRight: 'Right side panel visibility',
       edgeVisible: 'Visible edge banding',
       edgeHidden: 'Hidden edge banding',
       W: 'Width',

@@ -1,6 +1,6 @@
 import { settingsOf, compactSettings } from '../core/settings.js';
 import { t } from '../i18n/index.js';
-import { settingsDialog, edgesSettings, backSettings } from './templates/settings.js';
+import { settingsDialog, edgesSettings, backSettings, sidesSettings } from './templates/settings.js';
 
 // Попап «Налаштування конфігуратора» (кнопка в тулбарі): ліворуч розділи, праворуч опції розділу.
 // Налаштування — частина проєкту (поле settings, core/settings.js): зберігаються з ним у файл і сховище.
@@ -25,6 +25,12 @@ export const SECTIONS = [
     read: body => ({
       back: { enabled: fieldOf(body, 'backEnabled').checked, color: fieldOf(body, 'backColor').value },
     }),
+  },
+  {
+    id: 'sides',
+    titleKey: 'settings.sides',
+    body: sidesSettings,
+    read: body => ({ sides: { left: fieldOf(body, 'sideLeft').checked, right: fieldOf(body, 'sideRight').checked } }),
   },
 ];
 

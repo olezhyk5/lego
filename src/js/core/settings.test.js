@@ -20,20 +20,30 @@ describe('налаштування проєкту', () => {
     expect(hidden.enum).toEqual(EDGE_THICKNESSES);
   });
   it('за замовчуванням — як до налаштувань: видимі 1 мм, невидимі без кромки, біла задня стінка', () => {
-    expect(DEFAULT_SETTINGS).toEqual({ edges: { visible: 1, hidden: 0 }, back: { enabled: true, color: 'white' } });
+    expect(DEFAULT_SETTINGS).toEqual({
+      edges: { visible: 1, hidden: 0 },
+      back: { enabled: true, color: 'white' },
+      sides: { left: true, right: true },
+    });
     expect(settingsOf(presetProject('komod'))).toEqual(DEFAULT_SETTINGS);
   });
   it('compactSettings: значення за замовчуванням → поля немає', () => {
     const back = { enabled: true, color: 'white' };
-    expect(compactSettings({ edges: { visible: 1, hidden: 0 }, back })).toBeUndefined();
-    expect(compactSettings({ edges: { visible: 1, hidden: 0.4 }, back })).toEqual({
+    const sides = { left: true, right: true };
+    expect(compactSettings({ edges: { visible: 1, hidden: 0 }, back, sides })).toBeUndefined();
+    expect(compactSettings({ edges: { visible: 1, hidden: 0.4 }, back, sides })).toEqual({
       edges: { visible: 1, hidden: 0.4 },
       back,
+      sides,
     });
   });
   it('settingsOf: розділу немає → значення за замовчуванням, інші розділи не чіпає', () => {
     const p = { ...presetProject('komod'), settings: { back: { enabled: false, color: 'carcass' } } };
-    expect(settingsOf(p)).toEqual({ edges: { visible: 1, hidden: 0 }, back: { enabled: false, color: 'carcass' } });
+    expect(settingsOf(p)).toEqual({
+      edges: { visible: 1, hidden: 0 },
+      back: { enabled: false, color: 'carcass' },
+      sides: { left: true, right: true },
+    });
   });
   it('у схемі ті самі кольори задньої стінки', () =>
     expect(schema.$defs.settings.properties.back.properties.color.enum).toEqual(BACK_COLORS));
@@ -48,6 +58,20 @@ describe('налаштування проєкту', () => {
       ['settings', 'back', 'enabled'],
       ['settings', 'back', 'color'],
     ]);
+  });
+  it('валідація боковин: left і right — boolean, невідомі поля відкидаються', () => {
+    const ok = validateProject({ ...presetProject('komod'), settings: { sides: { left: false, right: true, x: 1 } } });
+    expect(ok.ok && ok.project.settings).toEqual({ sides: { left: false, right: true } });
+    const bad = validateProject({ ...presetProject('komod'), settings: { sides: { left: 'no' } } });
+    expect(!bad.ok && bad.errors.map(e => e.path)).toEqual([
+      ['settings', 'sides', 'left'],
+      ['settings', 'sides', 'right'],
+    ]);
+  });
+  it('боковини поки не впливають на специфікацію', () => {
+    const s = presetProject('komod');
+    const hidden = { ...s, settings: { sides: { left: false, right: false } } };
+    expect(projectReport(hidden)).toEqual(projectReport(s));
   });
   it('валідація зберігає налаштування й відкидає невідомі поля', () => {
     const p = { ...presetProject('komod'), settings: { edges: { visible: 0.8, hidden: 0.4, x: 1 }, junk: true } };
