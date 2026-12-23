@@ -26,8 +26,6 @@ export default {
     width: 'Width',
     height: 'Height',
     depth: 'Depth',
-    plinth: 'Plinth',
-    baseLegs: 'Adjustable legs',
     sections: 'Sections (left to right)',
     addSection: '+ Add section',
     topZone: 'Shared top zone',
@@ -201,7 +199,12 @@ export default {
     sliding: 'Sliding doors',
     hinged: 'Hinged doors',
   },
+  hingedStyle: {
+    visible: 'Visible sides and top',
+    hidden: 'Hidden sides and top',
+  },
   doorSettings: {
+    hingedStyle: 'Hinged door style',
     type: 'Door type',
   },
   settings: {
@@ -225,8 +228,13 @@ export default {
     sideLeft: 'Left side panel is visible',
     sideRight: 'Right side panel is visible',
     sidesHint: 'A hidden side panel is one that stands against a wall or another piece of furniture.',
+    plinth: 'Plinth',
     top: 'Top panel',
     doors: 'Doors',
+  },
+  plinthSettings: {
+    height: 'Plinth height, mm',
+    legs: 'Adjustable legs',
   },
   topSettings: {
     double: 'Thick top (2 panels)',
@@ -481,6 +489,7 @@ export default {
       topOverhang: 'Top overhang',
       topOverhangSide: 'Top overhang ({side})',
       doors: 'Door type',
+      hingedStyle: 'Hinged door style',
       topZone: 'Shared top zone',
       topZoneHeight: 'Top zone height',
       sections: 'Sections',

@@ -5,7 +5,7 @@ export const PRESETS = {
       W: 1800,
       H: 2400,
       D: 600,
-      plinth: 80,
+      plinth: 100,
       base: 'legs',
       sections: [
         {
@@ -39,7 +39,7 @@ export const PRESETS = {
       W: 1200,
       H: 2200,
       D: 600,
-      plinth: 80,
+      plinth: 100,
       base: 'legs',
       sections: [
         {
@@ -65,7 +65,7 @@ export const PRESETS = {
       W: 450,
       H: 2100,
       D: 400,
-      plinth: 80,
+      plinth: 100,
       base: 'legs',
       sections: [
         {
@@ -83,7 +83,7 @@ export const PRESETS = {
       W: 1000,
       H: 900,
       D: 450,
-      plinth: 60,
+      plinth: 100,
       sections: [{ width: 'auto', zones: [{ type: 'drawers', count: 4, height: 'auto' }] }],
     },
   },

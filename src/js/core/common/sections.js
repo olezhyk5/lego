@@ -46,13 +46,13 @@ export function hasShelfBelow(zones, j) {
 /**
  * Ширини секцій і висоти зон + помилки/попередження (у errs / warns).
  * y0 — низ простору секцій (верх дна), secTop — верх (низ кришки або полиці над секціями),
- * inD — глибина наповнення. zoneWarnings({ z, name, h, w, inD }) — перевірки видів зон типу (напр. штанга).
+ * inD — глибина наповнення, drawerD — передня площина фасадів шухляд. zoneWarnings({ z, name, h, w, inD }) — перевірки видів зон типу (напр. штанга).
  * @param {{ W: number, sections: any[] }} s
- * @param {{ y0: number, secTop: number, inD: number, zoneWarnings?: (zone: any) => any[] }} opts
+ * @param {{ y0: number, secTop: number, inD: number, drawerD?: number, zoneWarnings?: (zone: any) => any[] }} opts
  * @param {any[]} errs
  * @param {any[]} warns
  */
-export function layoutSections(s, { y0, secTop, inD, zoneWarnings = () => [] }, errs, warns) {
+export function layoutSections(s, { y0, secTop, inD, drawerD = inD, zoneWarnings = () => [] }, errs, warns) {
   const n = s.sections.length;
   const innerW = s.W - 2 * T - Math.max(0, n - 1) * T;
   let fW = 0,
@@ -98,7 +98,7 @@ export function layoutSections(s, { y0, secTop, inD, zoneWarnings = () => [] }, 
         if (front < 100) warns.push(msg('check.drawerSmall', { name: zn, h: round(front) }));
         if (front > 350) warns.push(msg('check.drawerLarge', { name: zn, h: round(front) }));
         if (top > 1300) warns.push(msg('check.drawersHigh', { name: zn, top: round(top) }));
-        warns.push(...drawerWarnings({ name: zn, frontW: w - 2 * GAP, depth: drawerDepth(inD) }));
+        warns.push(...drawerWarnings({ name: zn, frontW: w - 2 * GAP, depth: drawerDepth(drawerD) }));
       }
       if (z.type === 'shelves') {
         const gap = (h - cnt * T) / (cnt + 1);
@@ -126,7 +126,7 @@ export function sectionLegRows(W, secs) {
  * Плити й фурнітура однієї зони спільних видів (і полиця під зоною).
  * @param {import('./parts-builder.js').PartsBuilder} P
  */
-export function addZoneParts(P, c, z, inD) {
+export function addZoneParts(P, c, z, inD, drawerD = inD) {
   if (z.shelfBelow) P.panel('part.zoneShelf', c.w, inD - SHELF_SETBACK, 1);
   if (z.type === 'shelves') {
     const removable = removableCount(z.cnt, z.mounts);
@@ -136,7 +136,7 @@ export function addZoneParts(P, c, z, inD) {
   if (z.type === 'drawers') {
     const fw = c.w - 2 * GAP,
       fh = z.front;
-    const box = drawerBox(c.w, fh, inD);
+    const box = drawerBox(c.w, fh, drawerD);
     P.drilledPanel('part.drawerFront', fw, fh, z.cnt, drawerFrontHoles(fw, box));
     addDrawerParts(P, box, z.cnt);
     P.item('part.handle', msg('itemSize.handle'), z.cnt); // по одній на фасад
@@ -144,10 +144,10 @@ export function addZoneParts(P, c, z, inD) {
 }
 
 /**
- * Геометрія однієї зони спільних видів (і полиця під зоною); наповнення — від z = 0 до D.
+ * Геометрія однієї зони спільних видів (і полиця під зоною); наповнення — від z = 0 до D, фасади шухляд — до drawerD.
  * @param {import('./geometry-builder.js').GeometryBuilder} G
  */
-export function addZoneGeometry(G, c, z, D) {
+export function addZoneGeometry(G, c, z, D, drawerD = D) {
   if (z.shelfBelow) G.panel('part.zoneShelf', 'shelf', c.x, z.bottom - T, 0, c.w, T, D - SHELF_SETBACK);
   if (z.type === 'shelves') {
     const gap = (z.h - z.cnt * T) / (z.cnt + 1);
@@ -163,10 +163,11 @@ export function addZoneGeometry(G, c, z, D) {
     const hw = Math.min(c.w * HANDLE_W_RATIO, HANDLE_MAX_W);
     for (let k = 0; k < z.cnt; k++) {
       const y = z.bottom + z.gapBottom + (fh + GAP) * k;
-      const box = drawerBox(c.w, fh, D);
-      addDrawerGeometry(G, box, c.x, y, D - frontT, () => {
-        G.panel('part.drawerFront', 'front', c.x + GAP, y, D - frontT, c.w - 2 * GAP, fh, frontT);
-        G.hardware('part.handle', 'handle', c.x + c.w / 2 - hw / 2, y + fh * 0.62, D, hw, HANDLE_H, HANDLE_D);
+      const box = drawerBox(c.w, fh, drawerD);
+      const frontZ = drawerD - frontT;
+      addDrawerGeometry(G, box, c.x, y, frontZ, () => {
+        G.panel('part.drawerFront', 'front', c.x + GAP, y, frontZ, c.w - 2 * GAP, fh, frontT);
+        G.hardware('part.handle', 'handle', c.x + c.w / 2 - hw / 2, y + fh * 0.62, drawerD, hw, HANDLE_H, HANDLE_D);
       });
     }
   }

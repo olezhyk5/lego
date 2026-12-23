@@ -36,7 +36,7 @@ export function modelGeometry(s, L) {
   const rodZ = rodDepths(L.secs, D);
   L.secs.forEach(c =>
     c.zones.forEach(z => {
-      addZoneGeometry(G, c, z, D);
+      addZoneGeometry(G, c, z, D, L.drawerD);
       if (z.type === 'rod') addRodGeometry(G, c, z.top, rodZ.get(z) ?? D / 2, z.rodColor);
       if (z.type === 'pulloutRod') addPulloutRodGeometry(G, c, z.top, D, z.rodColor);
     }),

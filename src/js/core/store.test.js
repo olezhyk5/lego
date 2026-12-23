@@ -1,6 +1,6 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { STORAGE_KEY, LEGACY_STORAGE_KEYS, PRESET_STORAGE_KEY } from '../config/constants.js';
-import { preset, presetProject, kitchenPreset } from './test-fixtures.js';
+import { shippedPreset as preset, shippedProject as presetProject, kitchenPreset } from './test-fixtures.js';
 import { createStore, parseProject } from './store.js';
 import { localStorageAdapter, memoryStorage } from './storage.js';
 import { presetIds } from './presets.js';

@@ -5,7 +5,7 @@ export const PRESETS = {
       W: 1200,
       H: 1800,
       D: 350,
-      plinth: 60,
+      plinth: 100,
       sections: [
         { width: 'auto', zones: [{ type: 'shelves', count: 3, height: 'auto' }] },
         { width: 'auto', zones: [{ type: 'shelves', count: 3, height: 'auto' }] },
@@ -18,7 +18,7 @@ export const PRESETS = {
       W: 800,
       H: 2000,
       D: 300,
-      plinth: 60,
+      plinth: 100,
       sections: [
         { width: 'auto', zones: [{ type: 'shelves', count: 4, height: 'auto' }] },
         { width: 'auto', zones: [{ type: 'shelves', count: 4, height: 'auto' }] },
@@ -30,7 +30,7 @@ export const PRESETS = {
       W: 1200,
       H: 1500,
       D: 400,
-      plinth: 60,
+      plinth: 100,
       sections: [
         {
           width: 'auto',

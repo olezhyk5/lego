@@ -7,10 +7,17 @@ import { clone } from '../utils/helpers.js';
 import { createProject } from './project-format.js';
 
 // Дані пресета шафи (поля без version/type); over — перевизначені поля
-export const preset = (name, over = {}) => ({ ...clone(PRESETS[name].data), ...over });
+// Висоти цоколя, під які пораховані очікування в тестах: не залежать від типових значень пресетів
+const PLINTH_H = { wardrobe: 80, wardrobe2: 80, komod: 60, tumba: 0, penal: 80 };
+
+export const preset = (name, over = {}) => ({ ...clone(PRESETS[name].data), plinth: PLINTH_H[name], ...over });
 
 // Пресет шафи як проєкт поточної версії формату (version + type)
 export const presetProject = (name, over = {}) => createProject('wardrobe', preset(name, over));
+
+// Дані й проєкт пресета так, як їх віддає застосунок (без фіксованих висот) — для тестів пресетів і сховища
+export const shippedPreset = name => clone(PRESETS[name].data);
+export const shippedProject = name => createProject('wardrobe', shippedPreset(name));
 
 // Основа «цоколь» (боковини до підлоги) — для тестів кришки й корпусу на пресетах, де за замовчуванням ніжки
 export const PLINTH = { base: 'plinth' };

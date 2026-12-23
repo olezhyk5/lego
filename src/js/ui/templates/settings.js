@@ -76,6 +76,17 @@ export const sidesSettings = settings => `${sideCheck('sideLeft', 'settings.side
   ${sideCheck('sideRight', 'settings.sideRight', settings.sides.right)}
   <p class="hint">${t('settings.sidesHint')}</p>`;
 
+// Розділ «Цоколь» (ui/plinth-settings.js): висота основи й регульовані опори
+export const plinthSettingsForm = (height, legs, max) => `<div class="field-grid">
+    <label class="field">${t('plinthSettings.height')}
+      <input class="input" type="number" inputmode="numeric" min="0" max="${max}" data-field="plinth" value="${height}">
+    </label>
+  </div>
+  <label class="check">
+    <input class="check__input" type="checkbox" data-field="baseLegs"${legs ? ' checked' : ''}>
+    <span>${t('plinthSettings.legs')}</span>
+  </label>`;
+
 const tabId = (uid, id) => `${uid}-settings-tab-${id}`;
 const panelId = (uid, id) => `${uid}-settings-${id}`;
 

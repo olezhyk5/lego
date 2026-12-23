@@ -5,7 +5,7 @@ import { msg } from '../../common/msg.js';
 import { layoutSections, sectionLegRows, drawerFront, hasShelfBelow } from '../../common/sections.js';
 import { legsLowWarning } from '../../common/legs.js';
 import { SIDE_FOOT_OUT } from '../../common/side-feet.js';
-import { SLIDING_RECESS } from './constants.js';
+import { SLIDING_RECESS, HINGED_RECESS, DEFAULT_HINGED_STYLE } from './constants.js';
 import { pulloutRodWarnings } from './pullout-rod.js';
 import { rodLength, ROD_MAX_LEN } from './rod.js';
 import { topZoneOf, topZoneWarnings } from './top-zone.js';
@@ -29,9 +29,14 @@ export function computeLayout(s) {
   const n = s.sections.length;
   if (s.W < 300 || s.H < 300 || s.D < 200) errs.push(msg('check.tooSmall'));
 
-  const C = carcass(s, SIDE_FOOT_OUT); // боковини на ніжках у торці (core/common/side-feet.js)
-  // глибина наповнення від задньої площини корпусу; корпус завжди на всю глибину D
-  const inD = s.D - (s.doors === 'sliding' ? SLIDING_RECESS : 0);
+  const framed = s.doors === 'hinged' && (s.hingedStyle ?? DEFAULT_HINGED_STYLE) === 'visible';
+  // боковини на ніжках у торці (core/common/side-feet.js); боковини й кришка завжди на всю глибину D
+  const C = carcass(s, SIDE_FOOT_OUT, framed ? HINGED_RECESS : 0);
+  // глибина наповнення від задньої площини корпусу
+  const recess = s.doors === 'sliding' ? SLIDING_RECESS : framed ? HINGED_RECESS : 0;
+  const inD = s.D - recess;
+  // передня площина фасадів шухляд: за розсувними — з наповненням, інакше — край боковин
+  const drawerD = s.doors === 'sliding' ? inD : s.D;
   const y0 = C.bottomY + T,
     yTop = s.H - C.topT,
     Hin = yTop - y0;
@@ -39,12 +44,17 @@ export function computeLayout(s) {
   if (topZone) warns.push(...topZoneWarnings(topZone, { double: C.double, sections: n }));
   // верх і висота секцій (і перегородок): до кришки або до полиці спільної верхньої зони
   const secTop = topZone ? topZone.bottom - T : yTop;
-  const { secs, innerW, secH } = layoutSections(s, { y0, secTop, inD, zoneWarnings: rodWarnings }, errs, warns);
+  const { secs, innerW, secH } = layoutSections(
+    s,
+    { y0, secTop, inD, drawerD, zoneWarnings: rodWarnings },
+    errs,
+    warns,
+  );
   const legs = C.base === 'legs' && s.plinth > 0 ? sectionLegRows(s.W, secs) : [];
   if (C.base === 'legs') {
     const low = legsLowWarning(s.plinth);
     if (low) warns.push(low);
   }
   const bounds = { W: s.W, H: s.H, D: s.D };
-  return { secs, innerW, Hin, y0, yTop, secH, topZone, inD, carcass: C, legs, bounds, errs, warns };
+  return { secs, innerW, Hin, y0, yTop, secH, topZone, inD, drawerD, carcass: C, legs, bounds, errs, warns };
 }

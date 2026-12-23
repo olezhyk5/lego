@@ -114,8 +114,8 @@ describe('звіт і модель за settings.back', () => {
   it('без стінки видимої кромки більше на задні торці', () => {
     const base = edgeMm(projectReport(s).P.panels, 'pvc1');
     const without = edgeMm(projectReport(off).P.panels, 'pvc1');
-    // боковини 2 × 1792, кришка 1164, дно 1164, перегородки 2 × 1704, полиці 3 × 376 і знімні 6 × 374
-    expect(without - base).toBe(2 * 1792 + 1164 + 1164 + 2 * 1704 + 3 * 376 + 6 * 374);
+    // боковини 2 × 1792, кришка 1164, дно 1164, перегородки 2 × 1664 (1800 - 100 - 18 - 18), полиці 3 × 376 і знімні 6 × 374
+    expect(without - base).toBe(2 * 1792 + 1164 + 1164 + 2 * 1664 + 3 * 376 + 6 * 374);
   });
 
   it('без стінки — без ДВП у підсумку листів і без боксу в моделі', () => {
@@ -131,9 +131,9 @@ describe('звіт і модель за settings.back', () => {
     const boxes = s => projectGeometry(s, getType(s.type).layout(s)).boxes.filter(b => b.key === 'part.drawerZoneBack');
     expect(plates(k)).toEqual([]);
     expect(boxes(k)).toEqual([]);
-    // комод 1000 × 900 × 450 на цоколі 60: одна секція 1000 - 2*18 = 964, ряд шухляд від дна до кришки
-    // 900 - 60 - 18 - 18 = 804
-    expect(plates(kOff)).toMatchObject([{ mat: 'chipboard', a: 804, b: 964, q: 1 }]);
+    // комод 1000 × 900 × 450 на цоколі 100: одна секція 1000 - 2*18 = 964, ряд шухляд від дна до кришки
+    // 900 - 100 - 18 - 18 = 764
+    expect(plates(kOff)).toMatchObject([{ mat: 'chipboard', a: 764, b: 964, q: 1 }]);
     expect(boxes(kOff)).toHaveLength(1);
     // задня площина плити врівень із задньою площиною корпусу (z = 0)
     expect(boxes(kOff)[0]).toMatchObject({ z: 0, d: 18 });

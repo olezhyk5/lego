@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { PRESETS } from './presets.js';
 import { T } from '../../../config/constants.js';
 import { carcass } from '../../common/carcass.js';
 import { computeLayout, drawerFront } from './layout.js';
@@ -163,6 +164,7 @@ describe('carcass — кришка', () => {
       floorY: 0, // без lift — від підлоги
       plinthH: 80,
       bottomY: 80, // дно на цоколі
+      bottomD: 600, // дно на всю глибину
     });
   });
 
@@ -362,4 +364,9 @@ describe('drawerFront — зазори по краях зони', () => {
   it('на стику із сусідньою зоною шухляд — половина зазору', () => {
     expect(drawerFront(400, 2, 4.5)).toBe(196.25); // (400 - 4.5 - 3) / 2
   });
+});
+
+it('типова висота цоколя в пресетах — 100, тумба — без основи', () => {
+  const heights = Object.fromEntries(Object.entries(PRESETS).map(([id, p]) => [id, p.data.plinth]));
+  expect(heights).toEqual({ wardrobe: 100, wardrobe2: 100, komod: 100, tumba: 0, penal: 100 });
 });

@@ -1,5 +1,5 @@
 import { TOP_MOUNTS, TOP_OVERHANG_SIDES, CARCASS_BASES } from '../../../config/constants.js';
-import { ZONE_TYPES, COUNTABLE_ZONES, DOOR_TYPES } from './constants.js';
+import { ZONE_TYPES, COUNTABLE_ZONES, DOOR_TYPES, HINGED_STYLES } from './constants.js';
 import { runValidation, isPlainObject } from '../../validate.js';
 import { normalizeSections } from '../../common/sections.js';
 import { ROD_COLORS } from './rod.js';
@@ -49,6 +49,8 @@ export function normalizeWardrobe(s, check) {
   if (s.top !== undefined && isPlainObject(s.top)) out.top = normalizeTop(s.top, check);
   else if (s.top !== undefined) check.object(s.top, ['top'], field('top'));
   if (s.doors !== undefined && check.oneOf(s.doors, DOOR_TYPES, ['doors'], field('doors'))) out.doors = s.doors;
+  if (s.hingedStyle !== undefined && check.oneOf(s.hingedStyle, HINGED_STYLES, ['hingedStyle'], field('hingedStyle')))
+    out.hingedStyle = s.hingedStyle;
   if (s.topZone !== undefined && check.object(s.topZone, ['topZone'], field('topZone'))) {
     const { height } = s.topZone;
     if (check.number(height, ['topZone', 'height'], field('topZoneHeight'), 1, MAX_MM)) out.topZone = { height };

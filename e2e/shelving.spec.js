@@ -1,11 +1,11 @@
 import { writeFileSync } from 'node:fs';
-import { test, expect, open, ref, download, expectGolden } from './fixtures.js';
+import { test, expect, open, ref, download, expectGolden, expectPlinth } from './fixtures.js';
 
 // Очікування задані тут, а не імпортом з src: тест має ловити й випадкові зміни пресетів.
 const PRESETS = {
-  open: { W: 1200, H: 1800, D: 350, plinth: 60, sections: 3 },
-  books: { W: 800, H: 2000, D: 300, plinth: 60, sections: 2 },
-  drawers: { W: 1200, H: 1500, D: 400, plinth: 60, sections: 2 },
+  open: { W: 1200, H: 1800, D: 350, plinth: 100, sections: 3 },
+  books: { W: 800, H: 2000, D: 300, plinth: 100, sections: 2 },
+  drawers: { W: 1200, H: 1500, D: 400, plinth: 100, sections: 2 },
 };
 
 const preset = (page, key) => page.click(`[data-preset="shelving.${key}"]`);
@@ -17,7 +17,8 @@ test.beforeEach(async ({ page }) => open(page));
 test('пресети стелажа заповнюють габарити й секції', async ({ page }) => {
   for (const [key, p] of Object.entries(PRESETS)) {
     await preset(page, key);
-    for (const k of ['W', 'H', 'D', 'plinth']) await expect(page.locator(ref(k))).toHaveValue(String(p[k]));
+    for (const k of ['W', 'H', 'D']) await expect(page.locator(ref(k))).toHaveValue(String(p[k]));
+    await expectPlinth(page, p.plinth);
     await expect(sections(page)).toHaveCount(p.sections);
     await expect(page.locator(`[data-preset="shelving.${key}"]`)).toHaveAttribute('aria-pressed', 'true');
     // розділів кришки й дверей шафи в налаштуваннях немає

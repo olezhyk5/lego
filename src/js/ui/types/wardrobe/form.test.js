@@ -142,6 +142,72 @@ describe('форма шафи', () => {
     expect(field('[data-field="doors"]:checked').value).toBe('sliding');
   });
 
+  it('тип розпашних дверей: список видно лише для розпашних', () => {
+    openSettings('doors');
+    const row = () => field('[data-hinged]');
+    expect(row().hidden).toBe(true);
+    click(field('[data-field="doors"][value="hinged"]'));
+    expect(row().hidden).toBe(false);
+    expect([...field('[data-field="hingedStyle"]').options].map(o => o.textContent)).toEqual([
+      'Видимі боковини і кришка',
+      'Приховані боковини і кришка',
+    ]);
+    click(field('[data-field="doors"][value="sliding"]'));
+    expect(row().hidden).toBe(true);
+  });
+
+  it('тип розпашних дверей: типовий у проєкт не пишеться, «Видимі» — зберігається', () => {
+    openSettings('doors');
+    click(field('[data-field="doors"][value="hinged"]'));
+    click(ref('modalSubmit'));
+    expect(store.state.doors).toBe('hinged');
+    expect(store.state).not.toHaveProperty('hingedStyle');
+    openSettings('doors');
+    expect(field('[data-field="hingedStyle"]').value).toBe('hidden');
+    typeInto(field('[data-field="hingedStyle"]'), 'visible', 'change');
+    click(ref('modalSubmit'));
+    expect(store.state.hingedStyle).toBe('visible');
+    openSettings('doors');
+    expect(field('[data-field="hingedStyle"]').value).toBe('visible');
+    typeInto(field('[data-field="hingedStyle"]'), 'hidden', 'change');
+    click(ref('modalSubmit'));
+    expect(store.state).not.toHaveProperty('hingedStyle');
+  });
+
+  it('цоколь: у сайдбарі його немає, у налаштуваннях — висота й опори з проєкту', () => {
+    expect(ref('plinth')).toBeNull();
+    expect(ref('baseLegs')).toBeNull();
+    openSettings('plinth');
+    expect(field('[data-field="plinth"]').value).toBe('100');
+    expect(field('[data-field="baseLegs"]').checked).toBe(true); // wardrobe2 — на опорах
+  });
+
+  it('опори: на тумбі (цоколь 0) вмикання піднімає основу до 100; у проєкт — після «Зберегти»', () => {
+    store.setProject(presetProject('wardrobe.tumba'), 'wardrobe.tumba');
+    openSettings('plinth');
+    click(field('[data-field="baseLegs"]'));
+    expect(field('[data-field="plinth"]').value).toBe('100');
+    expect(store.state.plinth).toBe(0);
+    click(ref('modalSubmit'));
+    expect(store.state).toMatchObject({ base: 'legs', plinth: 100 });
+
+    // вимкнули — поля немає (= цоколь), висота лишається
+    openSettings('plinth');
+    click(field('[data-field="baseLegs"]'));
+    click(ref('modalSubmit'));
+    expect('base' in store.state).toBe(false);
+    expect(store.state.plinth).toBe(100);
+  });
+
+  it('опори при достатній висоті: висота не змінюється', () => {
+    openSettings('plinth');
+    typeInto(field('[data-field="plinth"]'), '90');
+    click(field('[data-field="baseLegs"]')); // вимкнути
+    click(field('[data-field="baseLegs"]')); // увімкнути
+    click(ref('modalSubmit'));
+    expect(store.state.plinth).toBe(90);
+  });
+
   it('«Зберегти» без змін не додає кришку й двері в проєкт', () => {
     const before = structuredClone(store.state);
     openSettings('top');
@@ -203,36 +269,6 @@ describe('форма шафи', () => {
     typeInto(ref('W'), '1300');
     expect(store.state.W).toBe(1300);
     expect(app.update).toHaveBeenLastCalledWith(false);
-  });
-
-  it('опори: галочка з пресета; на тумбі (цоколь 0) вмикання піднімає основу до 100', () => {
-    const toggle = on => {
-      ref('baseLegs').checked = on;
-      ref('baseLegs').dispatchEvent(new Event('change', { bubbles: true }));
-    };
-    expect(ref('baseLegs').checked).toBe(true); // wardrobe2 — на опорах
-
-    store.setProject(presetProject('wardrobe.tumba'), 'wardrobe.tumba');
-    form.sync();
-    expect(ref('baseLegs').checked).toBe(false);
-    toggle(true);
-    expect(store.state).toMatchObject({ base: 'legs', plinth: 100 });
-    expect(ref('plinth').value).toBe('100');
-    expect(app.update).toHaveBeenLastCalledWith(false);
-
-    // вимкнули — поля немає (= цоколь), висота лишається
-    toggle(false);
-    expect('base' in store.state).toBe(false);
-    expect(store.state.plinth).toBe(100);
-  });
-
-  it('опори при достатній висоті: висота не змінюється', () => {
-    typeInto(ref('plinth'), '90');
-    ref('baseLegs').checked = false;
-    ref('baseLegs').dispatchEvent(new Event('change'));
-    ref('baseLegs').checked = true;
-    ref('baseLegs').dispatchEvent(new Event('change'));
-    expect(store.state.plinth).toBe(90);
   });
 
   it('ширина секції: число або порожньо = auto', () => {

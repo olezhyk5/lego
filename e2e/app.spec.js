@@ -1,14 +1,14 @@
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { test, expect, open, ref, download, expectGolden } from './fixtures.js';
+import { test, expect, open, ref, download, expectGolden, expectPlinth } from './fixtures.js';
 
 // Очікування задані тут, а не імпортом з src: тест має ловити й випадкові зміни пресетів.
 const PRESETS = {
-  wardrobe: { W: 1800, H: 2400, D: 600, plinth: 80, sections: 3 },
-  wardrobe2: { W: 1200, H: 2200, D: 600, plinth: 80, sections: 2 },
-  komod: { W: 1000, H: 900, D: 450, plinth: 60, sections: 1 },
+  wardrobe: { W: 1800, H: 2400, D: 600, plinth: 100, sections: 3 },
+  wardrobe2: { W: 1200, H: 2200, D: 600, plinth: 100, sections: 2 },
+  komod: { W: 1000, H: 900, D: 450, plinth: 100, sections: 1 },
   tumba: { W: 600, H: 700, D: 400, plinth: 0, sections: 1 },
-  penal: { W: 450, H: 2100, D: 400, plinth: 80, sections: 1 },
+  penal: { W: 450, H: 2100, D: 400, plinth: 100, sections: 1 },
 };
 
 const preset = (page, key) => page.click(`[data-preset="wardrobe.${key}"]`);
@@ -21,7 +21,8 @@ test.beforeEach(async ({ page }) => open(page));
 test('пресети заповнюють габарити й секції', async ({ page }) => {
   for (const [key, p] of Object.entries(PRESETS)) {
     await preset(page, key);
-    for (const k of ['W', 'H', 'D', 'plinth']) await expect(page.locator(ref(k))).toHaveValue(String(p[k]));
+    for (const k of ['W', 'H', 'D']) await expect(page.locator(ref(k))).toHaveValue(String(p[k]));
+    await expectPlinth(page, p.plinth);
     await expect(sections(page)).toHaveCount(p.sections);
     await expect(page.locator(`[data-preset="wardrobe.${key}"]`)).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('[data-preset][aria-pressed="true"]')).toHaveCount(1);
@@ -138,8 +139,11 @@ test('збереження й відкриття JSON', async ({ page }, info) =
 
 test('файл старого формату (v1) відкривається', async ({ page }) => {
   await page.setInputFiles(ref('fileIn'), join(import.meta.dirname, 'files/v1-komod.json'));
-  for (const k of ['W', 'H', 'D', 'plinth']) await expect(page.locator(ref(k))).toHaveValue(String(PRESETS.komod[k]));
-  await expect(page.locator('[data-preset="wardrobe.komod"]')).toHaveAttribute('aria-pressed', 'true');
+  for (const k of ['W', 'H', 'D']) await expect(page.locator(ref(k))).toHaveValue(String(PRESETS.komod[k]));
+  // висота цоколя — з файлу, а не типова з пресета
+  await expectPlinth(page, 60);
+  // пресет комода має вже інший цоколь, тож жоден пресет не підсвічений
+  await expect(page.locator('[data-preset][aria-pressed="true"]')).toHaveCount(0);
   const json = await download(page, ref('saveJson'));
   expect(JSON.parse(json.text)).toMatchObject({ version: 2, type: 'wardrobe' });
 });

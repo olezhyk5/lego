@@ -10,7 +10,7 @@ import {
   presetTypes,
   DEFAULT_PRESET,
 } from './presets.js';
-import { presetProject as wardrobePreset } from './test-fixtures.js';
+import { shippedProject as wardrobePreset } from './test-fixtures.js';
 import { PRESETS } from './types/wardrobe/presets.js';
 
 describe('пресети', () => {

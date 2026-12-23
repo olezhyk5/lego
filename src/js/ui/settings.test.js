@@ -120,6 +120,7 @@ describe('розділи', () => {
   });
 
   it('ліворуч розділи, вибрано перший — «Кромка ДСП»; панель вибраного видима', () => {
+    // «Цоколь» — не спільний розділ: його дають форми шафи й стелажа
     expect($$('[data-settings-tab]').map(b => b.textContent)).toEqual(['Кромка ДСП', 'Задня стінка', 'Боковини']);
     expect(tab('edges').getAttribute('aria-selected')).toBe('true');
     expect(panel('edges').hidden).toBe(false);

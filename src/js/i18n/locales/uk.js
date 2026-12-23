@@ -27,8 +27,6 @@ export default {
     width: 'Ширина',
     height: 'Висота',
     depth: 'Глибина',
-    plinth: 'Цоколь',
-    baseLegs: 'Регульовані опори',
     sections: 'Секції (зліва направо)',
     addSection: '+ Додати секцію',
     topZone: 'Спільна верхня зона',
@@ -201,7 +199,12 @@ export default {
     sliding: 'Розсувні двері',
     hinged: 'Розпашні двері',
   },
+  hingedStyle: {
+    visible: 'Видимі боковини і кришка',
+    hidden: 'Приховані боковини і кришка',
+  },
   doorSettings: {
+    hingedStyle: 'Тип розпашних дверей',
     type: 'Тип дверей',
   },
   settings: {
@@ -225,8 +228,13 @@ export default {
     sideLeft: 'Ліва боковина видима',
     sideRight: 'Права боковина видима',
     sidesHint: 'Невидима боковина — та, що прилягає до стіни або іншого меблевого виробу.',
+    plinth: 'Цоколь',
     top: 'Кришка',
     doors: 'Двері',
+  },
+  plinthSettings: {
+    height: 'Висота цоколя, мм',
+    legs: 'Регульовані опори',
   },
   topSettings: {
     double: 'Потовщена кришка (2 плити)',
@@ -482,6 +490,7 @@ export default {
       topOverhang: 'Виступи кришки',
       topOverhangSide: 'Виступ кришки ({side})',
       doors: 'Тип дверей',
+      hingedStyle: 'Тип розпашних дверей',
       topZone: 'Спільна верхня зона',
       topZoneHeight: 'Висота верхньої зони',
       sections: 'Секції',

@@ -21,6 +21,11 @@ describe('validateWardrobe', () => {
     expect(res.ok && res.project.base).toBe('legs');
   });
 
+  it.each(['visible', 'hidden'])('тип розпашних дверей %s зберігається', hingedStyle => {
+    const res = validateWardrobe({ ...base(), doors: 'hinged', hingedStyle });
+    expect(res.ok && res.project.hingedStyle).toBe(hingedStyle);
+  });
+
   it.each(['none', 'sliding', 'hinged'])('тип дверей %s зберігається', doors => {
     const res = validateWardrobe({ ...base(), doors });
     expect(res.ok && res.project.doors).toBe(doors);
@@ -43,6 +48,7 @@ describe('validateWardrobe', () => {
     ['D > 10000', p => (p.D = 10001), ['validate.range', ['D']]],
     ['plinth від’ємний', p => (p.plinth = -1), ['validate.range', ['plinth']]],
     ['base невідома', p => (p.base = 'wheels'), ['validate.enum', ['base']]],
+    ['hingedStyle невідомий', p => (p.hingedStyle = 'framed'), ['validate.enum', ['hingedStyle']]],
     ['doors невідомий', p => (p.doors = 'folding'), ['validate.enum', ['doors']]],
     ['top не об’єкт', p => (p.top = 'over'), ['validate.object', ['top']]],
     ['top.mount невідомий', p => (p.top = { mount: 'under' }), ['validate.enum', ['top', 'mount']]],

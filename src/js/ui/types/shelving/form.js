@@ -1,9 +1,9 @@
 import { ZONE_TYPES, COUNTABLE_ZONES } from '../../../core/types/shelving/constants.js';
-import { LEGS_MIN_H, LEGS_DEFAULT_H } from '../../../core/common/legs.js';
 import { initSections } from '../../sections.js';
+import { plinthSection } from '../../plinth-settings.js';
 import { DIMS, setupMarkup, mainMarkup } from './templates.js';
 
-// Форма стелажа: габарити, основа, секції й зони (задня стінка — у налаштуваннях проєкту, ui/settings.js). Контракт форми — див. ui/forms.js.
+// Форма стелажа: габарити, секції й зони (цоколь і задня стінка — у налаштуваннях проєкту, ui/settings.js). Контракт форми — див. ui/forms.js.
 
 function bind({ store, ref, update, fit }) {
   DIMS.forEach(({ id }) =>
@@ -14,16 +14,6 @@ function bind({ store, ref, update, fit }) {
     }),
   );
   ['W', 'H', 'D'].forEach(k => ref(k).addEventListener('change', fit));
-
-  // Основа: без галочки поля base немає (= цоколь). Ніжки нижчі за мінімум не вмикаємо: піднімаємо основу.
-  ref('baseLegs').addEventListener('change', e => {
-    const s = store.state;
-    if (e.target.checked) {
-      s.base = 'legs';
-      if (s.plinth < LEGS_MIN_H) ref('plinth').value = s.plinth = LEGS_DEFAULT_H;
-    } else delete s.base;
-    update(false);
-  });
 }
 
 /** @type {import('../../forms.js').CreateForm} */
@@ -37,9 +27,9 @@ export function createShelvingForm({ setup, main }, app) {
   return {
     sync() {
       DIMS.forEach(({ id }) => (ref(id).value = store.state[id]));
-      ref('baseLegs').checked = store.state.base === 'legs';
     },
     render: L => sections.render(L),
     refresh: L => sections.refresh(L),
+    settingsSections: () => [plinthSection(app)],
   };
 }

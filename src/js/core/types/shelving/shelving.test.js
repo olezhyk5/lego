@@ -7,7 +7,14 @@ import { PRESETS } from './presets.js';
 import { noEdges } from '../../test-fixtures.js';
 import { drawerRuns } from '../../common/sections.js';
 
-const preset = (id, extra = {}) => ({ version: 2, type: 'shelving', ...structuredClone(PRESETS[id].data), ...extra });
+// plinth: 60 — висота, під яку пораховані очікування (типова в пресетах інша)
+const preset = (id, extra = {}) => ({
+  version: 2,
+  type: 'shelving',
+  ...structuredClone(PRESETS[id].data),
+  plinth: 60,
+  ...extra,
+});
 const specOf = s => partsList(s, computeLayout(s));
 const panel = (P, key) => noEdges(P.panels).filter(p => p.key === key);
 const item = (P, key) => P.items.find(i => i.key === key);
@@ -144,4 +151,8 @@ describe('validateShelving', () => {
     expect(res.ok && 'back' in res.project).toBe(false);
     expect(res.ok && 'top' in res.project).toBe(false);
   });
+});
+
+it('типова висота цоколя в пресетах — 100', () => {
+  Object.values(PRESETS).forEach(p => expect(p.data.plinth).toBe(100));
 });

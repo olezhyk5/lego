@@ -42,3 +42,11 @@ export function expectGolden(name, text) {
   }
   expect(text, `еталон ${name} (оновити: npm run test:e2e:golden)`).toBe(readFileSync(file, 'utf8'));
 }
+
+// Висота цоколя живе в попапі «Налаштування»: відкрити, перевірити, закрити без змін
+export async function expectPlinth(page, height) {
+  await page.click(ref('settings'));
+  await expect(page.locator('[data-field="plinth"]')).toHaveValue(String(height));
+  await page.keyboard.press('Escape');
+  await expect(page.locator(ref('modal'))).toBeHidden();
+}

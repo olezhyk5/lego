@@ -25,7 +25,7 @@ export function partsList(s, L) {
   if (L.topZone) P.panel('part.topZoneShelf', L.topZone.w, L.inD - SHELF_SETBACK, 1);
   L.secs.forEach(c =>
     c.zones.forEach(z => {
-      addZoneParts(P, c, z, L.inD);
+      addZoneParts(P, c, z, L.inD, L.drawerD);
       if (z.type === 'rod') addRodParts(P, c.w, z.rodColor);
       if (z.type === 'pulloutRod') {
         const size = msg('itemSize.pulloutRod', { l: pulloutRodLength(L.inD) });
