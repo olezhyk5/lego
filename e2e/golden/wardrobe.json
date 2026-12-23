@@ -4,7 +4,7 @@
   "W": 1800,
   "H": 2400,
   "D": 600,
-  "plinth": 80,
+  "plinth": 100,
   "base": "legs",
   "sections": [
     {

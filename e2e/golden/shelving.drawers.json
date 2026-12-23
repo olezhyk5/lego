@@ -4,7 +4,7 @@
   "W": 1200,
   "H": 1500,
   "D": 400,
-  "plinth": 60,
+  "plinth": 100,
   "sections": [
     {
       "width": "auto",
