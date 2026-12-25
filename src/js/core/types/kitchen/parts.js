@@ -3,6 +3,7 @@ import { round } from '../../../utils/helpers.js';
 import { partsBuilder } from '../../common/parts-builder.js';
 import { msg } from '../../common/msg.js';
 import { drawerBox, drawerFrontHoles, addDrawerParts } from '../../common/drawers.js';
+import { runnerOf } from '../../common/runners.js';
 import { legCount, addLegParts } from '../../common/legs.js';
 import { isNiche, isTall, hingesFor } from './base-module.js';
 import { RAIL_W } from './constants.js';
@@ -84,7 +85,7 @@ export function partsList(s, L) {
     if (m.removableShelves) addRemovableShelfParts(P, inner(m), m.depth - SHELF_SETBACK, m.removableShelves.length);
   });
   // фасад шухляди — з отворами під шурупи до корпусу шухляди
-  const drawerOf = (m, f) => drawerBox(inner(m), f.h, m.depth);
+  const drawerOf = (m, f) => drawerBox(inner(m), f.h, m.depth, runnerOf(s));
   withFronts.forEach(m =>
     m.fronts.forEach(f =>
       f.key === 'part.drawerFront'

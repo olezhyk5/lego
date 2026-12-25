@@ -2,6 +2,7 @@ import { T, GAP } from '../../../config/constants.js';
 import { round } from '../../../utils/helpers.js';
 import { msg } from '../../common/msg.js';
 import { drawerWarnings, drawerDepth } from '../../common/drawers.js';
+import { runnerOf } from '../../common/runners.js';
 import { LEG, legRows } from '../../common/legs.js';
 import { MODULE_COUNT, DEFAULT_COUNT, SINK_TWO_DOORS_FROM, TALL_TYPES, DOOR_MAX_W } from './constants.js';
 
@@ -55,7 +56,7 @@ export function layoutBaseModule(s, m, { x, no, freeL, freeR, y0, Hin, errs, war
     for (let k = 0; k < cnt; k++)
       fronts.push({ key: 'part.drawerFront', x: x + GAP, y: y0 + GAP + k * (fh + GAP), w: w - 2 * GAP, h: fh });
     if (fh < 100) warns.push(msg('check.drawerSmall', { name, h: round(fh) }));
-    warns.push(...drawerWarnings({ name, frontW: w - 2 * GAP, depth: drawerDepth(s.D) }));
+    warns.push(...drawerWarnings({ name, frontW: w - 2 * GAP, depth: drawerDepth(s.D), runner: runnerOf(s) }));
   }
   // ніша на вільному краю ряду: додаткова боковина назовні (ширина ніші не змінюється), щоб стільниця не висіла
   const sideL = isNiche(m) && freeL;

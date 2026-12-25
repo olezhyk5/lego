@@ -48,9 +48,10 @@ describe('projectReport — виробничі попередження', () => 
 describe('projectReport — елементи', () => {
   it('шурупи задньої стінки й тримачів штанги, конфірмати й шурупи шухляд — поряд у кінці елементів', () => {
     const keys = projectReport(presetProject('wardrobe', PLINTH)).P.items.map(i => i.key);
-    expect(keys.slice(-5)).toEqual([
+    expect(keys.slice(-6)).toEqual([
       'part.backScrew',
       'part.rodScrew',
+      'part.runnerScrew',
       'part.drawerConfirmat',
       'part.drawerBottomScrew',
       'part.drawerFrontScrew',

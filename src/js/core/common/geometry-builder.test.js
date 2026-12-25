@@ -41,3 +41,22 @@ describe('geometryBuilder — рухомі групи', () => {
     expect('move' in boxes[0]).toBe(false);
   });
 });
+
+describe('bore — отвір із запасним місцем', () => {
+  const hole = { y: 100, z: 200, axis: 'x', d: 2.5, depth: 8 };
+  const alt = { z: 191 };
+
+  it('навпроти (з іншої пласті тієї ж плити) вже є отвір — береться запасне місце', () => {
+    const G = geometryBuilder();
+    G.bore({ ...hole, x: 582, dir: 1 }, alt); // плита 582–600, навпроти ще нічого
+    G.bore({ ...hole, x: 600, dir: -1 }, alt); // інша пласть тієї ж плити
+    expect(G.result().bores.map(b => b.z)).toEqual([200, 191]);
+  });
+
+  it('отвори в різних плитах не заважають', () => {
+    const G = geometryBuilder();
+    G.bore({ ...hole, x: 582, dir: 1 }, alt);
+    G.bore({ ...hole, x: 900, dir: -1 }, alt);
+    expect(G.result().bores.map(b => b.z)).toEqual([200, 200]);
+  });
+});

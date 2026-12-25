@@ -40,6 +40,7 @@ describe('попап налаштувань', () => {
       edges: { visible: 1, hidden: 0.4 },
       back: { enabled: true, color: 'white' },
       sides: { left: true, right: true },
+      drawers: { runner: 'modernSlide3d' },
     });
     expect(app.update).toHaveBeenCalledWith(false);
     expect(ref('modal').open).toBe(false);
@@ -78,7 +79,22 @@ describe('попап налаштувань', () => {
       edges: { visible: 1, hidden: 0 },
       back: { enabled: false, color: 'carcass' },
       sides: { left: true, right: true },
+      drawers: { runner: 'modernSlide3d' },
     });
+  });
+
+  it('шухляди: за замовчуванням GTV Modern Slide 3D, вибір → settings.drawers', () => {
+    open();
+    expect($('[data-field="runner"]').value).toBe('modernSlide3d');
+    expect($$('[data-field="runner"] option').map(o => o.textContent)).toEqual([
+      'GTV Versalite Plus',
+      'GTV Modern Slide 3D',
+      'Hettich Quadro V6 5D',
+      'Blum 560F',
+    ]);
+    typeInto($('[data-field="runner"]'), 'blum560f', 'change');
+    save();
+    expect(app.store.state.settings.drawers).toEqual({ runner: 'blum560f' });
   });
 
   it('боковини: за замовчуванням обидві видимі', () => {
@@ -95,6 +111,7 @@ describe('попап налаштувань', () => {
       edges: { visible: 1, hidden: 0 },
       back: { enabled: true, color: 'white' },
       sides: { left: false, right: true },
+      drawers: { runner: 'modernSlide3d' },
     });
   });
 
@@ -121,7 +138,12 @@ describe('розділи', () => {
 
   it('ліворуч розділи, вибрано перший — «Кромка ДСП»; панель вибраного видима', () => {
     // «Цоколь» — не спільний розділ: його дають форми шафи й стелажа
-    expect($$('[data-settings-tab]').map(b => b.textContent)).toEqual(['Кромка ДСП', 'Задня стінка', 'Боковини']);
+    expect($$('[data-settings-tab]').map(b => b.textContent)).toEqual([
+      'Кромка ДСП',
+      'Задня стінка',
+      'Боковини',
+      'Шухляди',
+    ]);
     expect(tab('edges').getAttribute('aria-selected')).toBe('true');
     expect(panel('edges').hidden).toBe(false);
     expect(panel('back').hidden).toBe(true);
@@ -142,6 +164,8 @@ describe('розділи', () => {
     key('ArrowDown');
     expect(panel('sides').hidden).toBe(false);
     key('ArrowDown');
+    expect(panel('drawers').hidden).toBe(false);
+    key('ArrowDown');
     expect(panel('edges').hidden).toBe(false);
   });
 
@@ -153,6 +177,7 @@ describe('розділи', () => {
       edges: { visible: 0.8, hidden: 0 },
       back: { enabled: true, color: 'white' },
       sides: { left: true, right: true },
+      drawers: { runner: 'modernSlide3d' },
     });
   });
 

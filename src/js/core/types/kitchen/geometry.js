@@ -1,6 +1,7 @@
 import { T, SHELF_SETBACK } from '../../../config/constants.js';
 import { geometryBuilder, thickness } from '../../common/geometry-builder.js';
 import { drawerBox, addDrawerGeometry } from '../../common/drawers.js';
+import { runnerOf } from '../../common/runners.js';
 import { LEG, legDepths, addLegGeometry, addClipGeometry } from '../../common/legs.js';
 import { isNiche, isTall, LEG_SIDE_INSET } from './base-module.js';
 import { addSinkGeometry } from './sink.js';
@@ -19,7 +20,7 @@ const APPLIANCE_INSET = 20; // техніка не доходить до зад�
 const APPLIANCE_GLASS = { side: 40, y: 0.15, h: 0.6 }; // скло дверцят техніки: відступ збоку, частки висоти
 
 // Накладні фасади перед корпусом і ручки; шухляди — з корпусом і напрямними
-function addFronts(G, m, innerW, leftX) {
+function addFronts(G, m, innerW, leftX, runner) {
   m.fronts.forEach(f => {
     const drawer = f.key === 'part.drawerFront';
     const add = () => {
@@ -28,7 +29,7 @@ function addFronts(G, m, innerW, leftX) {
       const hy = f.handleY ?? (drawer ? f.y + f.h * 0.62 : f.y + f.h - HANDLE.fromTop);
       G.hardware('part.handle', 'handle', f.x + f.w / 2 - hw / 2, hy, m.depth + T, hw, HANDLE.h, HANDLE.d);
     };
-    if (drawer) addDrawerGeometry(G, drawerBox(innerW, f.h, m.depth), leftX, f.y, m.depth, add);
+    if (drawer) addDrawerGeometry(G, drawerBox(innerW, f.h, m.depth, runner), leftX, f.y, m.depth, add);
     else add();
   });
 }
@@ -97,7 +98,7 @@ function addModule(G, s, L, m, holes) {
   m.removableShelves?.forEach(y =>
     addRemovableShelfGeometry(G, { x: m.x + T, y, w: inner, depth: m.depth - SHELF_SETBACK }),
   );
-  addFronts(G, m, inner, m.x + T);
+  addFronts(G, m, inner, m.x + T, runnerOf(s));
   if (m.legs.length) addLegs(G, s, m);
   if (m.type === 'sink') holes.push(addSinkGeometry(G, { x: m.x, w: m.w, y: yTop + L.worktopSpec.t, D: s.D, H: s.H }));
 }
@@ -121,7 +122,7 @@ function addCorner(G, s, c) {
   addCabinet(G, s, c);
   const inner = c.w - 2 * T;
   c.shelves.forEach(y => G.panel('part.shelf', 'shelf', c.x + T, y, 0, inner, T, s.D - SHELF_SETBACK));
-  addFronts(G, c, inner, c.x + T);
+  addFronts(G, c, inner, c.x + T, runnerOf(s));
   if (c.legs.length) addLegs(G, s, c);
   c.fillers.forEach(f => G.panel('part.filler', 'front', f.x, c.y0, f.z, f.w, s.H, f.d));
 }

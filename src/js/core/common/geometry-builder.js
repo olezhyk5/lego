@@ -1,4 +1,6 @@
 import { MATERIALS, DEFAULT_MATERIAL } from '../../config/materials.js';
+import { T } from '../../config/constants.js';
+import { holesClash } from './hole-fit.js';
 
 /** @typedef {import('../types.js').Geometry} Geometry */
 
@@ -18,6 +20,15 @@ export function geometryBuilder() {
   /** @type {number | null} */
   let move = null; // індекс рухомої групи, яку зараз заповнюємо
   const tag = () => (move === null ? {} : { move });
+  // чи є отвір навпроти b: з іншої пласті тієї ж плити товщиною T
+  const opposed = b =>
+    bores.some(
+      o =>
+        o.axis === b.axis &&
+        o.dir === -b.dir &&
+        Math.abs(o[b.axis] - (b[b.axis] + b.dir * T)) < 0.5 &&
+        holesClash(Math.hypot(...['x', 'y', 'z'].filter(k => k !== b.axis).map(k => o[k] - b[k])), o.d, b.d),
+    );
   return {
     panel(key, look, x, y, z, w, h, d, mat = DEFAULT_MATERIAL, holes = [], notch = null, stack = 1, turn = 0) {
       boxes.push({
@@ -63,9 +74,10 @@ export function geometryBuilder() {
     /**
      * Отвір у пласті чи торці плити під фурнітуру (див. GeometryBore)
      * @param {import('../types.js').GeometryBore} b
+     * @param {Partial<import('../types.js').GeometryBore>} [alt] інше місце, якщо навпроти вже є отвір
      */
-    bore(b) {
-      bores.push(b);
+    bore(b, alt) {
+      bores.push(alt && opposed(b) ? { ...b, ...alt } : b);
     },
     /**
      * Рухома група (шухляда): усе, що додає fn, у 3D висувається разом у напрямку dir на частку travel.

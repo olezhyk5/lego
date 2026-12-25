@@ -8,6 +8,7 @@ export const FASTENERS = [
   'part.rodScrew',
   'part.legScrew',
   'part.clipScrew',
+  'part.runnerScrew',
   'part.drawerConfirmat',
   'part.drawerBottomScrew',
   'part.drawerFrontScrew',

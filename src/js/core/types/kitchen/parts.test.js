@@ -4,7 +4,14 @@ import { partsList, summary, describe as describeModules } from './parts.js';
 import { kitchen as kitchenType } from './index.js';
 import { modelGeometry } from './geometry.js';
 import { annotations } from './annotations.js';
-import { kitchenPreset, kitchen, expectGeometryMatchesParts, noEdges, plainPanels } from '../../test-fixtures.js';
+import {
+  sideRunner,
+  kitchenPreset,
+  kitchen,
+  expectGeometryMatchesParts,
+  noEdges,
+  plainPanels,
+} from '../../test-fixtures.js';
 import uk from '../../../i18n/locales/uk.js';
 
 // Пресет «Кухня 1,8 м»: шухляди 600 (4), мийка 600, двері 600 (2). H 720, D 560, ніжки 100.
@@ -31,7 +38,7 @@ describe('нетипова товщина стільниці', () => {
 });
 
 describe('partsList — пресет «Кухня 1,8 м»', () => {
-  const s = kitchenPreset('line180');
+  const s = sideRunner(kitchenPreset('line180'));
   const L = computeLayout(s);
   const P = partsList(s, L);
 
@@ -57,6 +64,7 @@ describe('partsList — пресет «Кухня 1,8 м»', () => {
   it('фурнітура', () => {
     expect(P.items).toEqual([
       { key: 'part.runner', size: { key: 'itemSize.runner', params: { l: 500 } }, q: 4 }, // пара на шухляду
+      { key: 'part.runnerScrew', size: { key: 'itemSize.runnerScrew' }, q: 40 }, // (3 + 2) × 2 × 4
       { key: 'part.drawerConfirmat', size: { key: 'itemSize.drawerConfirmat' }, q: 32 }, // стінки 136 ≤ 200: 4 кути × 2 × 4
       // дно 538 × 500: 2 × (538 + 500) / 100 = 20,76 → 21 на шухляду × 4
       { key: 'part.drawerBottomScrew', size: { key: 'itemSize.drawerBottomScrew' }, q: 84 },

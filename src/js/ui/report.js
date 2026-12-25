@@ -8,7 +8,7 @@ import {
   edgeText,
   edgeLabel,
   edgeLengthText,
-  holeCount,
+  machiningText,
 } from '../core/export.js';
 import { t, tm } from '../i18n/index.js';
 
@@ -27,7 +27,7 @@ const panelHead = () =>
 const panelRow = (p, named) =>
   row(
     `<td>${panelName(p)}</td><td>${panelSize(p)}</td><td class="table__qty">${p.q}</td><td>${edgeText(p, named)}</td>` +
-      `<td class="table__qty">${holeCount(p) || '—'}</td>`,
+      `<td class="table__qty">${machiningText(p)}</td>`,
   );
 
 // Звіт під 3D: повідомлення, таблиці плит, листів, кромки й фурнітури, опис.

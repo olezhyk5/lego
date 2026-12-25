@@ -80,12 +80,18 @@ export function placedBuilder(G, p) {
       const q = rect(axis === 'x' ? { x, z, w: len, d: 0 } : { x, z, w: 0, d: len });
       G.rod(key, look, q.x, y, q.z, len, r, q.w > 0 ? 'x' : 'z');
     },
-    /** @param {import('../../types.js').GeometryBore} b */
-    bore(b) {
-      const [x, y, z] = placePoint(p, [b.x, b.y, b.z]);
-      const v = placeDir(p, [b.axis === 'x' ? b.dir : 0, b.axis === 'y' ? b.dir : 0, b.axis === 'z' ? b.dir : 0]);
-      const i = v.findIndex(n => n !== 0);
-      G.bore({ ...b, x, y, z, axis: AXES[i], dir: v[i] > 0 ? 1 : -1 });
+    /**
+     * @param {import('../../types.js').GeometryBore} b
+     * @param {Partial<import('../../types.js').GeometryBore>} [alt]
+     */
+    bore(b, alt) {
+      const place = q => {
+        const [x, y, z] = placePoint(p, [q.x, q.y, q.z]);
+        const v = placeDir(p, [q.axis === 'x' ? q.dir : 0, q.axis === 'y' ? q.dir : 0, q.axis === 'z' ? q.dir : 0]);
+        const i = v.findIndex(n => n !== 0);
+        return { ...q, x, y, z, axis: AXES[i], dir: /** @type {1 | -1} */ (v[i] > 0 ? 1 : -1) };
+      };
+      G.bore(place(b), alt && place({ ...b, ...alt }));
     },
     /** @param {[number, number, number]} dir @param {number} travel @param {() => void} fn @param {number} [follow] */
     moving(dir, travel, fn, follow) {

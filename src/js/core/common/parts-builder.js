@@ -16,7 +16,17 @@ export function partsBuilder() {
      * edges — кромка торців (немає — defaultEdges у edges.js); holes — отвори присадки (порожньо — поля в рядку немає).
      * @param {import('../types.js').Hole[]} [holes]
      */
-    panel(key, a, b, q, mat = DEFAULT_MATERIAL, t = MATERIALS[mat].t, edges = defaultEdges(key, mat), holes = []) {
+    panel(
+      key,
+      a,
+      b,
+      q,
+      mat = DEFAULT_MATERIAL,
+      t = MATERIALS[mat].t,
+      edges = defaultEdges(key, mat),
+      holes = [],
+      grooves = [],
+    ) {
       if (q <= 0) return;
       a = round(a);
       b = round(b);
@@ -29,7 +39,8 @@ export function partsBuilder() {
           p.b === b &&
           p.t === own &&
           deepEqual(p.edges, edges) &&
-          deepEqual(p.holes ?? [], holes),
+          deepEqual(p.holes ?? [], holes) &&
+          deepEqual(p.grooves ?? [], grooves),
       );
       f
         ? (f.q += q)
@@ -42,14 +53,16 @@ export function partsBuilder() {
             ...(own === undefined ? {} : { t: own }),
             edges: { ...edges },
             ...(holes.length ? { holes: holes.map(h => ({ ...h })) } : {}),
+            ...(grooves.length ? { grooves: grooves.map(g => ({ ...g })) } : {}),
           });
     },
     /**
-     * Плита ДСП типової товщини з кромкою за замовчуванням і отворами присадки.
+     * Плита ДСП типової товщини з кромкою за замовчуванням, отворами присадки й пазами.
      * @param {import('../types.js').Hole[]} holes
+     * @param {import('../types.js').Groove[]} [grooves]
      */
-    drilledPanel(key, a, b, q, holes) {
-      this.panel(key, a, b, q, DEFAULT_MATERIAL, undefined, undefined, holes);
+    drilledPanel(key, a, b, q, holes, grooves) {
+      this.panel(key, a, b, q, DEFAULT_MATERIAL, undefined, undefined, holes, grooves);
     },
     /**
      * Плита ДСП типової товщини з кромкою лише на торцях sides.

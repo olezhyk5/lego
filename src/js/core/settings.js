@@ -1,16 +1,18 @@
 import { EDGES, MATERIALS, DEFAULT_MATERIAL } from '../config/materials.js';
 import { deepEqual } from '../utils/helpers.js';
 import { BACK_COLORS } from './common/back.js';
+import { RUNNERS, DEFAULT_RUNNER } from './common/runners.js';
 
 // Налаштування проєкту (поле settings, спільне для всіх типів): впливають на специфікацію, а згодом і на ціну.
 // edges — товщина кромки на видимих і невидимих торцях ДСП, мм; 0 — без кромки.
 // back — задня стінка: enabled — чи є вона, color — колір (BACK_COLORS); застосовує core/common/back.js.
 // sides — чи видима ліва й права боковина виробу (left, right): до невидимої стики кріпляться конфірматами
 // замість мініфіксів (core/common/joints.js; боковину позначає тип — GeometryBox.outer).
+// drawers — шухляди: runner — модель направляючих (RUNNERS); застосовує core/common/runners.js.
 // Немає поля (або розділу) → значення за замовчуванням, тобто як без налаштувань.
 
 /**
- * @typedef {{ edges: { visible: number, hidden: number }, back: import('./common/back.js').BackSettings, sides: { left: boolean, right: boolean } }} Settings
+ * @typedef {{ edges: { visible: number, hidden: number }, back: import('./common/back.js').BackSettings, sides: { left: boolean, right: boolean }, drawers: { runner: string } }} Settings
  */
 
 // Товщини на вибір: без кромки + товщини з EDGES, за зростанням
@@ -21,6 +23,7 @@ export const DEFAULT_SETTINGS = {
   edges: { visible: EDGES[MATERIALS[DEFAULT_MATERIAL].edge].t, hidden: 0 },
   back: { enabled: true, color: 'white' },
   sides: { left: true, right: true },
+  drawers: { runner: DEFAULT_RUNNER },
 };
 
 /**
@@ -32,6 +35,7 @@ export const settingsOf = s => ({
   edges: { ...DEFAULT_SETTINGS.edges, ...s.settings?.edges },
   back: { ...DEFAULT_SETTINGS.back, ...s.settings?.back },
   sides: { ...DEFAULT_SETTINGS.sides, ...s.settings?.sides },
+  drawers: { ...DEFAULT_SETTINGS.drawers, ...s.settings?.drawers },
 });
 
 /**
@@ -66,7 +70,19 @@ function normalizeSides(v, path, check) {
   return left && right ? { left: v.left, right: v.right } : null;
 }
 
-const SECTION_NORMALIZERS = { edges: normalizeEdges, back: normalizeBack, sides: normalizeSides };
+// Розділ drawers: { runner } або null, якщо з помилкою
+function normalizeDrawers(v, path, check) {
+  if (!check.object(v, path, { key: 'validate.field.settingsDrawers' })) return null;
+  const runner = check.oneOf(v.runner, RUNNERS, [...path, 'runner'], { key: 'validate.field.runner' });
+  return runner ? { runner: v.runner } : null;
+}
+
+const SECTION_NORMALIZERS = {
+  edges: normalizeEdges,
+  back: normalizeBack,
+  sides: normalizeSides,
+  drawers: normalizeDrawers,
+};
 
 /**
  * Перевірка й нормалізація поля settings (без невідомих полів). Помилки — у check.

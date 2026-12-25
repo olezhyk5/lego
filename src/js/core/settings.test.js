@@ -24,17 +24,20 @@ describe('налаштування проєкту', () => {
       edges: { visible: 1, hidden: 0 },
       back: { enabled: true, color: 'white' },
       sides: { left: true, right: true },
+      drawers: { runner: 'modernSlide3d' },
     });
     expect(settingsOf(presetProject('komod'))).toEqual(DEFAULT_SETTINGS);
   });
   it('compactSettings: значення за замовчуванням → поля немає', () => {
     const back = { enabled: true, color: 'white' };
     const sides = { left: true, right: true };
-    expect(compactSettings({ edges: { visible: 1, hidden: 0 }, back, sides })).toBeUndefined();
-    expect(compactSettings({ edges: { visible: 1, hidden: 0.4 }, back, sides })).toEqual({
+    const drawers = { runner: 'modernSlide3d' };
+    expect(compactSettings({ edges: { visible: 1, hidden: 0 }, back, sides, drawers })).toBeUndefined();
+    expect(compactSettings({ edges: { visible: 1, hidden: 0.4 }, back, sides, drawers })).toEqual({
       edges: { visible: 1, hidden: 0.4 },
       back,
       sides,
+      drawers,
     });
   });
   it('settingsOf: розділу немає → значення за замовчуванням, інші розділи не чіпає', () => {
@@ -43,6 +46,7 @@ describe('налаштування проєкту', () => {
       edges: { visible: 1, hidden: 0 },
       back: { enabled: false, color: 'carcass' },
       sides: { left: true, right: true },
+      drawers: { runner: 'modernSlide3d' },
     });
   });
   it('у схемі ті самі кольори задньої стінки', () =>

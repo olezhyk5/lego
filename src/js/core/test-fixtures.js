@@ -76,5 +76,10 @@ export const plainPanels = panels =>
   noEdges(panels).map(p => {
     const c = { ...p };
     delete c.holes;
+    delete c.grooves;
     return c;
   });
+
+// Проєкт на боковій напрямній (ящик із дном під стінками): для тестів типів, числа яких пораховані під нього.
+// Ящик під прихований монтаж перевіряє core/common/drawers.test.js
+export const sideRunner = s => ({ ...s, settings: { ...s.settings, drawers: { runner: 'versalitePlus' } } });

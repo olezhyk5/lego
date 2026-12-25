@@ -3,9 +3,9 @@ import { T } from '../../../config/constants.js';
 import { computeLayout } from './layout.js';
 import { modelGeometry } from './geometry.js';
 import { partsList } from './parts.js';
-import { preset, PLINTH, project, expectGeometryMatchesParts } from '../../test-fixtures.js';
+import { sideRunner, preset, PLINTH, project, expectGeometryMatchesParts } from '../../test-fixtures.js';
 
-const geomOf = s => modelGeometry(s, computeLayout(s));
+const geomOf = s => modelGeometry(sideRunner(s), computeLayout(sideRunner(s)));
 const byKey = (G, key) => G.boxes.filter(b => b.key === key);
 const at = ({ x, y, z, w, h, d }) => ({ x, y, z, w, h, d });
 
@@ -318,7 +318,7 @@ describe('modelGeometry — сусідні зони шухляд', () => {
   });
 
   it('відповідає специфікації', () => {
-    expectGeometryMatchesParts(G, partsList(s, computeLayout(s)));
+    expectGeometryMatchesParts(G, partsList(sideRunner(s), computeLayout(sideRunner(s))));
   });
 });
 

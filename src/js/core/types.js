@@ -22,7 +22,7 @@
  * color — колір плити, якщо він не колір матеріалу (зараз лише задня стінка, BACK_COLORS у core/common/back.js).
  * holes — отвори присадки (немає поля — без отворів).
  * @typedef {{ key: string, mat: string, a: number, b: number, q: number, t?: number, edges: Edges, color?: string,
- *   holes?: Hole[] }} Panel
+ *   holes?: Hole[], grooves?: Groove[] }} Panel
  */
 
 /**
@@ -41,8 +41,14 @@
  */
 
 /**
+ * Паз уздовж усієї деталі (вздовж сторони a): side — пласть, y — від торця a2 до низу паза, w — ширина,
+ * depth — глибина. Боковини шухляди дзеркальні: на обох паз із внутрішнього боку.
+ * @typedef {{ side: 'f1' | 'f2', y: number, w: number, depth: number }} Groove
+ */
+
+/**
  * Фурнітура / блок специфікації.
- * @typedef {{ key: string, size: Msg, q: number, color?: string }} Item
+ * @typedef {{ key: string, size: Msg, q: number, color?: string, model?: string }} Item
  */
 
 /** @typedef {{ panels: Panel[], items: Item[] }} PartsList */

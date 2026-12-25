@@ -3,7 +3,7 @@ import { PRESETS } from './presets.js';
 import { T } from '../../../config/constants.js';
 import { carcass } from '../../common/carcass.js';
 import { computeLayout, drawerFront } from './layout.js';
-import { preset, project, keys } from '../../test-fixtures.js';
+import { sideRunner, preset, project, keys } from '../../test-fixtures.js';
 
 describe('drawerFront', () => {
   it('віднімає зазори між фасадами', () => {
@@ -311,10 +311,12 @@ describe('computeLayout — розсувні двері', () => {
     const drawers = D =>
       keys(
         computeLayout(
-          project([{ width: 'auto', zones: [{ type: 'drawers', count: 3, height: 'auto' }] }], {
-            D,
-            doors: 'sliding',
-          }),
+          sideRunner(
+            project([{ width: 'auto', zones: [{ type: 'drawers', count: 3, height: 'auto' }] }], {
+              D,
+              doors: 'sliding',
+            }),
+          ),
         ).warns,
       );
     expect(drawers(400)).not.toContain('check.drawerShallow');

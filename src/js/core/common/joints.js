@@ -213,7 +213,12 @@ export function jointHoles(frames, taken = new Map(), hidden = []) {
         p[tJ] = v;
         p[n] = plane;
         const d = kind === 'dowel' ? DOWEL_D : confirmat ? CONFIRMAT_BODY_D : BOLT_FACE_D;
-        const free = q => !others.some(h => holesClash(Math.hypot(h.p[u] - u0 - q, h.p[tJ] - v), h.d, d));
+        // гніздо ексцентрика в пласті J теж не має налягати на її отвори під фурнітуру (напрямні шухляд)
+        const camN = plane + (endMax ? -CAM_FROM_END : CAM_FROM_END);
+        const own = kind === 'minifix' && !confirmat ? (onFaces.get(J) ?? []) : [];
+        const free = q =>
+          !others.some(h => holesClash(Math.hypot(h.p[u] - u0 - q, h.p[tJ] - v), h.d, d)) &&
+          !own.some(h => holesClash(Math.hypot(h.p[u] - u0 - q, h.p[n] - camN), h.d, CAM_D));
         p[u] = u0 + slideClear(at, { lo: MIN_EDGE, hi: len - MIN_EDGE, gap: STEP / 2, placed, free });
         mark(B, p, d);
         placed.push(p[u] - u0);

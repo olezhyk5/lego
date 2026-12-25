@@ -2,6 +2,7 @@ import { T, GAP } from '../../../config/constants.js';
 import { isAuto, round } from '../../../utils/helpers.js';
 import { msg } from '../../common/msg.js';
 import { drawerWarnings, drawerDepth } from '../../common/drawers.js';
+import { runnerOf } from '../../common/runners.js';
 import { drawerFront, legColumns, SHELF_MAX_SPAN } from './base-module.js';
 import { isRemovable } from '../../common/removable-shelves.js';
 import { APPLIANCE_NICHE, DOOR_MAX_W, TALL_ZONE_COUNT, DEFAULT_ZONE_COUNT } from './constants.js';
@@ -85,7 +86,7 @@ export function layoutTall(s, m, { x, no, y0, top, errs, warns }) {
     const lo = j === m.zones.length - 1 ? y0 + GAP : z.bottom - T / 2 + GAP / 2;
     fronts.push(...zoneFronts(z, { x, w, lo, hi, name: zn, warns }));
     if (z.type === 'drawers') {
-      warns.push(...drawerWarnings({ name: zn, frontW: w - 2 * GAP, depth: drawerDepth(s.D) }));
+      warns.push(...drawerWarnings({ name: zn, frontW: w - 2 * GAP, depth: drawerDepth(s.D), runner: runnerOf(s) }));
       if (z.top > DRAWERS_MAX_TOP) warns.push(msg('check.drawersHigh', { name: zn, top: round(z.top) }));
     }
     if (z.type === 'shelves') {

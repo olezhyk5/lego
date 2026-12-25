@@ -2,6 +2,7 @@ import { capitalize } from '../../utils/helpers.js';
 import { t, formatNumber } from '../../i18n/index.js';
 import { EDGE_THICKNESSES } from '../../core/settings.js';
 import { BACK_COLORS } from '../../core/common/back.js';
+import { RUNNERS } from '../../core/common/runners.js';
 
 // Розмітка попапу «Налаштування конфігуратора»: ліворуч розділи (вкладки), праворуч опції вибраного розділу.
 // Панелі всіх розділів рендеряться одразу, невибрані — hidden: зміни в кількох розділах зберігаються разом.
@@ -75,6 +76,16 @@ const sideCheck = (field, key, on) => `<label class="check">
 export const sidesSettings = settings => `${sideCheck('sideLeft', 'settings.sideLeft', settings.sides.left)}
   ${sideCheck('sideRight', 'settings.sideRight', settings.sides.right)}
   <p class="hint">${t('settings.sidesHint')}</p>`;
+
+// Розділ «Шухляди»: модель направляючих
+export const drawersSettings = settings => `<div class="field-grid">
+    <label class="field">${t('settings.runner')}
+      <select class="select" data-field="runner">${RUNNERS.map(
+        id => `<option value="${id}"${id === settings.drawers.runner ? ' selected' : ''}>${t(`runner.${id}`)}</option>`,
+      ).join('')}</select>
+    </label>
+  </div>
+  <p class="hint">${t('settings.runnerHint')}</p>`;
 
 // Розділ «Цоколь» (ui/plinth-settings.js): висота основи й регульовані опори
 export const plinthSettingsForm = (height, legs, max) => `<div class="field-grid">

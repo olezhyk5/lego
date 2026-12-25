@@ -9,6 +9,7 @@ import {
   addDrawerParts,
   addDrawerGeometry,
 } from './drawers.js';
+import { runnerOf } from './runners.js';
 import { thickness } from './geometry-builder.js';
 import { LEG, legRows } from './legs.js';
 import { DRAWER_ZONE_BACK } from './back.js';
@@ -98,13 +99,16 @@ export function layoutSections(s, { y0, secTop, inD, drawerD = inD, zoneWarnings
         if (front < 100) warns.push(msg('check.drawerSmall', { name: zn, h: round(front) }));
         if (front > 350) warns.push(msg('check.drawerLarge', { name: zn, h: round(front) }));
         if (top > 1300) warns.push(msg('check.drawersHigh', { name: zn, top: round(top) }));
-        warns.push(...drawerWarnings({ name: zn, frontW: w - 2 * GAP, depth: drawerDepth(drawerD) }));
+        warns.push(
+          ...drawerWarnings({ name: zn, frontW: w - 2 * GAP, depth: drawerDepth(drawerD), runner: runnerOf(s) }),
+        );
       }
       if (z.type === 'shelves') {
         const gap = (h - cnt * T) / (cnt + 1);
         if (gap < 150) warns.push(msg('check.shelvesTight', { name: zn, gap: round(gap) }));
       }
-      return Object.assign({}, z, { h, top, bottom, cnt, shelfBelow, front, gapBottom });
+      const runner = z.type === 'drawers' ? { runner: runnerOf(s) } : {};
+      return Object.assign({}, z, { h, top, bottom, cnt, shelfBelow, front, gapBottom }, runner);
     });
     const out = { i, x, w, zones };
     x += w + T;
@@ -136,7 +140,7 @@ export function addZoneParts(P, c, z, inD, drawerD = inD) {
   if (z.type === 'drawers') {
     const fw = c.w - 2 * GAP,
       fh = z.front;
-    const box = drawerBox(c.w, fh, drawerD);
+    const box = drawerBox(c.w, fh, drawerD, z.runner);
     P.drilledPanel('part.drawerFront', fw, fh, z.cnt, drawerFrontHoles(fw, box));
     addDrawerParts(P, box, z.cnt);
     P.item('part.handle', msg('itemSize.handle'), z.cnt); // по одній на фасад
@@ -163,7 +167,7 @@ export function addZoneGeometry(G, c, z, D, drawerD = D) {
     const hw = Math.min(c.w * HANDLE_W_RATIO, HANDLE_MAX_W);
     for (let k = 0; k < z.cnt; k++) {
       const y = z.bottom + z.gapBottom + (fh + GAP) * k;
-      const box = drawerBox(c.w, fh, drawerD);
+      const box = drawerBox(c.w, fh, drawerD, z.runner);
       const frontZ = drawerD - frontT;
       addDrawerGeometry(G, box, c.x, y, frontZ, () => {
         G.panel('part.drawerFront', 'front', c.x + GAP, y, frontZ, c.w - 2 * GAP, fh, frontT);

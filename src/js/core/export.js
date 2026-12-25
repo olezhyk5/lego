@@ -5,6 +5,7 @@ import { sheetFitWarnings } from './common/production.js';
 import { edgeRuns, edgeTotals, applyEdgeSettings } from './common/edges.js';
 import { applyBackParts, applyBackGeometry } from './common/back.js';
 import { fastenersLast } from './common/fasteners.js';
+import { applyRunnerParts } from './common/runners.js';
 import { edgeMarks } from './common/edge-marks.js';
 import { holeMarks } from './common/hole-marks.js';
 import { applyJointParts, jointsOf } from './common/joint-parts.js';
@@ -14,7 +15,9 @@ export const panelSize = p => `${p.a} × ${p.b}`;
 // Назва з кольором плити, якщо він є (color — core/common/back.js): «Задня стінка (ДВП), білий»
 const withColor = (name, color) => (color ? t('report.colored', { name, color: t(`color.${color}`) }) : name);
 export const panelName = p => withColor(t(p.key), p.color);
-export const itemName = panelName; // елемент фурнітури з кольором називається так само
+// Елемент фурнітури: колір — як у плити; model (core/common/runners.js) — після назви: «Напрямні (пара), Blum 560F»
+export const itemName = i =>
+  i.model ? t('report.modeled', { name: panelName(i), model: t(`runner.${i.model}`) }) : panelName(i);
 export const sheetLabel = r =>
   t('material.sheet', {
     name: withColor(t(`material.${r.mat}`), r.color),
@@ -52,9 +55,13 @@ export function projectReport(s) {
   const L = type.layout(s);
   const settings = settingsOf(s);
   // специфікація з урахуванням налаштувань проєкту: задня стінка (і задні торці без неї), стики на мініфіксах
-  // (за геометрією; до невидимих боковин — на конфірматах), потім кромка; кріплення — разом у кінці елементів
+  // (за геометрією; до невидимих боковин — на конфірматах), потім кромка й модель направляючих; кріплення — разом у кінці елементів
   const parts = applyJointParts(applyBackParts(type.parts(s, L), settings.back), projectGeometry(s, L), settings.sides);
-  const P = { ...parts, panels: applyEdgeSettings(parts.panels, settings.edges), items: fastenersLast(parts.items) };
+  const P = {
+    ...parts,
+    panels: applyEdgeSettings(parts.panels, settings.edges),
+    items: fastenersLast(applyRunnerParts(parts, settings.drawers.runner).items),
+  };
   return {
     type,
     L,
@@ -106,5 +113,11 @@ export function projectHoleMarks(s, L, G) {
 
 // Кількість отворів присадки в одній плиті (для звіту): 0 — без отворів
 export const holeCount = p => p.holes?.length ?? 0;
+
+// Клітинка присадки у звіті: кількість отворів і пази — «6 · паз 3,5 × 8, 13 мм від низу»; нічого — «—»
+export function machiningText(p) {
+  const grooves = (p.grooves ?? []).map(g => t('report.groove', { w: formatNumber(g.w, 1), d: g.depth, y: g.y }));
+  return [...(holeCount(p) ? [holeCount(p)] : []), ...grooves].join(' · ') || '—';
+}
 
 export const fileBase = s => getType(s.type).fileBase(s);

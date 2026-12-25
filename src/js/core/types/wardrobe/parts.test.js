@@ -4,9 +4,9 @@ import { partsList, summary, describe as describeSections } from './parts.js';
 import { sheetTotals } from '../../common/sheets.js';
 import { edgeTotals } from '../../common/edges.js';
 import { MATERIALS } from '../../../config/materials.js';
-import { preset, PLINTH, project, noEdges } from '../../test-fixtures.js';
+import { sideRunner, preset, PLINTH, project, noEdges } from '../../test-fixtures.js';
 
-const specOf = s => partsList(s, computeLayout(s));
+const specOf = s => partsList(sideRunner(s), computeLayout(sideRunner(s)));
 const panel = (P, key, a, b) => noEdges(P.panels).find(p => p.key === key && p.a === a && p.b === b);
 
 describe('partsList — пресет «Шафа 3 секції» на цоколі', () => {
@@ -63,6 +63,7 @@ describe('partsList — пресет «Шафа 3 секції» на цокол
       { key: 'part.rodScrew', size: { key: 'itemSize.rodScrew' }, q: 18 }, // 3 на тримач × 6
       { key: 'part.shelfSupport', size: { key: 'itemSize.shelfSupport' }, q: 8 }, // 2 знімні полиці × 4
       { key: 'part.runner', size: { key: 'itemSize.runner', params: { l: 550 } }, q: 3 }, // пара на шухляду
+      { key: 'part.runnerScrew', size: { key: 'itemSize.runnerScrew' }, q: 30 }, // (3 у корпус + 2 у боковину) × 2 × 3
       { key: 'part.drawerConfirmat', size: { key: 'itemSize.drawerConfirmat' }, q: 24 }, // стінки 156 ≤ 200: 4 кути × 2 × 3
       // дно 574 × 550: 2 × (574 + 550) / 100 = 22,48 → 23 на шухляду × 3
       { key: 'part.drawerBottomScrew', size: { key: 'itemSize.drawerBottomScrew' }, q: 69 },
