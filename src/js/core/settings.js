@@ -70,11 +70,15 @@ function normalizeSides(v, path, check) {
   return left && right ? { left: v.left, right: v.right } : null;
 }
 
+// Прибрані моделі напрямних у старих проєктах читаються як заміна
+const REPLACED_RUNNERS = { modernSlide3d: 'quadroV6', blum560f: 'quadroV6' };
+
 // Розділ drawers: { runner } або null, якщо з помилкою
 function normalizeDrawers(v, path, check) {
   if (!check.object(v, path, { key: 'validate.field.settingsDrawers' })) return null;
-  const runner = check.oneOf(v.runner, RUNNERS, [...path, 'runner'], { key: 'validate.field.runner' });
-  return runner ? { runner: v.runner } : null;
+  const value = REPLACED_RUNNERS[v.runner] ?? v.runner;
+  const runner = check.oneOf(value, RUNNERS, [...path, 'runner'], { key: 'validate.field.runner' });
+  return runner ? { runner: value } : null;
 }
 
 const SECTION_NORMALIZERS = {

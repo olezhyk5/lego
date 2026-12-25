@@ -278,7 +278,6 @@ export default {
   report: {
     colored: '{name}, {color}',
     modeled: '{name}, {model}',
-    groove: 'groove {w} × {d} mm, {y} mm from bottom',
     toggle: 'Cutting list',
     collapse: 'Collapse panels and items',
     expand: 'Expand panels and items',
@@ -340,7 +339,7 @@ export default {
     drawerSide: 'Drawer side',
     drawerWall: 'Drawer back wall',
     drawerWallFront: 'Drawer front wall',
-    drawerBottom: 'Drawer bottom (hardboard)',
+    drawerBottom: 'Drawer bottom',
     drawerZoneBack: 'Drawer zone back panel',
     back: 'Back panel (hardboard)',
     minifix: 'Minifix (cam + bolt)',
@@ -352,6 +351,7 @@ export default {
     drawerBottomScrew: 'Drawer bottom screw',
     drawerFrontScrew: 'Drawer front screw',
     runnerScrew: 'Runner screw',
+    runnerLock: 'Runner locking device',
     rod: 'Hanging rail',
     rodHolder: 'Rail end bracket',
     pulloutRod: 'Pull-out hanging rail',
@@ -379,9 +379,7 @@ export default {
   },
   runner: {
     versalitePlus: 'GTV Versalite Plus',
-    modernSlide3d: 'GTV Modern Slide 3D',
-    quadroV6: 'Hettich Quadro V6 5D',
-    blum560f: 'Blum 560F',
+    quadroV6: 'Hettich Quadro V6 EB 23',
   },
   itemSize: {
     rod: '{w} mm',

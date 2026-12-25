@@ -24,14 +24,14 @@ describe('налаштування проєкту', () => {
       edges: { visible: 1, hidden: 0 },
       back: { enabled: true, color: 'white' },
       sides: { left: true, right: true },
-      drawers: { runner: 'modernSlide3d' },
+      drawers: { runner: 'quadroV6' },
     });
     expect(settingsOf(presetProject('komod'))).toEqual(DEFAULT_SETTINGS);
   });
   it('compactSettings: значення за замовчуванням → поля немає', () => {
     const back = { enabled: true, color: 'white' };
     const sides = { left: true, right: true };
-    const drawers = { runner: 'modernSlide3d' };
+    const drawers = { runner: 'quadroV6' };
     expect(compactSettings({ edges: { visible: 1, hidden: 0 }, back, sides, drawers })).toBeUndefined();
     expect(compactSettings({ edges: { visible: 1, hidden: 0.4 }, back, sides, drawers })).toEqual({
       edges: { visible: 1, hidden: 0.4 },
@@ -46,8 +46,17 @@ describe('налаштування проєкту', () => {
       edges: { visible: 1, hidden: 0 },
       back: { enabled: false, color: 'carcass' },
       sides: { left: true, right: true },
-      drawers: { runner: 'modernSlide3d' },
+      drawers: { runner: 'quadroV6' },
     });
+  });
+  it.each(['modernSlide3d', 'blum560f'])('прибрана модель напрямних %s читається як Hettich Quadro V6', runner => {
+    const res = validateProject({
+      ...presetProject('komod'),
+      version: 2,
+      type: 'wardrobe',
+      settings: { drawers: { runner } },
+    });
+    expect(res.project.settings).toEqual({ drawers: { runner: 'quadroV6' } });
   });
   it('у схемі ті самі кольори задньої стінки', () =>
     expect(schema.$defs.settings.properties.back.properties.color.enum).toEqual(BACK_COLORS));

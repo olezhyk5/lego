@@ -1,3 +1,4 @@
+import { mergeClose } from './hole-fit.js';
 import { T } from '../../config/constants.js';
 import { round } from '../../utils/helpers.js';
 import { thickness } from './geometry-builder.js';
@@ -9,8 +10,9 @@ import {
   frontScrewPoints,
   backWallH,
   wallLevels,
-  bottomGroove,
-  GROOVE_DEPTH,
+  bottomLevels,
+  drawerBottomEnds,
+  screwFloor,
 } from './drawer-holes.js';
 import { RUNNER_SPECS, DEFAULT_RUNNER, BOTTOM_RECESS, cabinetScrews, drawerMemberScrews } from './runners.js';
 
@@ -41,7 +43,7 @@ const CABINET_HOLE_DEPTH = 8; // мілко: у перегородці напр�
 const DRAWER_HOLE_DEPTH = 10;
 // крок отворів у самій напрямній: на перегородці, де навпроти вже є шуруп, беремо сусідній
 const RUNNER_HOLE_STEP = 9;
-// Шурупи 3,5 × 16 мм дна шухляди (як у задньої стінки): один на кожні DRAWER_BOTTOM_SCREW_STEP мм периметра дна
+// Шурупи 3,5 × 16 мм дна ДВП (бокова напрямна, як у задньої стінки): один на кожні DRAWER_BOTTOM_SCREW_STEP мм периметра дна
 export const DRAWER_BOTTOM_SCREW_STEP = 100;
 // Корпус шухляди збирають на конфірмати 6,3 × 50 мм: на кожен з 4 кутів по 2, а якщо стінки вищі за
 // DRAWER_TALL_H мм — по 3 (отвори — core/common/drawer-holes.js)
@@ -75,27 +77,28 @@ export function drawerBox(openingW, frontH, D, runner = DEFAULT_RUNNER) {
   };
 }
 
-const bottomT = () => thickness('hardboard');
+// Товщина дна: прихований монтаж — ДСП між стінками (у нього кріпляться фіксатори), бокова напрямна — ДВП
+const bottomT = under => thickness(under ? 'chipboard' : 'hardboard');
 
 // Низ боковин шухляди над низом фасаду
-const sideBottom = ({ under }) => (under ? UNDER_SIDE_GAP : BODY_BOTTOM_GAP + bottomT());
+const sideBottom = ({ under }) => (under ? UNDER_SIDE_GAP : BODY_BOTTOM_GAP + bottomT(false));
 
 // Конфірмати однієї шухляди: 2 кінці × 2 боки × осі передньої й задньої стінок
 export const drawerConfirmatCount = box => {
-  const { front, back } = wallLevels(box, DRAWER_TALL_H, bottomT());
-  return 2 * (front.length + back.length);
+  const { front, back } = wallLevels(box, DRAWER_TALL_H);
+  // передня й задня стінки та дно ДСП — по два кінці
+  return 2 * (front.length + back.length + bottomLevels(box).length);
 };
 
 // Шурупи фасаду однієї шухляди: по кутах передньої стінки, 4 (у дуже малої стінки ряди зливаються)
-export const drawerFrontScrewCount = ({ w, h }) => frontScrewPoints(w - 2 * T, h).length;
+export const drawerFrontScrewCount = ({ w, h, under }) => frontScrewPoints(w - 2 * T, h, screwFloor({ under })).length;
 
-// Шурупи дна однієї шухляди: бокова напрямна — по периметру; прихована — дно в пазах, лише в задню стінку
+// Шурупи дна однієї шухляди: бокова напрямна — по периметру; прихована — дно на конфірматах, шурупів немає
 export const drawerBottomScrewCount = ({ w, depth, under }) =>
-  Math.ceil((under ? w - 2 * T : 2 * (w + depth)) / DRAWER_BOTTOM_SCREW_STEP);
+  under ? 0 : Math.ceil((2 * (w + depth)) / DRAWER_BOTTOM_SCREW_STEP);
 
-// Дно ДВП: бокова напрямна — під стінками на всю ширину; прихована — в пазах боковин і передньої стінки
-const bottomSize = ({ w, depth, under }) =>
-  under ? { a: w - 2 * T + 2 * (GROOVE_DEPTH - 1), b: depth - T + GROOVE_DEPTH - 1 } : { a: w, b: depth };
+// Дно: бокова напрямна — ДВП під стінками на всю ширину; прихована — ДСП між боковинами й стінками
+const bottomSize = ({ w, depth, under }) => (under ? { a: w - 2 * T, b: depth - 2 * T } : { a: w, b: depth });
 
 // Шурупи напрямних однієї шухляди (пара)
 export const drawerRunnerScrewCount = ({ runner, nl, under }) => {
@@ -111,7 +114,7 @@ export const drawerRunnerScrewCount = ({ runner, nl, under }) => {
 export const drawerFrontHoles = (frontW, box) => frontHoles(frontW, box, sideBottom(box));
 
 /**
- * Плити корпусу з отворами присадки й пазами, напрямні, конфірмати, шурупи напрямних, дна й фасаду q однакових
+ * Плити корпусу з отворами присадки, напрямні, конфірмати, шурупи напрямних, дна й фасаду q однакових
  * шухляд. Передня й задня стінки — між боковинами (передня — ще з отворами під шурупи фасаду). Отвори під шурупи
  * напрямних задає геометрія (G.bore).
  * @param {import('./parts-builder.js').PartsBuilder} P
@@ -120,19 +123,50 @@ export const drawerFrontHoles = (frontW, box) => frontHoles(frontW, box, sideBot
  */
 export function addDrawerParts(P, box, q) {
   const { w, h, nl, depth, under } = box;
-  const t = bottomT();
-  const grooves = side => (under ? [bottomGroove(side)] : []);
   const inner = w - 2 * T;
-  P.drilledPanel('part.drawerSide', depth, h, 2 * q, drawerSideHoles(box, DRAWER_TALL_H, t), grooves('f1'));
-  P.drilledPanel('part.drawerWallFront', inner, h, q, drawerWallHoles(box, DRAWER_TALL_H, t, true), grooves('f2'));
-  P.drilledPanel('part.drawerWall', inner, backWallH(box, t), q, drawerWallHoles(box, DRAWER_TALL_H, t, false));
+  P.drilledPanel('part.drawerSide', depth, h, 2 * q, drawerSideHoles(box, DRAWER_TALL_H));
+  P.drilledPanel('part.drawerWallFront', inner, h, q, drawerWallHoles(box, DRAWER_TALL_H, true));
+  P.drilledPanel('part.drawerWall', inner, backWallH(box), q, drawerWallHoles(box, DRAWER_TALL_H, false));
   const bottom = bottomSize(box);
-  P.panel('part.drawerBottom', bottom.a, bottom.b, q, 'hardboard');
+  if (under) P.drilledPanel('part.drawerBottom', bottom.a, bottom.b, q, [...drawerBottomEnds(box), ...lockHoles(box)]);
+  else P.panel('part.drawerBottom', bottom.a, bottom.b, q, 'hardboard');
   P.item('part.runner', msg('itemSize.runner', { l: nl }), q); // пара на шухляду
   P.item('part.runnerScrew', msg('itemSize.runnerScrew'), drawerRunnerScrewCount(box) * q);
   P.item('part.drawerConfirmat', msg('itemSize.drawerConfirmat'), drawerConfirmatCount(box) * q);
   P.item('part.drawerBottomScrew', msg('itemSize.drawerBottomScrew'), drawerBottomScrewCount(box) * q);
   P.item('part.drawerFrontScrew', msg('itemSize.drawerFrontScrew'), drawerFrontScrewCount(box) * q);
+}
+
+const lockOf = box => /** @type {import('./runners.js').LockSpec} */ (RUNNER_SPECS[box.runner].lock);
+
+// Пілотні отвори під шурупи фіксаторів у нижній пласті (f2) дна: x — від торця дна (внутрішньої пласті боковини),
+// y — від його заднього торця
+/**
+ * @param {ReturnType<typeof drawerBox>} box
+ * @returns {import('../types.js').Hole[]}
+ */
+function lockHoles(box) {
+  const { screws, front } = lockOf(box);
+  const { a, b } = bottomSize(box);
+  const xs = screws.flatMap(o => [o, a - o]).sort((m, n) => m - n);
+  return mergeClose(xs, RUNNER_HOLE_D).map(x => ({
+    side: /** @type {const} */ ('f2'),
+    x,
+    y: b - front,
+    d: RUNNER_HOLE_D,
+    depth: DRAWER_HOLE_DEPTH,
+  }));
+}
+
+// Фіксатори прихованих напрямних: по одному на бік, у ніші під дном, упритул до передньої стінки; блок — поруч
+// з напрямною (її канал біля боковини займає CHANNEL_W).
+// Входять у комплект напрямних, тож окремого рядка в специфікації не мають
+function addRunnerLocks(G, box, x, y, zBack) {
+  const dx = (box.openingW - box.w) / 2 + T;
+  const { w, d } = lockOf(box);
+  [x + dx + CHANNEL_W, x + box.openingW - dx - w].forEach(lx =>
+    G.hardware('part.runnerLock', 'handle', lx, y, zBack - d, w - CHANNEL_W, BOTTOM_RECESS, d),
+  );
 }
 
 // Отвори під шурупи напрямних: у стінках прорізу й (бокова напрямна) у боковинах шухляди
@@ -168,14 +202,14 @@ function runnerRails(G, box, x, y, zFront) {
   const gap = (openingW - w) / 2;
   const z = zFront - nl;
   // деталь на відстані dx від стінки прорізу, дзеркально з обох боків
-  const pair = (look, dx, ry, rw, rh) => {
-    G.hardware('part.runner', look, x + dx, ry, z, rw, rh, nl);
-    G.hardware('part.runner', look, x + openingW - dx - rw, ry, z, rw, rh, nl);
+  const pair = (look, dx, ry, rw, rh, len = nl) => {
+    G.hardware('part.runner', look, x + dx, ry, z, rw, rh, len);
+    G.hardware('part.runner', look, x + openingW - dx - rw, ry, z, rw, rh, len);
   };
   if (box.under) {
-    const level = (part, look) => {
+    const level = (part, look, len) => {
       const [lo, hi] = UNDER_RAILS[part];
-      pair(look, gap + T, y + lo, CHANNEL_W, hi - lo);
+      pair(look, gap + T, y + lo, CHANNEL_W, hi - lo, len);
     };
     return {
       fixed: () => {
@@ -184,8 +218,9 @@ function runnerRails(G, box, x, y, zFront) {
         pair('steel', FLANGE.w, y + UNDER_RAILS.fixed[1], gap + T - FLANGE.w, FLANGE.y - UNDER_RAILS.fixed[1]);
         level('fixed', 'steel');
       },
-      middle: () => level('middle', 'handle'),
-      moving: () => level('moving', 'steel'),
+      // вище низу боковин шухляди — лише до задньої пласті передньої стінки, яка звисає під дном
+      middle: () => level('middle', 'handle', nl - T),
+      moving: () => level('moving', 'steel', nl - T),
     };
   }
   // бокова: по центру боковини, висота не більша за неї
@@ -211,33 +246,23 @@ function runnerRails(G, box, x, y, zFront) {
  */
 export function addDrawerGeometry(G, box, x, y, zFront, addFront) {
   const { w, h, nl, depth, under } = box;
-  const t = bottomT();
+  const t = bottomT(under);
   const left = x + (box.openingW - w) / 2;
   const z = zFront - depth;
   const wallY = y + sideBottom(box);
-  const backH = backWallH(box, t);
+  const backH = backWallH(box);
   const bottom = bottomSize(box);
   const rails = runnerRails(G, box, x, y, zFront);
   const drawer = G.moving([0, 0, 1], nl, () => {
     addFront();
-    if (under)
-      G.panel(
-        'part.drawerBottom',
-        'back',
-        left + T - (bottom.a - (w - 2 * T)) / 2,
-        wallY + BOTTOM_RECESS,
-        z,
-        bottom.a,
-        t,
-        bottom.b,
-        'hardboard',
-      );
+    if (under) G.panel('part.drawerBottom', 'wood', left + T, wallY + BOTTOM_RECESS, z + T, bottom.a, t, bottom.b);
     else G.panel('part.drawerBottom', 'back', left, y + BODY_BOTTOM_GAP, z, w, t, depth, 'hardboard');
     G.panel('part.drawerSide', 'wood', left, wallY, z, T, h, depth);
     G.panel('part.drawerSide', 'wood', left + w - T, wallY, z, T, h, depth);
     G.panel('part.drawerWall', 'wood', left + T, wallY + h - backH, z, w - 2 * T, backH, T);
     G.panel('part.drawerWallFront', 'wood', left + T, wallY, zFront - T, w - 2 * T, h, T);
     rails.moving();
+    if (under) addRunnerLocks(G, box, x, wallY, zFront - T);
   });
   G.moving([0, 0, 1], nl / 2, rails.middle, drawer);
   rails.fixed();

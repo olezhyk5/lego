@@ -76,7 +76,6 @@ export const plainPanels = panels =>
   noEdges(panels).map(p => {
     const c = { ...p };
     delete c.holes;
-    delete c.grooves;
     return c;
   });
 

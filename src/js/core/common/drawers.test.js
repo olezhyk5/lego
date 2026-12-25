@@ -111,72 +111,100 @@ describe('корпус шухляди на боковій напрямній', (
   });
 });
 
-describe('корпус шухляди на прихованій напрямній (GTV Modern Slide 3D)', () => {
-  // проріз 600, фасад 196, D 600: внутрішня ширина 600 - 49 = 551, зовнішня 551 + 2 × 18 = 587; довжина 550 - 10
+describe('корпус шухляди на прихованій напрямній (Hettich Quadro V6)', () => {
+  // проріз 600, фасад 196, D 600: внутрішня ширина 600 - 46 = 554, зовнішня 554 + 2 × 18 = 590; довжина 550
   const box = drawerBox(600, 196, 600);
 
-  it('розміри за моделлю', () => {
-    expect(box).toMatchObject({ w: 587, h: 156, nl: 550, depth: 540, under: true });
-    // Quadro V6 EB 23: 600 - 46 + 36 = 590, довжина = NL; Blum 560F — як GTV
-    expect(drawerBox(600, 196, 600, 'quadroV6')).toMatchObject({ w: 590, depth: 550 });
-    expect(drawerBox(600, 196, 600, 'blum560f')).toMatchObject({ w: 587, depth: 540 });
-  });
+  it('розміри за моделлю', () =>
+    expect(box).toMatchObject({ runner: 'quadroV6', w: 590, h: 156, nl: 550, depth: 550, under: true }));
 
-  it('специфікація: дно в пазах, нижча задня стінка з отворами під гачки, шурупи напрямних', () => {
+  it('специфікація: дно ДСП між стінками на конфірматах, задня стінка над напрямними, без шурупів дна', () => {
     const P = partsBuilder();
     addDrawerParts(P, box, 1);
     const { panels, items } = P.result();
     expect(plainPanels(panels)).toEqual([
-      { key: 'part.drawerSide', mat: 'chipboard', a: 540, b: 156, q: 2 },
-      { key: 'part.drawerWallFront', mat: 'chipboard', a: 551, b: 156, q: 1 },
-      { key: 'part.drawerWall', mat: 'chipboard', a: 551, b: 140, q: 1 }, // 156 - 13 - 3
-      // ширина 551 + 2 × 7 у пазах, довжина 540 - 18 + 7
-      { key: 'part.drawerBottom', mat: 'hardboard', a: 565, b: 529, q: 1 },
+      { key: 'part.drawerSide', mat: 'chipboard', a: 550, b: 156, q: 2 },
+      { key: 'part.drawerWallFront', mat: 'chipboard', a: 554, b: 156, q: 1 },
+      { key: 'part.drawerWall', mat: 'chipboard', a: 554, b: 143, q: 1 }, // 156 - 13
+      { key: 'part.drawerBottom', mat: 'chipboard', a: 554, b: 514, q: 1 }, // 550 - 2 × 18
     ]);
-    const groove = side => [{ side, y: 13, w: 3.5, depth: 8 }];
-    expect(panels.map(p => p.grooves)).toEqual([groove('f1'), groove('f2'), undefined, undefined]);
-    // від боковини 7 і 551 - 7; над дном 11 → від низу стінки 11 - 3
-    expect(panels[2].holes.filter(h => h.side === 'f2')).toEqual(
-      [7, 544].map(x => ({ side: 'f2', x, y: 8, d: 6, depth: 10 })),
-    );
     expect(items.map(i => [i.key, i.q])).toEqual([
       ['part.runner', 1],
       ['part.runnerScrew', 10], // 2 × 3 у корпус + 4 у фіксатори
-      ['part.drawerConfirmat', 8],
-      ['part.drawerBottomScrew', 6], // 551 / 100 → 6, лише в задню стінку
+      ['part.drawerConfirmat', 14], // стінки 2 × (2 + 2) + дно 2 × 3
       ['part.drawerFrontScrew', 4],
     ]);
   });
 
-  it('геометрія: напрямні під дном; отвори під шурупи в стінках прорізу на 37 над низом фасаду', () => {
+  it('по два пілотні отвори Ø 2,5 × 10 на фіксатор у нижній пласті дна: 25 і 73 від боковини, 7,5 від передньої стінки', () => {
+    const P = partsBuilder();
+    addDrawerParts(P, box, 1);
+    const { panels } = P.result();
+    const bottom = panels.find(p => p.key === 'part.drawerBottom');
+    // x: 25, 73 і дзеркально від 554; y: 514 - 7,5
+    expect(bottom.holes.filter(h => h.side === 'f2')).toEqual(
+      [25, 73, 481, 529].map(x => ({ side: 'f2', x, y: 506.5, d: 2.5, depth: 10 })),
+    );
+    const front = panels.find(p => p.key === 'part.drawerWallFront');
+    expect(front.holes.some(h => h.side === 'f2')).toBe(false);
+    // торці дна між боковинами й стінками не кромкуються
+    expect(bottom.edges).toEqual({ a1: null, a2: null, b1: null, b2: null });
+  });
+
+  it('геометрія: дно між стінками, напрямні й фіксатори під ним, шурупи на 38 над низом фасаду', () => {
     const G = geometryBuilder();
     addDrawerGeometry(G, box, 600, 99, 584, () => {});
     const { boxes, bores } = G.result();
     const at = key => boxes.filter(b => b.key === key).map(({ x, y, z, w, h, d }) => ({ x, y, z, w, h, d }));
-    // left = 600 + 6,5; боковини від 99 + 15; дно на 13 вище
-    expect(at('part.drawerBottom')).toEqual([{ x: 617.5, y: 127, z: 44, w: 565, h: 3, d: 529 }]);
-    expect(at('part.drawerWall')).toEqual([{ x: 624.5, y: 130, z: 44, w: 551, h: 140, d: 18 }]);
+    // left = 600 + 5; боковини від 99 + 15; низ дна на 13 вище; z = 584 - 550 + 18
+    expect(at('part.drawerBottom')).toEqual([{ x: 623, y: 127, z: 52, w: 554, h: 18, d: 514 }]);
+    expect(at('part.drawerWall')).toEqual([{ x: 623, y: 127, z: 34, w: 554, h: 143, d: 18 }]);
     // по 5 частин на бік; жодна не вище низу дна
     const runners = at('part.runner');
     expect(runners).toHaveLength(10);
     expect(Math.max(...runners.filter(r => r.w === 20).map(r => r.y + r.h))).toBe(127);
+    // фіксатори 79 × 20 без каналу напрямної 20: 623 + 20 = 643 і 1200 - 23 - 79; за передньою стінкою 584 - 18 - 20
+    expect(at('part.runnerLock')).toEqual([643, 1098].map(x => ({ x, y: 114, z: 546, w: 59, h: 13, d: 20 })));
     expect(bores).toEqual(
-      [547, 323, 195].flatMap(z =>
+      [547, 323, 67].flatMap(z =>
         [
           [600, -1],
           [1200, 1],
-        ].map(([x, dir]) => ({ x, y: 136, z, axis: 'x', dir, d: 2.5, depth: 8 })),
+        ].map(([x, dir]) => ({ x, y: 137, z, axis: 'x', dir, d: 2.5, depth: 8 })),
       ),
     );
   });
+});
+
+describe('фурнітура шухляди не проходить крізь деталі', () => {
+  const overlaps = (a, b) =>
+    [
+      ['x', 'w'],
+      ['y', 'h'],
+      ['z', 'd'],
+    ].every(([p, s]) => a[p] < b[p] + b[s] - 0.01 && b[p] < a[p] + a[s] - 0.01);
+
+  it.each(['quadroV6', 'versalitePlus'])(
+    '%s: напрямні й фіксатори — поза плитами і фіксатори поза напрямними',
+    runner => {
+      const G = geometryBuilder();
+      addDrawerGeometry(G, drawerBox(600, 196, 600, runner), 600, 99, 584, () => {});
+      const { boxes } = G.result();
+      const of = key => boxes.filter(b => b.key === key);
+      const hardware = boxes.filter(b => b.kind === 'hardware');
+      const panels = boxes.filter(b => b.kind === 'panel');
+      expect(hardware.filter(h => panels.some(p => overlaps(h, p)))).toEqual([]);
+      expect(of('part.runnerLock').filter(l => of('part.runner').some(r => overlaps(l, r)))).toEqual([]);
+    },
+  );
 });
 
 describe('drawerWarnings', () => {
   it.each([
     [{ frontW: 500, depth: 250 }, []], // межі включно — без попереджень
     [{ frontW: 500, depth: 249 }, ['check.drawerShallow']],
-    // GTV Modern Slide 3D — найкоротша 300
-    [{ frontW: 500, depth: 250, runner: 'modernSlide3d' }, ['check.drawerShallow']],
+    // Hettich Quadro V6 — найкоротша 250
+    [{ frontW: 500, depth: 249, runner: 'quadroV6' }, ['check.drawerShallow']],
     [{ frontW: 200, depth: 400 }, []],
     [{ frontW: 199, depth: 400 }, ['check.drawerNarrow']],
     [{ frontW: 1000, depth: 400 }, []],

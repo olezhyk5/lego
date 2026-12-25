@@ -32,6 +32,7 @@ const VISIBLE_SIDES = {
   'part.drawerSide': ['a1', 'b2'], // a1 — верхній, b2 — задній: видно, коли шухляду знято
   'part.drawerWall': FRONT,
   'part.drawerWallFront': FRONT,
+  'part.drawerBottom': [], // дно ДСП між боковинами й стінками: торців не видно
   'part.drawerZoneBack': [], // між боковинами / перегородками й полицями, ззаду — лише пласть
 };
 

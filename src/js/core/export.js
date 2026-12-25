@@ -116,8 +116,7 @@ export const holeCount = p => p.holes?.length ?? 0;
 
 // Клітинка присадки у звіті: кількість отворів і пази — «6 · паз 3,5 × 8, 13 мм від низу»; нічого — «—»
 export function machiningText(p) {
-  const grooves = (p.grooves ?? []).map(g => t('report.groove', { w: formatNumber(g.w, 1), d: g.depth, y: g.y }));
-  return [...(holeCount(p) ? [holeCount(p)] : []), ...grooves].join(' · ') || '—';
+  return holeCount(p) ? String(holeCount(p)) : '—';
 }
 
 export const fileBase = s => getType(s.type).fileBase(s);

@@ -278,7 +278,6 @@ export default {
   report: {
     colored: '{name}, {color}',
     modeled: '{name}, {model}',
-    groove: 'паз {w} × {d} мм, {y} мм від низу',
     toggle: 'Специфікація',
     collapse: 'Згорнути плити й елементи',
     expand: 'Розгорнути плити й елементи',
@@ -341,7 +340,7 @@ export default {
     drawerSide: 'Боковина шухляди',
     drawerWall: 'Задня стінка шухляди',
     drawerWallFront: 'Передня стінка шухляди',
-    drawerBottom: 'Дно шухляди (ДВП)',
+    drawerBottom: 'Дно шухляди',
     drawerZoneBack: 'Задня плита зони шухляд',
     back: 'Задня стінка (ДВП)',
     minifix: 'Мініфікс (ексцентрик + шток)',
@@ -353,6 +352,7 @@ export default {
     drawerBottomScrew: 'Шуруп дна шухляди',
     drawerFrontScrew: 'Шуруп фасаду шухляди',
     runnerScrew: 'Шуруп напрямної',
+    runnerLock: 'Фіксатор напрямної',
     rod: 'Штанга',
     rodHolder: 'Тримач штанги торцевий',
     pulloutRod: 'Торцева висувна штанга',
@@ -380,9 +380,7 @@ export default {
   },
   runner: {
     versalitePlus: 'GTV Versalite Plus',
-    modernSlide3d: 'GTV Modern Slide 3D',
-    quadroV6: 'Hettich Quadro V6 5D',
-    blum560f: 'Blum 560F',
+    quadroV6: 'Hettich Quadro V6 EB 23',
   },
   itemSize: {
     rod: '{w} мм',

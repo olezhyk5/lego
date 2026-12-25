@@ -40,7 +40,7 @@ describe('попап налаштувань', () => {
       edges: { visible: 1, hidden: 0.4 },
       back: { enabled: true, color: 'white' },
       sides: { left: true, right: true },
-      drawers: { runner: 'modernSlide3d' },
+      drawers: { runner: 'quadroV6' },
     });
     expect(app.update).toHaveBeenCalledWith(false);
     expect(ref('modal').open).toBe(false);
@@ -79,22 +79,20 @@ describe('попап налаштувань', () => {
       edges: { visible: 1, hidden: 0 },
       back: { enabled: false, color: 'carcass' },
       sides: { left: true, right: true },
-      drawers: { runner: 'modernSlide3d' },
+      drawers: { runner: 'quadroV6' },
     });
   });
 
-  it('шухляди: за замовчуванням GTV Modern Slide 3D, вибір → settings.drawers', () => {
+  it('шухляди: за замовчуванням Hettich Quadro V6, вибір → settings.drawers', () => {
     open();
-    expect($('[data-field="runner"]').value).toBe('modernSlide3d');
+    expect($('[data-field="runner"]').value).toBe('quadroV6');
     expect($$('[data-field="runner"] option').map(o => o.textContent)).toEqual([
       'GTV Versalite Plus',
-      'GTV Modern Slide 3D',
-      'Hettich Quadro V6 5D',
-      'Blum 560F',
+      'Hettich Quadro V6 EB 23',
     ]);
-    typeInto($('[data-field="runner"]'), 'blum560f', 'change');
+    typeInto($('[data-field="runner"]'), 'versalitePlus', 'change');
     save();
-    expect(app.store.state.settings.drawers).toEqual({ runner: 'blum560f' });
+    expect(app.store.state.settings.drawers).toEqual({ runner: 'versalitePlus' });
   });
 
   it('боковини: за замовчуванням обидві видимі', () => {
@@ -111,7 +109,7 @@ describe('попап налаштувань', () => {
       edges: { visible: 1, hidden: 0 },
       back: { enabled: true, color: 'white' },
       sides: { left: false, right: true },
-      drawers: { runner: 'modernSlide3d' },
+      drawers: { runner: 'quadroV6' },
     });
   });
 
@@ -177,7 +175,7 @@ describe('розділи', () => {
       edges: { visible: 0.8, hidden: 0 },
       back: { enabled: true, color: 'white' },
       sides: { left: true, right: true },
-      drawers: { runner: 'modernSlide3d' },
+      drawers: { runner: 'quadroV6' },
     });
   });
 

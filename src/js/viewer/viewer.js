@@ -33,6 +33,7 @@ export function createViewer(container) {
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
   controls.dampingFactor = 0.1;
+  controls.zoomToCursor = true; // колесо й щипок наближають туди, куди вказано, а не в центр виробу
 
   // з r155 світло фізично коректне: множник π зберігає яскравість, підібрану під legacy-режим
   scene.add(new THREE.HemisphereLight(0xffffff, 0xb5ad9f, 0.85 * Math.PI));

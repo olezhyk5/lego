@@ -42,9 +42,9 @@ describe('renderReport', () => {
     const holes = $$('[data-ref="tP"] tr')
       .slice(1)
       .map(tr => [tr.querySelector('td').textContent, tr.querySelector('td:last-child').textContent]);
-    const groove = 'паз 3,5 × 8 мм, 13 мм від низу';
-    expect(holes).toContainEqual(['Боковина шухляди', `4 · ${groove}`]); // 2 конфірмати × 2 стінки
-    expect(holes).toContainEqual(['Передня стінка шухляди', `8 · ${groove}`]); // 4 конфірмати + 4 шурупи фасаду
+    expect(holes).toContainEqual(['Боковина шухляди', '6']); // 2 конфірмати × 2 стінки + 2 у дно (довжина 364)
+    expect(holes).toContainEqual(['Передня стінка шухляди', '8']); // 4 конфірмати + 4 шурупи фасаду
+    expect(holes).toContainEqual(['Дно шухляди', '8']); // 2 конфірмати × 2 торці + 2 фіксатори × 2 шурупи
     expect(holes).toContainEqual(['Задня стінка шухляди', '6']); // 4 конфірмати + 2 під гачки напрямних
     // кришка й дно на мініфіксах: по 2 мініфікси + 2 шканти на стик; у боковині — 2 × 4 отворів + 2 під ніжки,
     // і по 3 шурупи напрямної на кожну з 4 шухляд

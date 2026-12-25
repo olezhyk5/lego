@@ -100,7 +100,7 @@
           }
         },
         "drawers": {
-          "description": "Шухляди. runner — модель направляючих: versalitePlus, modernSlide3d (за замовчуванням), quadroV6, blum560f.",
+          "description": "Шухляди. runner — модель направляючих: versalitePlus, quadroV6 (за замовчуванням). modernSlide3d і blum560f — прибрані моделі зі старих файлів, читаються як quadroV6.",
           "type": "object",
           "required": ["runner"],
           "additionalProperties": false,
