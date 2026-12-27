@@ -5,7 +5,7 @@ import { projectReport } from '../export.js';
 import { assemblyFrames } from './frames.js';
 import { carcassUnits, carcassOrder } from './units.js';
 import { stepList } from './step-list.js';
-import { STEPS } from './texts.js';
+import { STEPS, TWO_PLINTH_STEPS } from './texts.js';
 
 // Покрокова інструкція збирання проєкту (docs/assembly-guide.md). Чиста функція: ключі, числа й індекси рядків
 // специфікації та боксів геометрії.
@@ -30,6 +30,9 @@ export function projectAssembly(s, R = projectReport(s)) {
   const S = stepList(G, R.P, rowOf);
   const all = key => S.items(key).reduce((n, i) => n + i.q, 0);
   const units = carcassUnits(boxes, joints);
+  // дві цокольні планки: спереду задню закриває передня, тож кроки з планками малюються знизу
+  const twoPlinths = R.L.carcass?.plinthQ > 1;
+  const plinthView = list => (twoPlinths && list.some(i => boxes[i].key === 'part.plinth') ? { view: 'below' } : {});
 
   S.add('unpack', { items: [], panels: [] });
   S.add('bolts', { need: all('part.minifix'), items: S.items('part.minifix') });
@@ -63,7 +66,7 @@ export function projectAssembly(s, R = projectReport(s)) {
       const sum = f => now.reduce((v, j) => v + j[f], 0) * same.length;
       const items = [...S.share('part.minifix', sum('cams')), ...S.share('part.confirmat', sum('confirmats'))];
       shown.push(...add);
-      S.add(id, { module, panels: S.panels(added), items, show: [...shown], highlight: add });
+      S.add(id, { module, panels: S.panels(added), items, show: [...shown], highlight: add, ...plinthView(add) });
     });
     const backs = same.flatMap(u => u.backs);
     if (backs.length) {
@@ -91,7 +94,8 @@ export function projectAssembly(s, R = projectReport(s)) {
       highlight: list,
       ...extra,
     });
-  stage('plinth', still('part.plinth'));
+  const plinths = still('part.plinth');
+  stage('plinth', plinths, plinthView(plinths));
   stage('worktop', still('part.worktop'));
   stage('appliances', still(...APPLIANCES), { items: S.items(...APPLIANCES) });
 
@@ -161,6 +165,8 @@ export function projectAssembly(s, R = projectReport(s)) {
   const noScrews = R.P.panels.some(p => p.key === 'part.back') && !R.P.items.some(i => i.key === 'part.backScrew');
   const warnings = [...(noDoors ? [msg('assembly.noDoors')] : []), ...(noScrews ? [msg('assembly.noBackScrews')] : [])];
 
+  const texts = twoPlinths ? { ...STEPS, ...TWO_PLINTH_STEPS } : STEPS;
+
   return {
     size: { W, H, D },
     people: H > PEOPLE_H || W > PEOPLE_W ? 2 : 1,
@@ -168,7 +174,7 @@ export function projectAssembly(s, R = projectReport(s)) {
     tools,
     warnings,
     steps: S.steps.map(({ id, ...step }) => {
-      const [title, ...notes] = STEPS[id];
+      const [title, ...notes] = texts[id];
       return { id, title, notes, ...step };
     }),
   };

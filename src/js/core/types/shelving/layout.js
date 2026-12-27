@@ -1,5 +1,5 @@
 import { T } from '../../../config/constants.js';
-import { carcass, plinthZ } from '../../common/carcass.js';
+import { carcass, plinthZ, rearPlinthFace } from '../../common/carcass.js';
 import { msg } from '../../common/msg.js';
 import { layoutSections, sectionLegRows } from '../../common/sections.js';
 import { legsLowWarning, legsDepthWarning } from '../../common/legs.js';
@@ -22,7 +22,7 @@ export function computeLayout(s) {
   if (C.base === 'legs') {
     const low = legsLowWarning(s.plinth);
     if (low) warns.push(low);
-    const deep = legs.length ? legsDepthWarning(plinthZ(s)) : null;
+    const deep = legs.length ? legsDepthWarning(plinthZ(s), rearPlinthFace(s, C)) : null;
     if (deep) warns.push(deep);
   }
   const bounds = { W: s.W, H: s.H, D: s.D };

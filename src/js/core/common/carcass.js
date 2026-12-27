@@ -10,9 +10,10 @@ import {
 } from '../../config/constants.js';
 import { thickness } from './geometry-builder.js';
 import { msg } from './msg.js';
+import { LEG, addLegGeometry, addClipGeometry } from './legs.js';
 
 // Корпус (спільний для корпусних типів): боковини, кришка, дно, цоколь, задня стінка.
-// s — поля проєкту: W, H, D, plinth, plinthSetback?, base?, top?
+// s — поля проєкту: W, H, D, plinth, plinthSetback?, base?, top?, settings?
 
 // Шурупи 3,5 × 16 мм задньої стінки: один на кожні BACK_SCREW_STEP мм периметра 2 × (W + H), вгору до цілого
 export const BACK_SCREW_STEP = 130;
@@ -40,6 +41,8 @@ function overhangOf(top, mount) {
 // lift — на скільки боковини й цокольна планка підняті над підлогою (ніжки в торці боковин): вони коротші
 // на lift і починаються з floorY = lift; решта плит — від підлоги, як і без нього (габарит H — з ніжками).
 // plinthH — висота цокольної планки: на PLINTH_GAP менша за основу, зазор — знизу, під планкою.
+// plinthQ — кількість цокольних планок: без задньої стінки (settings.back) цоколь видно й ззаду, тож є друга
+// планка за тими самими правилами, втоплена від заднього краю на стільки ж, що передня — від переднього.
 // bottomRecess — на скільки дно відступає від переднього краю боковин (фасади всередині корпусу).
 // bottomY — низ дна: на висоті основи, але не нижче низу боковин (без цоколя дно врівень із ними).
 export function carcass(s, lift = 0, bottomRecess = 0) {
@@ -51,6 +54,7 @@ export function carcass(s, lift = 0, bottomRecess = 0) {
   const base = CARCASS_BASES.includes(s.base) ? s.base : DEFAULT_BASE;
   const plinthH = Math.max(0, s.plinth - lift - PLINTH_GAP);
   const bottomY = Math.max(s.plinth, lift);
+  const rear = s.settings?.back?.enabled === false;
   const common = {
     base,
     mount,
@@ -60,6 +64,7 @@ export function carcass(s, lift = 0, bottomRecess = 0) {
     topQ: double ? 2 : 1,
     floorY: lift,
     plinthH,
+    plinthQ: plinthH > 0 ? (rear ? 2 : 1) : 0,
     bottomY,
     bottomD: s.D - bottomRecess,
   };
@@ -93,11 +98,14 @@ export function addCarcassPanels(P, s, C) {
   P.edgedPanel('part.side', C.sideH, s.D, 2, over ? ['a1'] : ['a1', 'b1']);
   P.edgedPanel('part.top', C.topW, C.topD, C.topQ, over ? ['a1', 'b1', 'b2'] : ['a1']);
   P.panel('part.bottom', s.W - 2 * T, C.bottomD, 1);
-  if (C.plinthH > 0) P.panel('part.plinth', s.W - 2 * T, C.plinthH, 1);
+  if (C.plinthQ) P.panel('part.plinth', s.W - 2 * T, C.plinthH, C.plinthQ);
 }
 
 // z задньої площини цокольної планки (за нею — передні ніжки)
 export const plinthZ = s => s.D - T - (s.plinthSetback ?? DEFAULT_PLINTH_SETBACK);
+
+// z передньої площини задньої цокольної планки (перед нею — задні ніжки); планки немає → null
+export const rearPlinthFace = (s, C) => (C.plinthQ > 1 ? (s.plinthSetback ?? DEFAULT_PLINTH_SETBACK) + T : null);
 
 /**
  * @param {import('./parts-builder.js').PartsBuilder} P
@@ -134,11 +142,31 @@ export function addCarcassGeometry(G, s, C) {
   // потовщена кришка — у 3D одна плита товщиною topT (у специфікації topQ плит)
   G.panel('part.top', 'wood', topX, s.H - topT, topZ, topW, topT, topD, undefined, [], null, topQ);
   G.panel('part.bottom', 'wood', T, bottomY, 0, s.W - 2 * T, T, bottomD);
-  if (plinthH > 0) {
-    G.panel('part.plinth', 'wood', T, bottomY - plinthH, plinthZ(s), s.W - 2 * T, plinthH, T);
-    // без регульованих опор планку тримають шканти в боковинах, на ніжках — кліпси (core/common/legs.js)
-    if (C.base !== 'legs') G.doweled();
-  }
+  const rearFace = rearPlinthFace(s, C);
+  const plinths = rearFace === null ? [plinthZ(s)] : [plinthZ(s), rearFace - T];
+  if (plinthH > 0)
+    plinths.forEach(z => {
+      G.panel('part.plinth', 'wood', T, bottomY - plinthH, z, s.W - 2 * T, plinthH, T);
+      // без регульованих опор планку тримають шканти в боковинах, на ніжках — кліпси (core/common/legs.js)
+      if (C.base !== 'legs') G.doweled();
+    });
   const backT = thickness('hardboard');
   G.panel('part.back', 'back', BACK_INSET, bottomY, -backT, s.W - 2 * BACK_INSET, backH, backT, 'hardboard');
+}
+
+/**
+ * Ніжки під дном корпусу й кліпси до кожної цокольної планки
+ * @param {import('./geometry-builder.js').GeometryBuilder} G
+ * @param {Carcass} C
+ * @param {number[]} rows ліві краї ніжок
+ */
+export function addCarcassLegs(G, s, C, rows) {
+  const rearPlinth = rearPlinthFace(s, C);
+  const bottom = { x0: T, x1: s.W - T, depth: s.D, rearPlinth };
+  const legZ = addLegGeometry(G, rows, s.plinth, plinthZ(s), bottom);
+  if (!C.plinthQ) return;
+  const xs = rows.map(x => x + LEG / 2);
+  const y = C.bottomY - C.plinthH / 2;
+  addClipGeometry(G, xs, y, plinthZ(s), legZ.front);
+  if (rearPlinth !== null) addClipGeometry(G, xs, y, rearPlinth, legZ.rear);
 }

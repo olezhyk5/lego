@@ -57,3 +57,9 @@ export const STEPS = {
   other: [msg('assembly.other.title'), msg('assembly.other.mount')],
   check: [msg('assembly.check.title'), msg('assembly.check.move'), msg('assembly.check.tight')],
 };
+
+// Замість STEPS, коли цокольних планок дві — спереду й ззаду (виріб без задньої стінки)
+export const TWO_PLINTH_STEPS = {
+  clips: [msg('assembly.clips.title'), msg('assembly.clips.screwBoth')],
+  plinth: [msg('assembly.plinth.titleBoth'), msg('assembly.plinth.clipBoth')],
+};

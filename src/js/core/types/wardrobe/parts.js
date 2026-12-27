@@ -34,7 +34,7 @@ export function partsList(s, L) {
     }),
   );
   addSideFeetParts(P, s.W);
-  if (L.legs.length) addLegParts(P, s.plinth, legCount(L.legs), L.carcass.plinthH > 0 ? L.legs.length : 0);
+  if (L.legs.length) addLegParts(P, s.plinth, legCount(L.legs), L.legs.length * L.carcass.plinthQ);
   addBackParts(P, s, L.carcass);
   addDrawerBackParts(P, L); // лише без задньої стінки — core/common/back.js
   return P.result();

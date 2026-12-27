@@ -1,7 +1,6 @@
 import { T, SHELF_SETBACK } from '../../../config/constants.js';
 import { geometryBuilder } from '../../common/geometry-builder.js';
-import { addCarcassGeometry, plinthZ } from '../../common/carcass.js';
-import { LEG, addLegGeometry, addClipGeometry } from '../../common/legs.js';
+import { addCarcassGeometry, addCarcassLegs } from '../../common/carcass.js';
 import { addSideFeetGeometry } from '../../common/side-feet.js';
 import { addZoneGeometry, addDividersGeometry, addDrawerBackGeometry } from '../../common/sections.js';
 import { addPulloutRodGeometry } from './pullout-rod.js';
@@ -14,18 +13,7 @@ export function modelGeometry(s, L) {
   const D = L.inD; // наповнення (перегородки, полиці, штанги, шухляди) — від z = 0 до D
   addCarcassGeometry(G, s, L.carcass);
   addSideFeetGeometry(G, s, L.carcass);
-  if (L.legs.length) {
-    const { bottomY, plinthH } = L.carcass;
-    const legZ = addLegGeometry(G, L.legs, s.plinth, plinthZ(s), { x0: T, x1: s.W - T, depth: s.D });
-    if (plinthH > 0)
-      addClipGeometry(
-        G,
-        L.legs.map(x => x + LEG / 2),
-        bottomY - plinthH / 2,
-        plinthZ(s),
-        legZ,
-      );
-  }
+  if (L.legs.length) addCarcassLegs(G, s, L.carcass, L.legs);
 
   if (L.topZone) {
     const { x, bottom, w } = L.topZone;

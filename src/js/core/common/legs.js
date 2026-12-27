@@ -55,9 +55,11 @@ export function legRows(required, maxSpan = LEG_MAX_SPAN) {
  * @param {number} depth глибина дна, мм
  * @param {number} plinthZ задня площина цокольної планки
  * @param {number} fromEnd відстань від торця дна до найближчого краю пластини ніжки
+ * @param {number | null} [rearPlinth] передня площина задньої цокольної планки: задня ніжка — перед нею, як передня
+ * за передньою, і зсувається лише від неї
  * @returns {{ rear: number, front: number }}
  */
-export function legDepths(depth, plinthZ, fromEnd) {
+export function legDepths(depth, plinthZ, fromEnd, rearPlinth = null) {
   const half = LEG / 2;
   const near = fromEnd + LEG_SCREW_INSET; // найближчий до торця шуруп
   const reach = (len, d) => (near < len || holesClash(near - len, 0, LEG_HOLE_D) ? d : 0);
@@ -71,8 +73,10 @@ export function legDepths(depth, plinthZ, fromEnd) {
   const s = half - LEG_SCREW_INSET;
   const free = q => [q - s, q + s].every(z => !joints.some(j => holesClash(Math.abs(j.u - z), j.d, LEG_HOLE_D)));
   const frontAt = plinthZ - FRONT_GAP - half;
-  const at = (z, hi) => slideClear(z, { lo: half, hi, gap: 0, placed: [], free }) - half;
-  return { rear: at(LEG_INSET + half, depth - half), front: at(frontAt, frontAt) };
+  const at = (z, lo, hi) => slideClear(z, { lo, hi, gap: 0, placed: [], free }) - half;
+  const rearAt = rearPlinth === null ? LEG_INSET + half : rearPlinth + FRONT_GAP + half;
+  const rearLo = rearPlinth === null ? half : rearAt;
+  return { rear: at(rearAt, rearLo, depth - half), front: at(frontAt, half, frontAt) };
 }
 
 /**
@@ -90,29 +94,32 @@ export function addLegParts(P, h, legs, clips) {
 }
 
 /**
- * Кліпси цоколя в модель: планка на задній пласті цоколя (з бортиками зверху й знизу), кільце на передній ніжці
+ * Кліпси цоколя в модель: планка на пласті цоколя, повернутій до ніжки, (з бортиками зверху й знизу), кільце на передній ніжці
  * й перемичка між ними; у цоколі — отвори під шурупи планки. Усе посередині висоти цоколя.
  * @param {{ bore: (b: import('../types.js').GeometryBore) => void, hardware: Function, rod: Function }} G
- * @param {number[]} xs осі кліпс (передніх ніжок)
+ * @param {number[]} xs осі кліпс (ніжок)
  * @param {number} y середина висоти цокольної планки
- * @param {number} plinthZ задня площина цоколя
- * @param {number} legZ вісь передньої ніжки
+ * @param {number} plinthZ пласть цоколя з боку ніжки
+ * @param {number} legZ вісь ніжки
  */
 export function addClipGeometry(G, xs, y, plinthZ, legZ) {
-  const box = (x, cy, z1, w, h, d) => G.hardware('part.plinthClip', 'handle', x - w / 2, cy - h / 2, z1 - d, w, h, d);
+  // k — напрям від цоколя до ніжки вздовж z
+  const k = legZ < plinthZ ? -1 : 1;
+  const box = (x, cy, from, w, h, d) =>
+    G.hardware('part.plinthClip', 'handle', x - w / 2, cy - h / 2, k < 0 ? from - d : from, w, h, d);
   xs.forEach(x => {
     box(x, y, plinthZ, CLIP_W, CLIP_H, CLIP_BASE_T);
     const lip = (CLIP_H - CLIP_LIP_H) / 2;
     [-lip, lip].forEach(dy => box(x, y + dy, plinthZ, CLIP_W, CLIP_LIP_H, CLIP_DEPTH));
-    box(x, y, plinthZ - CLIP_BASE_T, CLIP_NECK_W, CLIP_RING_H, plinthZ - CLIP_BASE_T - legZ);
+    box(x, y, plinthZ + k * CLIP_BASE_T, CLIP_NECK_W, CLIP_RING_H, Math.abs(plinthZ - legZ) - CLIP_BASE_T);
     G.rod('part.plinthClip', 'handle', x, y - CLIP_RING_H / 2, legZ, CLIP_RING_H, CLIP_RING_R, 'y');
-    [-1, 1].forEach(k =>
+    [-1, 1].forEach(side =>
       G.bore({
-        x: x + (k * CLIP_SCREW_STEP) / 2,
+        x: x + (side * CLIP_SCREW_STEP) / 2,
         y,
         z: plinthZ,
         axis: 'z',
-        dir: 1,
+        dir: k < 0 ? 1 : -1,
         d: LEG_HOLE_D,
         depth: LEG_HOLE_DEPTH,
         use: 'plinthClip',
@@ -127,9 +134,12 @@ export const legCount = rows => 2 * rows.length;
 /**
  * Попередження, коли цоколь втоплений так глибоко, що передні ніжки заходять на задні
  * @param {number} plinthZ задня площина цокольної планки
+ * @param {number | null} [rearPlinth] передня площина задньої планки
  */
-export const legsDepthWarning = plinthZ =>
-  plinthZ - FRONT_GAP - LEG < LEG_INSET + LEG ? msg('check.plinthDeep') : null;
+export const legsDepthWarning = (plinthZ, rearPlinth = null) => {
+  const rearEnd = (rearPlinth === null ? LEG_INSET : rearPlinth + FRONT_GAP) + LEG;
+  return plinthZ - FRONT_GAP - LEG < rearEnd ? msg('check.plinthDeep') : null;
+};
 
 // Попередження про занизькі ніжки (h > 0 — ніжки є)
 export const legsLowWarning = h =>
@@ -179,12 +189,12 @@ export function addLeg(G, x, z, h) {
  * @param {number[]} rows ліві краї ніжок
  * @param {number} h
  * @param {number} plinthZ
- * @param {{ x0: number, x1: number, depth: number }} bottom
- * @returns {number} вісь передніх ніжок (z)
+ * @param {{ x0: number, x1: number, depth: number, rearPlinth?: number | null }} bottom
+ * @returns {{ rear: number, front: number }} осі задніх і передніх ніжок (z)
  */
-export function addLegGeometry(G, rows, h, plinthZ, { x0, x1, depth }) {
+export function addLegGeometry(G, rows, h, plinthZ, { x0, x1, depth, rearPlinth = null }) {
   const fromEnd = Math.min(...rows.flatMap(x => [x - x0, x1 - x - LEG]));
-  const { rear, front } = legDepths(depth, plinthZ, fromEnd);
+  const { rear, front } = legDepths(depth, plinthZ, fromEnd, rearPlinth);
   rows.forEach(x => [rear, front].forEach(z => addLeg(G, x, z, h)));
-  return front + LEG / 2;
+  return { rear: rear + LEG / 2, front: front + LEG / 2 };
 }

@@ -61,6 +61,7 @@ export default {
     clips: {
       title: 'Fit the plinth clips',
       screw: 'Screw the clips to the back of the plinth into the drilled holes.',
+      screwBoth: 'Screw the clips to the inner face of both plinth rails (front and rear) using the ready holes.',
     },
     carcass: {
       cam: 'Insert the cams with the slot facing the bolt hole, close the joint without a gap and turn the cams clockwise until they stop. Start all confirmat screws, if any, before tightening them flush.',
@@ -120,6 +121,8 @@ export default {
     plinth: {
       title: 'Fit the plinth',
       clip: 'Snap the plinth onto the front legs with the clips.',
+      titleBoth: 'Fit the front and rear plinth rails',
+      clipBoth: 'Snap each rail on with its clips: the front one onto the front legs, the rear one onto the rear legs.',
     },
     worktop: {
       title: 'Lay the worktop',
