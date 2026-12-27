@@ -19,7 +19,8 @@ describe('renderReport', () => {
     expect($$('[data-ref="tP"] tr')).toHaveLength(R.P.panels.length + 1); // + заголовок
     expect($$('[data-ref="tS"] tr')).toHaveLength(R.sheets.length + 1);
     expect($$('[data-ref="tE"] tr')).toHaveLength(R.edges.length + 1);
-    expect($$('[data-ref="tP"] tr:first-child th')).toHaveLength(5); // + колонки кромки й отворів
+    expect($$('[data-ref="tC"] tr')).toHaveLength(R.cut.length + 1);
+    expect($$('[data-ref="tP"] tr:first-child th')).toHaveLength(6); // + номер, колонки кромки й отворів
     expect($$('[data-ref="tI"] tr')).toHaveLength(R.P.items.length + 1);
     expect($$('[data-ref="desc"] li')).toHaveLength(3); // три секції
     expect(ref('descTitle').textContent).toBe('Опис секцій (зверху вниз)');
@@ -28,7 +29,7 @@ describe('renderReport', () => {
 
   it('кромка плити — без назви типу, поки тип один', () => {
     const R = projectReport(presetProject('wardrobe.tumba'));
-    const cells = () => $$('[data-ref="tP"] td:nth-child(4)').map(td => td.textContent);
+    const cells = () => $$('[data-ref="tP"] td:nth-child(5)').map(td => td.textContent);
     renderReport(R);
     expect(cells()[0]).toBe('1 × 692, 1 × 400'); // боковина: передній і верхній торці
     expect(cells().at(-1)).toBe('Без кромки'); // ДВП
@@ -41,15 +42,15 @@ describe('renderReport', () => {
     renderReport(R);
     const holes = $$('[data-ref="tP"] tr')
       .slice(1)
-      .map(tr => [tr.querySelector('td').textContent, tr.querySelector('td:last-child').textContent]);
+      .map(tr => [tr.querySelector('td:nth-child(2)')?.textContent, tr.querySelector('td:last-child').textContent]);
     expect(holes).toContainEqual(['Боковина шухляди', '6']); // 2 конфірмати × 2 стінки + 2 у дно (довжина 364)
     expect(holes).toContainEqual(['Передня стінка шухляди', '8']); // 4 конфірмати + 4 шурупи фасаду
     expect(holes).toContainEqual(['Дно шухляди', '8']); // 2 конфірмати × 2 торці + 2 фіксатори × 2 шурупи
     expect(holes).toContainEqual(['Задня стінка шухляди', '6']); // 4 конфірмати + 2 під гачки напрямних
-    // кришка й дно на мініфіксах: по 2 мініфікси + 2 шканти на стик; у боковині — 2 × 4 отворів + 2 під ніжки,
+    // кришка й дно на мініфіксах: по 2 мініфікси + 2 шканти на стик; у боковині — 2 × 4 отворів + 2 під ніжки + 2 шканти цоколя,
     // і по 3 шурупи напрямної на кожну з 4 шухляд
-    expect(holes[0]).toEqual(['Боковина', '22']);
-    expect(holes).toContainEqual(['Цоколь', '—']);
+    expect(holes[0]).toEqual(['Боковина', '24']);
+    expect(holes).toContainEqual(['Цоколь', '4']); // по 2 шканти в кожному торці
   });
 
   it('повідомлення з data-msg і заголовок опису кухні', () => {

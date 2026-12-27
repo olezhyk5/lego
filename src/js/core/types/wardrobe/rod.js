@@ -115,7 +115,8 @@ export function addRodGeometry(G, { x, w }, top, z, color = DEFAULT_ROD_COLOR) {
   });
   screwLevels(top).forEach(sy => {
     const hole = { y: sy, z, axis: /** @type {const} */ ('x'), d: HOLDER_HOLE_D, depth: HOLDER_HOLE_DEPTH };
-    G.bore({ ...hole, x, dir: -1 });
-    G.bore({ ...hole, x: x + w, dir: 1 });
+    const use = /** @type {const} */ ('rodHolder');
+    G.bore({ ...hole, use, x, dir: -1 });
+    G.bore({ ...hole, use, x: x + w, dir: 1 });
   });
 }

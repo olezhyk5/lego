@@ -15,13 +15,13 @@ export function modelGeometry(s, L) {
   addCarcassGeometry(G, s, L.carcass);
   addSideFeetGeometry(G, s, L.carcass);
   if (L.legs.length) {
-    const { floorY, plinthH } = L.carcass;
+    const { bottomY, plinthH } = L.carcass;
     const legZ = addLegGeometry(G, L.legs, s.plinth, plinthZ(s), { x0: T, x1: s.W - T, depth: s.D });
     if (plinthH > 0)
       addClipGeometry(
         G,
         L.legs.map(x => x + LEG / 2),
-        floorY + plinthH / 2,
+        bottomY - plinthH / 2,
         plinthZ(s),
         legZ,
       );

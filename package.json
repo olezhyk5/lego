@@ -37,6 +37,7 @@
     "last 2 Samsung versions"
   ],
   "dependencies": {
+    "pdfmake": "0.3.16",
     "three": "0.186.1"
   },
   "devDependencies": {

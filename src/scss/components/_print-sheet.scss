@@ -1,0 +1,35 @@
+@use "../abstracts" as *;
+
+// Аркуші для друку деталей (ui/details.js): на екрані сховані, під час друку — лише вони
+.print-sheet {
+  display: none;
+
+  @media print {
+    display: block;
+
+    > * {
+      break-after: page;
+    }
+
+    > *:last-child {
+      break-after: auto;
+    }
+
+    // на папері креслення вміщується в ширину аркуша
+    svg {
+      min-width: 0;
+      max-height: 130mm;
+    }
+
+    tr,
+    figure {
+      break-inside: avoid;
+    }
+  }
+}
+
+@media print {
+  .is-printing > :not(.print-sheet) {
+    display: none;
+  }
+}

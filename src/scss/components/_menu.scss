@@ -1,0 +1,20 @@
+@use "../abstracts" as *;
+
+// Випадаюче меню на popover (верхній шар, тож його не обрізає прокрутка тулбара); координати ставить ui/toolbar.js
+.menu {
+  position: absolute;
+  inset: auto;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 220px;
+  padding: 8px;
+  margin: 0;
+  background: color(panel);
+  border: 1px solid color(line);
+  border-radius: $radius-lg;
+  box-shadow: 0 8px 24px color(shadow);
+
+  &:popover-open {
+    display: flex;
+  }
+}

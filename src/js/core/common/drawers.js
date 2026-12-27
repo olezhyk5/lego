@@ -155,6 +155,7 @@ function lockHoles(box) {
     y: b - front,
     d: RUNNER_HOLE_D,
     depth: DRAWER_HOLE_DEPTH,
+    use: /** @type {const} */ ('runnerLock'),
   }));
 }
 
@@ -175,7 +176,7 @@ function addRunnerBores(G, box, x, y, zFront) {
   const sideY = y + sideBottom(box);
   const cabinetY = spec.under ? y + spec.screwY : sideY + box.h / 2;
   const bore = (bx, by, pos, dir, depth, alt) =>
-    G.bore({ x: bx, y: by, z: zFront - pos, axis: 'x', dir, d: RUNNER_HOLE_D, depth }, alt);
+    G.bore({ x: bx, y: by, z: zFront - pos, axis: 'x', dir, d: RUNNER_HOLE_D, depth, use: 'runner' }, alt);
   cabinetScrews(spec, box.nl).forEach(pos => {
     const alt = { z: zFront - pos - RUNNER_HOLE_STEP };
     bore(x, cabinetY, pos, -1, CABINET_HOLE_DEPTH, alt);

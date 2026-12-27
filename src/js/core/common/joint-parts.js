@@ -26,7 +26,7 @@ const hiddenSides = sides => /** @type {const} */ (['left', 'right']).filter(k =
 export function jointsOf(G, panels, sides) {
   const frames = panelFrames(G, panels);
   const bores = faceBores(G, frames);
-  const joints = jointHoles(frames, bores.points, hiddenSides(sides));
+  const joints = jointHoles(frames, bores.points, hiddenSides(sides), bores.ends);
   bores.holes.forEach((own, f) => joints.holes.set(f, [...(joints.holes.get(f) ?? []), ...own]));
   return { frames, ...joints };
 }

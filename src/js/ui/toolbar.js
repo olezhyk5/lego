@@ -24,6 +24,20 @@ export function createToolbar(app) {
     loc.addEventListener('change', () => app.changeLocale(loc.value));
   }
 
+  // Меню відкриває й закриває сам браузер (popovertarget); тут — місце під кнопкою і закриття після вибору
+  const menu = ref('menu');
+  on('menu', 'toggle', e => {
+    if (e.newState !== 'open') return;
+    const button = ref('menuToggle').getBoundingClientRect();
+    menu.style.top = `${button.bottom + window.scrollY + 4}px`;
+    menu.style.left = `${Math.max(8, button.right - menu.offsetWidth) + window.scrollX}px`;
+  });
+  const closeMenu = () => menu?.hidePopover?.();
+  on('menu', 'change', closeMenu);
+  on('menu', 'click', e => {
+    if (e.target.closest('button')) closeMenu();
+  });
+
   on('showDims', 'change', e => {
     store.showDims = e.target.checked;
     if (viewer) viewer.setDimsVisible(store.showDims);

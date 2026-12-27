@@ -56,6 +56,10 @@ export function geometryBuilder() {
     outer(side) {
       boxes[boxes.length - 1].outer = side;
     },
+    /** Торці щойно доданої плити кріпляться в пласті сусідніх лише на шканти (GeometryBox.doweled) */
+    doweled() {
+      boxes[boxes.length - 1].doweled = true;
+    },
     hardware(key, look, x, y, z, w, h, d) {
       boxes.push({ key, kind: 'hardware', look, x, y, z, w, h, d, ...tag() });
     },

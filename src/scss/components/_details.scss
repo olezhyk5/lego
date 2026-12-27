@@ -1,0 +1,140 @@
+@use "../abstracts" as *;
+
+// Вікно «Деталі»: шапка, список деталей і аркуш креслення
+.details {
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  padding: 16px;
+  margin: 0;
+  color: inherit;
+  background: color(overlay);
+  border: 0;
+
+  &::backdrop {
+    background: transparent;
+  }
+
+  &__panel {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    overflow: hidden;
+    background: color(panel);
+    border-radius: $radius-lg;
+  }
+
+  &__head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    padding: 10px 12px;
+    border-bottom: 1px solid color(line);
+  }
+
+  &__title {
+    flex: 1 1 auto;
+    margin: 0;
+    font-size: 16px;
+  }
+
+  &__close {
+    @include touch {
+      min-width: $touch-target;
+      min-height: $touch-target;
+    }
+  }
+
+  &__body {
+    display: grid;
+    flex: 1 1 auto;
+    grid-template-columns: 260px minmax(0, 1fr);
+    min-height: 0;
+  }
+
+  &__list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 8px;
+    overflow: auto;
+    border-right: 1px solid color(line);
+  }
+
+  &__item {
+    display: flex;
+    flex: none;
+    gap: 8px;
+    padding: 6px 8px;
+    font: inherit;
+    font-size: 13px;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+    background: color(panel);
+    border: 1px solid color(line);
+    border-radius: $radius;
+
+    &.is-selected {
+      color: color(accent-hover);
+      background: color(accent-soft);
+      border-color: color(accent);
+    }
+
+    @include touch {
+      min-height: $touch-target;
+    }
+  }
+
+  &__num {
+    min-width: 20px;
+    font-weight: 600;
+  }
+
+  &__size {
+    display: block;
+    font-size: 12px;
+    color: color(muted);
+  }
+
+  &__sheet {
+    padding: 16px;
+    overflow: auto;
+  }
+
+  @include mq-down(sm) {
+    padding: 0;
+
+    &__panel {
+      border-radius: 0;
+    }
+
+    &__body {
+      display: flex;
+      flex-direction: column;
+    }
+
+    &__list {
+      flex: none;
+      flex-direction: row;
+      border-right: 0;
+      border-bottom: 1px solid color(line);
+    }
+
+    &__item {
+      white-space: nowrap;
+    }
+
+    &__sheet {
+      flex: 1 1 auto;
+      min-height: 0;
+      padding: 12px;
+    }
+  }
+}
+
+html:has(.details[open]) {
+  overflow: hidden;
+}

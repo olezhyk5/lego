@@ -36,8 +36,11 @@
  * як лежать торці в моделі (core/common/edge-marks.js). У пласті (f1, f2) — центр отвору; у торці — точка на торці
  * (b1: x = a, b2: x = 0, a1: y = b, a2: y = 0), z — від пласті f2 до осі отвору. d — діаметр, depth — глибина від поверхні;
  * наскрізний отвір у пласті — depth = товщина плити.
+ * use — під що отвір (ключ i18n `hole.<use>`), див. HoleUse.
  * Це не GeometryBox.holes (вирізи для вигляду): ці отвори — для виробництва.
- * @typedef {{ side: HoleSide, x: number, y: number, z?: number, d: number, depth: number }} Hole
+ * @typedef {'cam' | 'bolt' | 'boltScrew' | 'dowel' | 'confirmat' | 'confirmatThread' | 'shelfSupport' | 'rodHolder' | 'runner' |
+ *   'runnerLock' | 'runnerHook' | 'frontScrew' | 'frontScrewPilot' | 'leg' | 'plinthClip' | 'sideFoot'} HoleUse
+ * @typedef {{ side: HoleSide, x: number, y: number, z?: number, d: number, depth: number, use?: HoleUse }} Hole
  */
 
 /**
@@ -57,12 +60,13 @@
  * notch — прямокутний виріз із кута плити в площині xz, у координатах моделі (у специфікації — розмір заготовки).
  * move — індекс рухомої групи в Geometry.moves (шухляда), немає поля — бокс нерухомий.
  * outer — зовнішня ліва чи права боковина виробу (налаштування sides, core/common/joints.js), немає поля — не вона.
+ * doweled — торці плити кріпляться в боковини лише на шканти (цокольна планка без ніжок, core/common/joints.js).
  * turn — бокс з координат стіни, поверненої на turn × 90° (кухня), немає поля — 0; потрібен, щоб знайти торці плити (core/common/edge-marks.js).
  * @typedef {{ key: string, kind: 'panel' | 'hardware', mat?: string, look: string,
  *   x: number, y: number, z: number, w: number, h: number, d: number,
  *   holes?: { x: number, z: number, w: number, d: number }[],
  *   notch?: { x: number, z: number, w: number, d: number }, stack?: number, move?: number, turn?: number,
- *   outer?: 'left' | 'right' }} GeometryBox
+ *   outer?: 'left' | 'right', doweled?: boolean }} GeometryBox
  */
 
 /**
@@ -84,7 +88,8 @@
 /**
  * Отвір у пласті чи торці плити під фурнітуру (мм): (x, y, z) — точка на поверхні плити, свердлять уздовж axis у бік dir;
  * d — діаметр, depth — глибина. Плиту за точкою знаходить core/common/face-bores.js, далі отвір — у Panel.holes і в 3D.
- * @typedef {{ x: number, y: number, z: number, axis: 'x' | 'y' | 'z', dir: 1 | -1, d: number, depth: number }} GeometryBore
+ * @typedef {{ x: number, y: number, z: number, axis: 'x' | 'y' | 'z', dir: 1 | -1, d: number, depth: number,
+ *   use?: HoleUse }} GeometryBore
  */
 
 /** @typedef {{ boxes: GeometryBox[], rods: GeometryRod[], moves?: GeometryMove[], bores?: GeometryBore[] }} Geometry */

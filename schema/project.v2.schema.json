@@ -10,7 +10,7 @@
       "const": 2
     },
     "type": {
-      "enum": ["wardrobe", "kitchen", "shelving"]
+      "enum": ["wardrobe", "shelving", "kitchen"]
     }
   },
   "allOf": [
@@ -100,13 +100,16 @@
           }
         },
         "drawers": {
-          "description": "Шухляди. runner — модель направляючих: versalitePlus, quadroV6 (за замовчуванням). modernSlide3d і blum560f — прибрані моделі зі старих файлів, читаються як quadroV6.",
+          "description": "Шухляди. runner — модель направляючих: versalitePlus, quadroV6 (за замовчуванням). modernSlide3d і blum560f — прибрані моделі зі старих файлів, читаються як quadroV6. front — колір фасадів: carcass — у колір корпусу (за замовчуванням), white — білий.",
           "type": "object",
           "required": ["runner"],
           "additionalProperties": false,
           "properties": {
             "runner": {
               "enum": ["versalitePlus", "modernSlide3d", "quadroV6", "blum560f"]
+            },
+            "front": {
+              "enum": ["carcass", "white"]
             }
           }
         }

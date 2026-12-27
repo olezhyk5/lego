@@ -96,7 +96,8 @@ export function drawerSideHoles(box, tallH) {
   const lift = box.h - backWallH(box); // низ задньої стінки над низом боковини
   const bottom = bottomLevels(box).map(u => ({ x: T + u, levels: [BOTTOM_RECESS + T / 2] }));
   return [{ x: T / 2, levels: back.map(y => y + lift) }, ...bottom, { x: box.depth - T / 2, levels: front }].flatMap(
-    ({ x, levels }) => levels.map(y => ({ side: 'f1', x: r1(x), y: r1(y), d: CONFIRMAT_BODY_D, depth: T })),
+    ({ x, levels }) =>
+      levels.map(y => ({ side: 'f1', x: r1(x), y: r1(y), d: CONFIRMAT_BODY_D, depth: T, use: 'confirmat' })),
   );
 }
 
@@ -111,7 +112,15 @@ const THREAD_DEPTH = CONFIRMAT_L - T + CONFIRMAT_DEPTH_RESERVE;
  */
 const endHoles = (a, levels) =>
   [/** @type {const} */ (['b2', 0]), /** @type {const} */ (['b1', a])].flatMap(([side, x]) =>
-    levels.map(y => ({ side, x: r1(x), y: r1(y), z: T / 2, d: CONFIRMAT_THREAD_D, depth: THREAD_DEPTH })),
+    levels.map(y => ({
+      side,
+      x: r1(x),
+      y: r1(y),
+      z: T / 2,
+      d: CONFIRMAT_THREAD_D,
+      depth: THREAD_DEPTH,
+      use: 'confirmatThread',
+    })),
   );
 
 /**
@@ -140,6 +149,7 @@ export function drawerWallHoles(box, tallH, front) {
         y,
         d: FRONT_SCREW_WALL_D,
         depth: T,
+        use: /** @type {const} */ ('frontScrew'),
       })),
     ];
   if (!box.under) return ends;
@@ -151,6 +161,7 @@ export function drawerWallHoles(box, tallH, front) {
       y: HOOK_Y,
       d: HOOK_D,
       depth: HOOK_DEPTH,
+      use: /** @type {const} */ ('runnerHook'),
     })),
   ];
 }
@@ -196,5 +207,6 @@ export function drawerFrontHoles(frontW, { w, h, under }, wallY) {
     y: r1(wallY + y),
     d: FRONT_SCREW_FRONT_D,
     depth: FRONT_SCREW_FRONT_DEPTH,
+    use: 'frontScrewPilot',
   }));
 }

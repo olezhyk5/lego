@@ -30,6 +30,10 @@ export const TOP_OVERHANG_SIDES = ['back', 'front', 'left', 'right'];
 // висотою plinth під дном, за планкою. plinth = 0 → без основи.
 export const CARCASS_BASES = ['plinth', 'legs'];
 export const DEFAULT_BASE = 'plinth';
+// Втоплення цокольної планки від переднього краю боковин, мм: поле plinthSetback. Немає поля → 30
+export const DEFAULT_PLINTH_SETBACK = 30;
+// Цокольна планка корпусу нижча за основу на цей зазор від підлоги, мм: щоб не випирала нижче боковин
+export const PLINTH_GAP = 1;
 
 // Ролі матеріалів у 3D (look у геометрії типу): viewer/materials.js має матеріал для кожної
 export const LOOKS = [
@@ -38,6 +42,7 @@ export const LOOKS = [
   'back',
   'backWhite',
   'front',
+  'frontWhite',
   'handle',
   'rod',
   'rodChrome',

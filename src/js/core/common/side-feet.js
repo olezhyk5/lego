@@ -57,7 +57,7 @@ export function addSideFeetGeometry(G, { W, D }, { floorY, bottomY }) {
   [T / 2, W - T / 2].forEach(x =>
     sideFeetZ(W, D, bottomY - floorY).forEach(z => {
       G.rod('part.sideFoot', 'handle', x, 0, z, SIDE_FOOT_OUT, FOOT_R, 'y');
-      G.bore({ x, y: floorY, z, axis: 'y', dir: 1, d: FOOT_HOLE_D, depth: FOOT_HOLE_DEPTH });
+      G.bore({ x, y: floorY, z, axis: 'y', dir: 1, d: FOOT_HOLE_D, depth: FOOT_HOLE_DEPTH, use: 'sideFoot' });
     }),
   );
 }

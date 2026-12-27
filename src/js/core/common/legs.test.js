@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { legRows, legCount, legsLowWarning, legDepths, addLeg, addLegGeometry } from './legs.js';
+import { legRows, legCount, legsLowWarning, legDepths, addLeg, addLegGeometry, LEG_HOLE_D } from './legs.js';
 import { geometryBuilder } from './geometry-builder.js';
 import { projectReport, projectGeometry } from '../export.js';
 import { presetIds, presetProject } from '../presets.js';
@@ -24,9 +24,9 @@ describe('legCount і legsLowWarning', () => {
   it('по дві ніжки в ряду', () => expect(legCount([0, 500, 1000])).toBe(6));
 
   it.each([
-    [60, { key: 'check.legsLow', params: { h: 60, min: 80 } }],
-    [79.6, { key: 'check.legsLow', params: { h: 80, min: 80 } }], // показуємо округлене
-    [80, null],
+    [60, { key: 'check.legsLow', params: { h: 60, min: 90 } }],
+    [89.6, { key: 'check.legsLow', params: { h: 90, min: 90 } }], // показуємо округлене
+    [90, null],
     [0, null], // без ніжок
   ])('висота %d → %j', (h, warn) => expect(legsLowWarning(h)).toEqual(warn));
 });
@@ -100,7 +100,7 @@ describe('отвори під шурупи ніжок', () => {
         [6, 74], // 40 + 34
         [34, 46],
         [34, 74],
-      ].map(([x, z]) => ({ x, y: 100, z, axis: 'y', dir: 1, d: 2.5, depth: 12 })),
+      ].map(([x, z]) => ({ x, y: 100, z, axis: 'y', dir: 1, d: 2.5, depth: 12, use: 'leg' })),
     );
   });
 
@@ -171,7 +171,9 @@ describe('кліпси цоколя', () => {
     const s = presetProject(id);
     const screws = projectReport(s).P.items.find(i => i.key === 'part.clipScrew')?.q ?? 0;
     expect(screws).toBe(2 * clips(id));
-    expect(plinths(s).reduce((n, p) => n + p.q * (p.holes?.length ?? 0), 0)).toBe(screws);
+    expect(plinths(s).reduce((n, p) => n + p.q * (p.holes?.filter(h => h.d === LEG_HOLE_D).length ?? 0), 0)).toBe(
+      screws,
+    );
   });
 
   it.each(presetIds())('пресет %s: у 3D кожна кліпса — кільце на осі ніжки й планка впритул до цоколя', id => {
@@ -196,11 +198,11 @@ describe('кліпси цоколя', () => {
 
   it('шафа 1800: пари отворів ззаду планки навпроти осей передніх ніжок', () => {
     // осі ніжок 38, 591, 1209, 1762 від лівого краю корпусу, планка — з 18: 20, 573, 1191, 1744; ± 22,75 / 2 = 11,375
-    // висота планки 100 - 8 = 92, отвори посередині
+    // висота планки 100 - 8 - 1 = 91, отвори посередині
     const [p] = plinths(presetProject('wardrobe.wardrobe'));
-    expect(p.b).toBe(92);
+    expect(p.b).toBe(91);
     expect(p.holes.map(h => h.x)).toEqual([8.6, 31.4, 561.6, 584.4, 1179.6, 1202.4, 1732.6, 1755.4]);
-    p.holes.forEach(h => expect(h).toMatchObject({ side: 'f2', y: 46, d: 2.5, depth: 12 }));
+    p.holes.forEach(h => expect(h).toMatchObject({ side: 'f2', y: 45.5, d: 2.5, depth: 12 }));
   });
 
   it('кутові кухні: по одній на передню ніжку, крім тих, перед якими немає планки', () => {
@@ -208,5 +210,37 @@ describe('кліпси цоколя', () => {
     expect(clips('kitchen.cornerL')).toBe(10);
     // П-подібна: 5 модулів × 2 + 2 у Г-подібному куті + 2 у глухому (третій ряд — за сусідньою стіною)
     expect(clips('kitchen.cornerU')).toBe(14);
+  });
+});
+
+describe('втоплення цоколя', () => {
+  const report = plinthSetback => {
+    const s = { ...presetProject('wardrobe.wardrobe2'), ...(plinthSetback !== undefined && { plinthSetback }) };
+    const r = projectReport(s);
+    const G = projectGeometry(s, r.L);
+    return { s, r, G };
+  };
+  const plankZ = ({ G }) => G.boxes.find(b => b.key === 'part.plinth').z;
+  const frontLegZ = ({ G }) => Math.max(...G.rods.filter(b => b.key === 'part.leg').map(b => b.z));
+  const bottomHoles = ({ r }) => r.P.panels.filter(p => p.key === 'part.bottom').map(p => p.holes);
+
+  it('немає поля — 30 мм від переднього краю', () => {
+    const d = report();
+    expect(plankZ(d)).toBe(d.s.D - 30 - 18); // задня площина планки: відступ і товщина плити
+  });
+
+  it('планка, передні опори й отвори в дні зсуваються разом', () => {
+    const [a, b] = [report(), report(80)];
+    expect(plankZ(a) - plankZ(b)).toBe(50); // 80 - 30
+    expect(frontLegZ(a) - frontLegZ(b)).toBeCloseTo(50);
+    expect(bottomHoles(b)).not.toEqual(bottomHoles(a));
+  });
+
+  it('надто глибоке втоплення — попередження', () => {
+    const { s } = report();
+    // передня опора заходить на задню, коли D - 18 - відступ < 40 + 2 × 40 + 10 = 130
+    const warns = plinthSetback => report(plinthSetback).r.L.warns.map(w => w.key);
+    expect(warns(s.D - 148)).not.toContain('check.plinthDeep');
+    expect(warns(s.D - 147)).toContain('check.plinthDeep');
   });
 });

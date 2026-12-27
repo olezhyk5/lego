@@ -38,7 +38,7 @@ describe('стелаж «Стелаж 3 секції» (1200 × 1800 × 350, ц�
     expect(panel(P, 'part.side')).toEqual([{ key: 'part.side', mat: 'chipboard', a: 1792, b: 350, q: 2 }]); // 1800 - 8 (ніжки в торці)
     expect(panel(P, 'part.top')).toMatchObject([{ a: 1164, b: 350, q: 1 }]); // 1200 - 2*18
     expect(panel(P, 'part.bottom')).toMatchObject([{ a: 1164, b: 350, q: 1 }]);
-    expect(panel(P, 'part.plinth')).toMatchObject([{ a: 1164, b: 52, q: 1 }]); // 60 - 8
+    expect(panel(P, 'part.plinth')).toMatchObject([{ a: 1164, b: 51, q: 1 }]); // 60 - 8 - 1
     expect(panel(P, 'part.divider')).toMatchObject([{ a: 1704, b: 350, q: 2 }]); // 1800 - 18 - (60 + 18)
   });
 

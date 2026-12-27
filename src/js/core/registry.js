@@ -8,7 +8,7 @@ import { shelving } from './types/shelving/index.js';
 // Вбудовані типи — тут; типи ззовні додає registerType (createConfigurator з опцією types).
 // Загальні модулі звертаються до типів лише через цей файл.
 /** @type {Record<string, FurnitureType>} */
-const TYPES = { wardrobe, kitchen, shelving };
+const TYPES = { wardrobe, shelving, kitchen };
 
 export const DEFAULT_TYPE = 'wardrobe';
 

@@ -9,9 +9,6 @@ import { openRodSettings } from './rod-settings.js';
 
 // Форма шафи: габарити, секції й зони; цоколь, кришка й двері — розділи попапу «Налаштування». Контракт форми — див. ui/forms.js.
 
-// Пресети без дверей: розділу «Двері» в налаштуваннях для них немає
-const NO_DOOR_PRESETS = ['wardrobe.komod', 'wardrobe.tumba'];
-
 const SECTION_KINDS = {
   zoneTypes: ZONE_TYPES,
   countable: COUNTABLE_ZONES,
@@ -54,10 +51,6 @@ export function createWardrobeForm({ setup, main }, app) {
     // Оновлює лише розраховані значення, не чіпаючи поля вводу (щоб не губився фокус).
     refresh: L => sections.refresh(L),
 
-    settingsSections: () => [
-      plinthSection(app),
-      topSection(app),
-      ...(NO_DOOR_PRESETS.includes(store.preset) ? [] : [doorSection(app)]),
-    ],
+    settingsSections: () => [plinthSection(app), topSection(app), doorSection(app)],
   };
 }

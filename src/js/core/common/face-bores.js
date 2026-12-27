@@ -11,15 +11,18 @@ const SIZES = /** @type {const} */ (['w', 'h', 'd']);
 
 /**
  * Отвори Geometry.bores для плит: у системі боксу (holes) і — лише ті, що в пластях, — точками моделі (points),
- * щоб стики їх оминали. Точка на пласті однієї плити й торці іншої — отвір у пласті.
+ * щоб стики їх оминали, а торцеві (ends) — щоб їх оминали шканти цоколя. Точка на пласті однієї плити й торці
+ * іншої — отвір у пласті.
  * @param {import('../types.js').Geometry} G
  * @param {PanelFrame[]} frames
- * @returns {{ holes: Map<PanelFrame, import('../types.js').Hole[]>, points: Map<PanelFrame, { p: number[], d: number }[]> }}
+ * @returns {{ holes: Map<PanelFrame, import('../types.js').Hole[]>, points: Map<PanelFrame, { p: number[], d: number }[]>,
+ *   ends: Map<PanelFrame, { p: number[], d: number, depth: number, axis: number, dir: number }[]> }}
  */
 export function faceBores(G, frames) {
   const holes = new Map();
   const points = new Map();
-  (G.bores ?? []).forEach(({ x, y, z, axis, dir, d, depth }) => {
+  const ends = new Map();
+  (G.bores ?? []).forEach(({ x, y, z, axis, dir, d, depth, use }) => {
     const p = [x, y, z];
     const n = AXES.indexOf(axis);
     const isFace = ({ box }) => {
@@ -36,8 +39,9 @@ export function faceBores(G, frames) {
     });
     const f = hit.find(isFace) ?? hit[0];
     if (!f) return;
-    holes.set(f, [...(holes.get(f) ?? []), holeAt(f, sideAt(f, n, dir < 0), p, d, depth)]);
+    holes.set(f, [...(holes.get(f) ?? []), holeAt(f, sideAt(f, n, dir < 0), p, d, depth, use)]);
     if (isFace(f)) points.set(f, [...(points.get(f) ?? []), { p, d }]);
+    else ends.set(f, [...(ends.get(f) ?? []), { p, d, depth, axis: n, dir }]);
   });
-  return { holes, points };
+  return { holes, points, ends };
 }

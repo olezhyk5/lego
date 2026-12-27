@@ -55,7 +55,7 @@ describe('partsList — пресет «Кухня 1,8 м»', () => {
       { key: 'part.drawerWallFront', mat: 'chipboard', a: 502, b: 136, q: 4 }, // 538 - 2*18
       { key: 'part.drawerWall', mat: 'chipboard', a: 502, b: 136, q: 4 },
       { key: 'part.drawerBottom', mat: 'hardboard', a: 538, b: 500, q: 4 },
-      { key: 'part.plinth', mat: 'chipboard', a: 1800, b: 100, q: 1 },
+      { key: 'part.plinth', mat: 'chipboard', a: 1800, b: 99, q: 1 }, // ніжки 100 - 1 (зазор від підлоги)
       { key: 'part.worktop', mat: 'worktop', a: 1800, b: 590, q: 1 }, // 560 + 30
       { key: 'part.back', mat: 'hardboard', a: 716, b: 596, q: 3 }, // 720 - 4, 600 - 4
     ]);
@@ -116,7 +116,7 @@ describe('посудомийка (пресети її не містять)', () 
       { key: 'part.rail', mat: 'chipboard', a: 564, b: 100, q: 2 },
       { key: 'part.side', mat: 'chipboard', a: 820, b: 560, q: 1 }, // від підлоги: 100 + 720
       { key: 'part.dishwasherFront', mat: 'chipboard', a: 444, b: 714, q: 1 }, // 450 - 2*3, 720 - 2*3
-      { key: 'part.plinth', mat: 'chipboard', a: 1050, b: 100, q: 1 }, // 600 + 450, до боковини
+      { key: 'part.plinth', mat: 'chipboard', a: 1050, b: 99, q: 1 }, // 600 + 450, до боковини; 100 - 1
       { key: 'part.worktop', mat: 'worktop', a: 1068, b: 590, q: 1 }, // 600 + 450 + 18
       { key: 'part.back', mat: 'hardboard', a: 716, b: 596, q: 1 }, // 720 - 4, 600 - 4
     ]);

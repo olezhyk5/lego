@@ -27,6 +27,12 @@ $colors: (
   // підсвітка кромки в 3D — ті самі кольори, що EDGE_MARK_COLORS у viewer/materials.js
   edge-visible: #fb923c,
   edge-hidden: #4ade80,
+  // типи кромки на кресленнях деталей
+  band-pvc2: #be185d,
+  band-pvc1: #c2410c,
+  band-pvc08: #15803d,
+  band-pvc06: #7e22ce,
+  band-pvc04: #1d4ed8,
 );
 $font-base:
   system-ui,

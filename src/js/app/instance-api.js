@@ -24,6 +24,7 @@ export const reportData = R =>
     items: R.P.items,
     sheets: R.sheets,
     edges: R.edges,
+    cut: R.cut,
     summary: R.summary,
     describe: R.describe,
   });

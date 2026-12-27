@@ -1,6 +1,6 @@
 import { DEFAULT_MATERIAL } from '../../config/materials.js';
 import { worldAxis } from './panel-frames.js';
-import { holesClash, slideClear } from './hole-fit.js';
+import { HOLE_CLEAR, holesClash, slideClear } from './hole-fit.js';
 import { CONFIRMAT_L, CONFIRMAT_BODY_D, CONFIRMAT_THREAD_D, CONFIRMAT_DEPTH_RESERVE } from './drawer-holes.js';
 
 // З'єднання корпусу й полиць на мініфікс (ексцентрикова стяжка) + меблевий шкант, спільне для всіх типів.
@@ -10,7 +10,10 @@ import { CONFIRMAT_L, CONFIRMAT_BODY_D, CONFIRMAT_THREAD_D, CONFIRMAT_DEPTH_RESE
 // Невидима зовнішня боковина (settings.sides, бокс з outer у геометрії): замість мініфікса — конфірмат 6,3 × 50
 // через боковину (головка зовні): у пласті B — наскрізний Ø 7, у торці J — Ø 4,5 під різьбу; шканти ті самі.
 
-// Деталі, які з'єднуються мініфіксами (цоколь, царги, плити за шухлядами — поки ні: див. TODO.md)
+// Плити з GeometryBox.doweled (цокольна планка без регульованих опор) — лише на 2 шканти з кожного боку,
+// а в невидиму боковину — замість них на 2 конфірмати.
+
+// Деталі, які з'єднуються мініфіксами (царги, плити за шухлядами — поки ні: див. TODO.md)
 export const JOINT_KEYS = [
   'part.side',
   'part.top',
@@ -50,6 +53,8 @@ const SHIFT = 16;
 const LONG_SPAN = 160;
 const MIN_JOINT = 120;
 const EPS = 0.5;
+// Шканти без мініфікса (doweled): по одному на чверті довжини, але не далі EDGE від країв; коротше — не кріпимо
+const MIN_DOWELED = 40;
 
 // Отвір під різьбу конфірмата в торці J: довжина конфірмата за боковиною + запас (50 - 18 + 3)
 const confirmatEndDepth = bT => CONFIRMAT_L - bT + CONFIRMAT_DEPTH_RESERVE;
@@ -76,6 +81,17 @@ export function jointPoints(len, shifted) {
   return [m(e + s), d(e + STEP + s), d(len - e - STEP - s), m(len - e - s)];
 }
 
+/**
+ * Два шканти вздовж стику без мініфікса довжиною len (цокольна планка)
+ * @param {number} len
+ * @returns {JointPoint[]}
+ */
+export function dowelPoints(len) {
+  if (len < MIN_DOWELED) return [];
+  const e = Math.min(EDGE, len / 4);
+  return [e, len - e].map(u => ({ u, kind: /** @type {const} */ ('dowel') }));
+}
+
 const lo = (b, k) => [b.x, b.y, b.z][k];
 const hi = (b, k) => [b.x + b.w, b.y + b.h, b.z + b.d][k];
 const thickAxis = b => {
@@ -97,22 +113,24 @@ const near = (a, b) => Math.abs(a - b) < EPS;
  * @returns {Joint[]}
  */
 export function findJoints(frames) {
-  const cands = frames.filter(
-    f => JOINT_KEYS.includes(f.box.key) && f.box.mat === DEFAULT_MATERIAL && f.box.move === undefined,
-  );
+  const solid = frames.filter(f => f.box.mat === DEFAULT_MATERIAL && f.box.move === undefined);
+  const cands = solid.filter(f => JOINT_KEYS.includes(f.box.key));
   /** @type {Joint[]} */
   const out = [];
-  cands.forEach(J => {
+  // плити на шкантах лише впираються торцями: пластю для інших стиків не служать
+  [...cands, ...solid.filter(f => f.box.doweled)].forEach(J => {
     const tJ = thickAxis(J.box);
     cands.forEach(B => {
       const n = thickAxis(B.box);
       if (B === J || n === tJ) return;
+      // планка на шкантах кріпиться лише в боковини: дно над нею — без кріплення
+      if (J.box.doweled && B.box.key !== 'part.side') return;
       const u = 3 - n - tJ;
       // J уздовж товщини — у межах B
       if (lo(J.box, tJ) < lo(B.box, tJ) - EPS || hi(J.box, tJ) > hi(B.box, tJ) + EPS) return;
       const u0 = Math.max(lo(J.box, u), lo(B.box, u));
       const len = Math.min(hi(J.box, u), hi(B.box, u)) - u0;
-      if (len < MIN_JOINT) return;
+      if (len < (J.box.doweled ? MIN_DOWELED : MIN_JOINT)) return;
       // торець J на меншому кінці осі n упирається в пласть B на її більшому кінці, і навпаки
       [false, true].forEach(endMax => {
         const plane = endMax ? hi(J.box, n) : lo(J.box, n);
@@ -143,9 +161,10 @@ export function sideAt(f, k, atMax) {
  * @param {PanelFrame} f
  * @param {import('../types.js').HoleSide} side
  * @param {number[]} p
+ * @param {import('../types.js').HoleUse} [use]
  * @returns {Hole}
  */
-export function holeAt(f, side, p, d, depth) {
+export function holeAt(f, side, p, d, depth, use) {
   const local = [0, 1, 2].map(i => {
     const { k, sign } = worldAxis(f.turn, i);
     const start = lo(f.box, k);
@@ -159,6 +178,7 @@ export function holeAt(f, side, p, d, depth) {
     ...(face ? {} : { z: r1(local[f.tAxis]) }),
     d,
     depth,
+    ...(use ? { use } : {}),
   };
 }
 
@@ -168,9 +188,11 @@ export function holeAt(f, side, p, d, depth) {
  * @param {Map<PanelFrame, { p: number[], d: number }[]>} [taken] уже наявні отвори в пластях (точка моделі, діаметр),
  *   які стики оминають (core/common/face-bores.js)
  * @param {('left' | 'right')[]} [hidden] невидимі зовнішні боковини (GeometryBox.outer): стики до них — на конфірматах
+ * @param {Map<PanelFrame, { p: number[], d: number, depth: number, axis: number, dir: number }[]>} [ends] отвори в
+ *   торцях плит (муфти ніжок боковин), які оминають шканти без мініфікса
  * @returns {{ holes: Map<PanelFrame, Hole[]>, minifix: number, dowels: number, confirmats: number }}
  */
-export function jointHoles(frames, taken = new Map(), hidden = []) {
+export function jointHoles(frames, taken = new Map(), hidden = [], ends = new Map()) {
   /** @type {Map<PanelFrame, Hole[]>} */
   const holes = new Map();
   const add = (f, h) => holes.set(f, [...(holes.get(f) ?? []), h]);
@@ -208,7 +230,22 @@ export function jointHoles(frames, taken = new Map(), hidden = []) {
       const others = onFaces.get(B) ?? [];
       /** @type {number[]} */
       const placed = [];
-      jointPoints(len, shiftedOf(joint)).forEach(({ u: at, kind }) => {
+      const doweled = J.box.doweled === true;
+      // отвір у торці B вздовж осі стику (муфта ніжки знизу боковини) проходить під шкантом
+      const boreEnd = doweled ? (ends.get(B) ?? []).filter(h => h.axis === u) : [];
+      const hitsEnd = (q, d) =>
+        boreEnd.some(h => {
+          // відстань від кола шканта за дно отвору: дно плоске, тож досить перемички HOLE_CLEAR
+          const past = (u0 + q - h.p[u]) * h.dir - h.depth - d / 2;
+          return past < HOLE_CLEAR && holesClash(Math.abs(h.p[tJ] - v), h.d, d);
+        });
+      // цоколь у невидиму боковину — конфірмати на місцях шкантів (далі йдуть тією ж гілкою, що й замість мініфікса)
+      const dowelled = () =>
+        dowelPoints(len).map(pt => (confirmat ? { ...pt, kind: /** @type {const} */ ('minifix') } : pt));
+      const points = doweled ? dowelled() : jointPoints(len, shiftedOf(joint));
+      // край ряду: шканти цоколя стоять на чверті довжини, це може бути ближче за MIN_EDGE
+      const edge = Math.min(MIN_EDGE, ...points.map(pt => pt.u));
+      points.forEach(({ u: at, kind }) => {
         const p = [0, 0, 0];
         p[tJ] = v;
         p[n] = plane;
@@ -217,28 +254,29 @@ export function jointHoles(frames, taken = new Map(), hidden = []) {
         const camN = plane + (endMax ? -CAM_FROM_END : CAM_FROM_END);
         const own = kind === 'minifix' && !confirmat ? (onFaces.get(J) ?? []) : [];
         const free = q =>
+          !hitsEnd(q, d) &&
           !others.some(h => holesClash(Math.hypot(h.p[u] - u0 - q, h.p[tJ] - v), h.d, d)) &&
           !own.some(h => holesClash(Math.hypot(h.p[u] - u0 - q, h.p[n] - camN), h.d, CAM_D));
-        p[u] = u0 + slideClear(at, { lo: MIN_EDGE, hi: len - MIN_EDGE, gap: STEP / 2, placed, free });
+        p[u] = u0 + slideClear(at, { lo: edge, hi: len - edge, gap: STEP / 2, placed, free });
         mark(B, p, d);
         placed.push(p[u] - u0);
         if (kind === 'minifix' && confirmat) {
           confirmats++;
-          add(J, holeAt(J, endSide, p, CONFIRMAT_THREAD_D, confirmatEndDepth(bT)));
-          add(B, holeAt(B, sideAt(B, n, endMax), p, CONFIRMAT_BODY_D, bT));
+          add(J, holeAt(J, endSide, p, CONFIRMAT_THREAD_D, confirmatEndDepth(bT), 'confirmatThread'));
+          add(B, holeAt(B, sideAt(B, n, endMax), p, CONFIRMAT_BODY_D, bT, 'confirmat'));
         } else if (kind === 'minifix') {
           minifix++;
-          add(J, holeAt(J, endSide, p, BOLT_END_D, BOLT_END_DEPTH));
+          add(J, holeAt(J, endSide, p, BOLT_END_D, BOLT_END_DEPTH, 'bolt'));
           const cam = [...p];
           cam[n] = plane + (endMax ? -CAM_FROM_END : CAM_FROM_END);
           cam[tJ] = camMax ? hi(J.box, tJ) : lo(J.box, tJ);
-          add(J, holeAt(J, camSide, cam, CAM_D, CAM_DEPTH));
+          add(J, holeAt(J, camSide, cam, CAM_D, CAM_DEPTH, 'cam'));
           mark(J, cam, CAM_D);
-          add(B, holeAt(B, faceSide, p, BOLT_FACE_D, BOLT_FACE_DEPTH));
+          add(B, holeAt(B, faceSide, p, BOLT_FACE_D, BOLT_FACE_DEPTH, 'boltScrew'));
         } else {
           dowels++;
-          add(J, holeAt(J, endSide, p, DOWEL_D, DOWEL_END_DEPTH));
-          add(B, holeAt(B, faceSide, p, DOWEL_D, DOWEL_FACE_DEPTH));
+          add(J, holeAt(J, endSide, p, DOWEL_D, DOWEL_END_DEPTH, 'dowel'));
+          add(B, holeAt(B, faceSide, p, DOWEL_D, DOWEL_FACE_DEPTH, 'dowel'));
         }
       });
     });

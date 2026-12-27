@@ -1,11 +1,12 @@
 import { t, tm, formatNumber } from '../i18n/index.js';
 import { getType } from './registry.js';
-import { sheetTotals } from './common/sheets.js';
+import { sheetTotals, cutTotals } from './common/sheets.js';
 import { sheetFitWarnings } from './common/production.js';
 import { edgeRuns, edgeTotals, applyEdgeSettings } from './common/edges.js';
 import { applyBackParts, applyBackGeometry } from './common/back.js';
 import { fastenersLast } from './common/fasteners.js';
 import { applyRunnerParts } from './common/runners.js';
+import { applyFrontParts, applyFrontGeometry } from './common/drawer-fronts.js';
 import { edgeMarks } from './common/edge-marks.js';
 import { holeMarks } from './common/hole-marks.js';
 import { applyJointParts, jointsOf } from './common/joint-parts.js';
@@ -43,6 +44,8 @@ export function edgeText(p, named = true) {
 }
 export const edgeLabel = r => t(`edge.${r.edge}`);
 export const edgeLengthText = r => formatNumber(r.length, 2);
+export const cutLabel = r => t(`material.${r.mat}`);
+export const cutLengthText = r => formatNumber(r.length, 2);
 // Рядок опису: дочірні повідомлення (зони тощо) — через «→»
 export const describeText = d => t(d.key, { ...d.params, children: (d.children || []).map(tm).join(' → ') });
 
@@ -54,12 +57,12 @@ export function projectReport(s) {
   const type = getType(s.type);
   const L = type.layout(s);
   const settings = settingsOf(s);
-  // специфікація з урахуванням налаштувань проєкту: задня стінка (і задні торці без неї), стики на мініфіксах
+  // специфікація з урахуванням налаштувань проєкту: задня стінка (і задні торці без неї), стики на мініфіксах, колір фасадів
   // (за геометрією; до невидимих боковин — на конфірматах), потім кромка й модель направляючих; кріплення — разом у кінці елементів
   const parts = applyJointParts(applyBackParts(type.parts(s, L), settings.back), projectGeometry(s, L), settings.sides);
   const P = {
     ...parts,
-    panels: applyEdgeSettings(parts.panels, settings.edges),
+    panels: applyEdgeSettings(applyFrontParts(parts, settings.drawers.front).panels, settings.edges),
     items: fastenersLast(applyRunnerParts(parts, settings.drawers.runner).items),
   };
   return {
@@ -71,17 +74,22 @@ export function projectReport(s) {
     warns: [...L.warns, ...sheetFitWarnings(P.panels)],
     sheets: sheetTotals(P.panels),
     edges: edgeTotals(P.panels),
+    cut: cutTotals(P.panels),
     summary: type.summary(s, L),
     describe: type.describe(s, L),
   };
 }
 
 /**
- * Геометрія для 3D і експорту з урахуванням налаштувань проєкту (задня стінка) — пара до projectReport.
+ * Геометрія для 3D і експорту з урахуванням налаштувань проєкту (задня стінка, колір фасадів шухляд) — пара до projectReport.
  * @param {import('./types.js').Project} s
  * @param {any} L розрахунок type.layout(s)
  */
-export const projectGeometry = (s, L) => applyBackGeometry(getType(s.type).geometry(s, L), settingsOf(s).back);
+export function projectGeometry(s, L) {
+  const settings = settingsOf(s);
+  const G = applyBackGeometry(getType(s.type).geometry(s, L), settings.back);
+  return applyFrontGeometry(G, settings.drawers.front);
+}
 
 /**
  * Смужки підсвітки кромки в 3D для геометрії projectGeometry: видимі й невидимі торці з кромкою

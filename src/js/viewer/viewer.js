@@ -3,6 +3,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { createMaterials, setTransparent, SCENE_COLORS } from './materials.js';
 import { buildModel } from './builder.js';
 import { createDrawerMotion } from './drawers.js';
+import { createSnapshot } from './snapshot.js';
 
 function disposeGroup(g) {
   g.traverse(o => {
@@ -49,6 +50,7 @@ export function createViewer(container) {
   const M = createMaterials();
   let model = new THREE.Group();
   let dims = null;
+  let transparent = false;
   scene.add(model);
 
   // рендер лише на вимогу: коли камера рухається, модель змінилась або висуваються шухляди
@@ -82,7 +84,18 @@ export function createViewer(container) {
   observer.observe(container);
   resize();
 
+  const takeSnapshot = createSnapshot({ renderer, scene, M, hidden: () => [model, grid], restore: resize });
+  // малюнок — завжди з непрозорими плитами, прозорий режим користувача повертається
+  const snapshot = step => {
+    if (transparent) setTransparent(M, false);
+    const url = takeSnapshot(step);
+    if (transparent) setTransparent(M, true);
+    return url;
+  };
+
   return {
+    // Малюнок кроку інструкції (JPEG data URL), див. snapshot.js
+    snapshot,
     // data — {geometry, annotations, bounds} з модуля типу (див. main.js)
     rebuild(data, { showDims }) {
       disposeGroup(model);
@@ -107,6 +120,7 @@ export function createViewer(container) {
     },
     // матеріали спільні для всіх перебудов, тож режим переживає rebuild
     setTransparent(v) {
+      transparent = v;
       setTransparent(M, v);
       requestRender();
     },

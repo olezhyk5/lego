@@ -3,6 +3,7 @@ import { t, formatNumber } from '../../i18n/index.js';
 import { EDGE_THICKNESSES } from '../../core/settings.js';
 import { BACK_COLORS } from '../../core/common/back.js';
 import { RUNNERS } from '../../core/common/runners.js';
+import { FRONT_COLORS } from '../../core/common/drawer-fronts.js';
 
 // Розмітка попапу «Налаштування конфігуратора»: ліворуч розділи (вкладки), праворуч опції вибраного розділу.
 // Панелі всіх розділів рендеряться одразу, невибрані — hidden: зміни в кількох розділах зберігаються разом.
@@ -77,7 +78,7 @@ export const sidesSettings = settings => `${sideCheck('sideLeft', 'settings.side
   ${sideCheck('sideRight', 'settings.sideRight', settings.sides.right)}
   <p class="hint">${t('settings.sidesHint')}</p>`;
 
-// Розділ «Шухляди»: модель направляючих
+// Розділ «Шухляди»: модель направляючих і колір фасадів
 export const drawersSettings = settings => `<div class="field-grid">
     <label class="field">${t('settings.runner')}
       <select class="select" data-field="runner">${RUNNERS.map(
@@ -85,18 +86,30 @@ export const drawersSettings = settings => `<div class="field-grid">
       ).join('')}</select>
     </label>
   </div>
-  <p class="hint">${t('settings.runnerHint')}</p>`;
+  <p class="hint">${t('settings.runnerHint')}</p>
+  <div class="field-grid">
+    <label class="field">${t('settings.frontColor')}
+      <select class="select" data-field="frontColor">${FRONT_COLORS.map(
+        c =>
+          `<option value="${c}"${c === settings.drawers.front ? ' selected' : ''}>${capitalize(t(`color.${c}`))}</option>`,
+      ).join('')}</select>
+    </label>
+  </div>`;
 
-// Розділ «Цоколь» (ui/plinth-settings.js): висота основи й регульовані опори
-export const plinthSettingsForm = (height, legs, max) => `<div class="field-grid">
+// Розділ «Цоколь» (ui/plinth-settings.js): висота основи, втоплення планки й регульовані опори
+export const plinthSettingsForm = ({ height, setback, legs }, max, legsRange) => `<div class="field-grid">
     <label class="field">${t('plinthSettings.height')}
-      <input class="input" type="number" inputmode="numeric" min="0" max="${max}" data-field="plinth" value="${height}">
+      <input class="input" type="number" inputmode="numeric" min="0" max="${max.height}" data-field="plinth" value="${height}">
+    </label>
+    <label class="field">${t('plinthSettings.setback')}
+      <input class="input" type="number" inputmode="numeric" min="0" max="${max.setback}" data-field="plinthSetback" value="${setback}">
     </label>
   </div>
   <label class="check">
     <input class="check__input" type="checkbox" data-field="baseLegs"${legs ? ' checked' : ''}>
     <span>${t('plinthSettings.legs')}</span>
-  </label>`;
+  </label>
+  <p class="hint" data-legs-hint hidden>${t('plinthSettings.legsHint', legsRange)}</p>`;
 
 const tabId = (uid, id) => `${uid}-settings-tab-${id}`;
 const panelId = (uid, id) => `${uid}-settings-${id}`;

@@ -9,9 +9,9 @@ export function sheetTotals(panels) {
   return Object.entries(MATERIALS)
     .flatMap(([mat, { sheet }]) => {
       const own = panels.filter(p => p.mat === mat);
-      const colors = [...new Set(own.map(p => p.color))].sort((a, b) =>
-        a === undefined ? -1 : b === undefined ? 1 : 0,
-      );
+      // не sort(): він ставить undefined у кінець, не питаючи компаратор
+      const colors = [...new Set(own.map(p => p.color))];
+      colors.unshift(...colors.splice(colors.indexOf(undefined), colors.includes(undefined) ? 1 : 0));
       return colors.map(color => {
         const mm2 = own.filter(p => p.color === color).reduce((sum, p) => sum + p.a * p.b * p.q, 0);
         return {
@@ -24,4 +24,16 @@ export function sheetTotals(panels) {
       });
     })
     .filter(r => r.sheets > 0);
+}
+
+// Порізка: [{mat, length}] — сумарний периметр усіх плит матеріалу, погонні метри (до сотих), за готовими
+// розмірами деталей (a × b), усі кольори разом. Поки лише ДСП.
+/** @param {import('../types.js').Panel[]} panels */
+export function cutTotals(panels) {
+  return ['chipboard']
+    .map(mat => {
+      const mm = panels.filter(p => p.mat === mat).reduce((sum, p) => sum + 2 * (p.a + p.b) * p.q, 0);
+      return { mat, length: Math.round(mm / 10) / 100 };
+    })
+    .filter(r => r.length > 0);
 }

@@ -13,6 +13,8 @@ import { createSidebar } from '../ui/sidebar.js';
 import { createToolbar } from '../ui/toolbar.js';
 import { initSettings } from '../ui/settings.js';
 import { createReport } from '../ui/report.js';
+import { createDetails } from '../ui/details.js';
+import { createInstruction } from '../ui/instruction.js';
 import { acceptProject, reportData, thumbnail, createEvents } from './instance-api.js';
 import { t, translateDom, setLocale, getLocale, LOCALES, addMessages } from '../i18n/index.js';
 
@@ -148,6 +150,7 @@ export function createConfigurator(root, options = {}) {
     else form.refresh(R.L);
     scheduleRebuild();
     report.render(R);
+    details.refresh();
     sidebar.markPreset();
     store.save();
     if (events.has('change')) events.emit('change', { project: getProject(), report: reportData(R) });
@@ -243,6 +246,8 @@ export function createConfigurator(root, options = {}) {
   const toolbar = createToolbar(app);
   initSettings(app, undefined, () => form.settingsSections?.() ?? []);
   const report = createReport(app);
+  const details = createDetails(app);
+  const instruction = createInstruction(app);
 
   // Цей екземпляр змінив мову — інші перекладаються
   if (localeChanged) live.forEach(inst => inst.relocalize());
@@ -278,6 +283,8 @@ export function createConfigurator(root, options = {}) {
       events.clear();
       cancelAnimationFrame(rebuildFrame);
       modal.close();
+      details.destroy();
+      instruction.destroy();
       toast.dispose();
       if (viewer) viewer.destroy();
       live.delete(instance);

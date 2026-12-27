@@ -64,7 +64,7 @@ describe('ніжки в торці боковин', () => {
       ].map(([x, z]) => ({ key: 'part.sideFoot', look: 'handle', x, y: 0, z, len: 8, r: 10, axis: 'y' })),
     );
     expect(G.result().bores).toHaveLength(4);
-    expect(G.result().bores[0]).toEqual({ x: 9, y: 8, z: 50, axis: 'y', dir: 1, d: 8, depth: 22 });
+    expect(G.result().bores[0]).toEqual({ x: 9, y: 8, z: 50, axis: 'y', dir: 1, d: 8, depth: 22, use: 'sideFoot' });
   });
 
   const sidesOf = preset => projectReport(presetProject(preset)).P.panels.filter(p => p.key === 'part.side');
@@ -75,7 +75,9 @@ describe('ніжки в торці боковин', () => {
     const sides = sidesOf('wardrobe.wardrobe');
     expect(sides.map(p => p.q)).toEqual([1, 1]);
     sides.forEach(p =>
-      expect(footHoles(p)).toEqual([50, 300, 550].map(y => ({ side: 'b2', x: 0, y, z: 9, d: 8, depth: 22 }))),
+      expect(footHoles(p)).toEqual(
+        [50, 300, 550].map(y => ({ side: 'b2', x: 0, y, z: 9, d: 8, depth: 22, use: 'sideFoot' })),
+      ),
     );
   });
 

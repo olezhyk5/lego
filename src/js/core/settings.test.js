@@ -24,14 +24,14 @@ describe('налаштування проєкту', () => {
       edges: { visible: 1, hidden: 0 },
       back: { enabled: true, color: 'white' },
       sides: { left: true, right: true },
-      drawers: { runner: 'quadroV6' },
+      drawers: { runner: 'quadroV6', front: 'carcass' },
     });
     expect(settingsOf(presetProject('komod'))).toEqual(DEFAULT_SETTINGS);
   });
   it('compactSettings: значення за замовчуванням → поля немає', () => {
     const back = { enabled: true, color: 'white' };
     const sides = { left: true, right: true };
-    const drawers = { runner: 'quadroV6' };
+    const drawers = { runner: 'quadroV6', front: 'carcass' };
     expect(compactSettings({ edges: { visible: 1, hidden: 0 }, back, sides, drawers })).toBeUndefined();
     expect(compactSettings({ edges: { visible: 1, hidden: 0.4 }, back, sides, drawers })).toEqual({
       edges: { visible: 1, hidden: 0.4 },
@@ -46,7 +46,7 @@ describe('налаштування проєкту', () => {
       edges: { visible: 1, hidden: 0 },
       back: { enabled: false, color: 'carcass' },
       sides: { left: true, right: true },
-      drawers: { runner: 'quadroV6' },
+      drawers: { runner: 'quadroV6', front: 'carcass' },
     });
   });
   it.each(['modernSlide3d', 'blum560f'])('прибрана модель напрямних %s читається як Hettich Quadro V6', runner => {
@@ -89,7 +89,9 @@ describe('налаштування проєкту', () => {
     const b = projectReport(s);
     expect(a.P.panels.map(plain)).toEqual(b.P.panels.map(plain));
     const q = (R, key) => R.P.items.find(i => i.key === key)?.q;
-    expect(q(a, 'part.confirmat')).toBe(q(b, 'part.minifix'));
+    // комод має цоколь без опор: ще 4 конфірмати замість 4 його шкантів
+    expect(q(a, 'part.confirmat')).toBe(q(b, 'part.minifix') + 4);
+    expect(q(a, 'part.dowel')).toBe(q(b, 'part.dowel') - 4);
   });
   it('валідація зберігає налаштування й відкидає невідомі поля', () => {
     const p = { ...presetProject('komod'), settings: { edges: { visible: 0.8, hidden: 0.4, x: 1 }, junk: true } };

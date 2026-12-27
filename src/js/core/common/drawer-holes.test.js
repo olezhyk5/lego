@@ -32,7 +32,7 @@ describe('confirmatLevels — висоти конфірматів у стінц�
 
 describe('drawerSideHoles — боковина шухляди', () => {
   it('наскрізні Ø7 з пласті по осях стінок: 18 / 2 = 9 від торців', () => {
-    const hole = (x, y) => ({ side: 'f1', x, y, d: 7, depth: 18 });
+    const hole = (x, y) => ({ side: 'f1', x, y, d: 7, depth: 18, use: 'confirmat' });
     expect(drawerSideHoles(box, TALL)).toEqual([hole(9, 32), hole(9, 124), hole(541, 32), hole(541, 124)]); // 550 - 9
   });
 });
@@ -50,7 +50,7 @@ describe('дно ДСП — прихований монтаж', () => {
   });
 
   it('торці дна: по три отвори Ø4,5 × 35 з кожного боку; 554 = 590 - 36', () => {
-    const end = (side, x, y) => ({ side, x, y, z: 9, d: 4.5, depth: 35 });
+    const end = (side, x, y) => ({ side, x, y, z: 9, d: 4.5, depth: 35, use: 'confirmatThread' });
     expect(drawerBottomEnds(hidden)).toEqual(
       [end('b2', 0, 64), end('b2', 0, 257), end('b2', 0, 450)].concat([64, 257, 450].map(y => end('b1', 554, y))),
     );
@@ -76,7 +76,7 @@ describe('дно ДСП — прихований монтаж', () => {
 
 describe('drawerWallHoles — стінки шухляди', () => {
   // стінка між боковинами: 574 - 2*18 = 538
-  const end = (side, x, y) => ({ side, x, y, z: 9, d: 4.5, depth: 35 }); // посередині товщини 18; 50 - 18 + 3; Ø 4,5 — торцеве свердло верстатів iFurn
+  const end = (side, x, y) => ({ side, x, y, z: 9, d: 4.5, depth: 35, use: 'confirmatThread' }); // посередині товщини 18; 50 - 18 + 3; Ø 4,5 — торцеве свердло верстатів iFurn
   const ends = [end('b2', 0, 32), end('b2', 0, 124), end('b1', 538, 32), end('b1', 538, 124)];
 
   it('задня: лише торці під різьбу конфірматів', () => {
@@ -84,7 +84,7 @@ describe('drawerWallHoles — стінки шухляди', () => {
   });
 
   it('передня: ще наскрізні Ø3 під шурупи фасаду по кутах, 40 мм від країв', () => {
-    const screw = (x, y) => ({ side: 'f1', x, y, d: 3, depth: 18 });
+    const screw = (x, y) => ({ side: 'f1', x, y, d: 3, depth: 18, use: 'frontScrew' });
     expect(drawerWallHoles(box, TALL, true)).toEqual([
       ...ends,
       screw(40, 40),
@@ -112,7 +112,7 @@ describe('drawerWallHoles — стінки шухляди', () => {
 describe('drawerFrontHoles — фасад шухляди', () => {
   it('глухі Ø2,5 × 10 з внутрішнього боку навпроти отворів передньої стінки', () => {
     // фасад 594: стінка 538 посередині → (594 - 538) / 2 = 28 від краю; низ стінок на 13 над низом фасаду
-    const hole = (x, y) => ({ side: 'f2', x, y, d: 2.5, depth: 10 });
+    const hole = (x, y) => ({ side: 'f2', x, y, d: 2.5, depth: 10, use: 'frontScrewPilot' });
     expect(drawerFrontHoles(594, box, 13)).toEqual([
       hole(68, 53), // 28 + 40, 13 + 40
       hole(526, 53), // 28 + 498

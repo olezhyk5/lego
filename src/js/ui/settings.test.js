@@ -40,7 +40,7 @@ describe('попап налаштувань', () => {
       edges: { visible: 1, hidden: 0.4 },
       back: { enabled: true, color: 'white' },
       sides: { left: true, right: true },
-      drawers: { runner: 'quadroV6' },
+      drawers: { runner: 'quadroV6', front: 'carcass' },
     });
     expect(app.update).toHaveBeenCalledWith(false);
     expect(ref('modal').open).toBe(false);
@@ -79,7 +79,7 @@ describe('попап налаштувань', () => {
       edges: { visible: 1, hidden: 0 },
       back: { enabled: false, color: 'carcass' },
       sides: { left: true, right: true },
-      drawers: { runner: 'quadroV6' },
+      drawers: { runner: 'quadroV6', front: 'carcass' },
     });
   });
 
@@ -92,7 +92,7 @@ describe('попап налаштувань', () => {
     ]);
     typeInto($('[data-field="runner"]'), 'versalitePlus', 'change');
     save();
-    expect(app.store.state.settings.drawers).toEqual({ runner: 'versalitePlus' });
+    expect(app.store.state.settings.drawers).toEqual({ runner: 'versalitePlus', front: 'carcass' });
   });
 
   it('боковини: за замовчуванням обидві видимі', () => {
@@ -109,7 +109,7 @@ describe('попап налаштувань', () => {
       edges: { visible: 1, hidden: 0 },
       back: { enabled: true, color: 'white' },
       sides: { left: false, right: true },
-      drawers: { runner: 'quadroV6' },
+      drawers: { runner: 'quadroV6', front: 'carcass' },
     });
   });
 
@@ -175,7 +175,7 @@ describe('розділи', () => {
       edges: { visible: 0.8, hidden: 0 },
       back: { enabled: true, color: 'white' },
       sides: { left: true, right: true },
-      drawers: { runner: 'quadroV6' },
+      drawers: { runner: 'quadroV6', front: 'carcass' },
     });
   });
 

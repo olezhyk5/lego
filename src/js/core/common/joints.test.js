@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { jointPoints, findJoints, jointHoles, holesByPlate } from './joints.js';
+import { jointPoints, dowelPoints, findJoints, jointHoles, holesByPlate } from './joints.js';
 import { panelFrames } from './panel-frames.js';
 import { edgesOn } from './edges.js';
 
@@ -46,6 +46,75 @@ describe('jointPoints', () => {
   });
 });
 
+describe('dowelPoints', () => {
+  it('два шканти на чверті довжини, не далі 50 мм від країв; коротше за 40 — без кріплення', () => {
+    expect(pts(dowelPoints(92))).toEqual(['d23', 'd69']); // 92 / 4; 92 - 23
+    expect(pts(dowelPoints(300))).toEqual(['d50', 'd250']);
+    expect(dowelPoints(30)).toEqual([]);
+  });
+});
+
+describe('цокольна планка на шкантах', () => {
+  // цоколь 564 × 92 на 8 мм над підлогою (ніжки в торцях боковин)
+  const plinth = z => box('part.plinth', 18, 8, z, 564, 92, 18, { doweled: true });
+  const P = [SIDES, panel('part.plinth', 564, 92)];
+
+  it('по два шканти з кожного боку: у торцях планки й у внутрішніх пластях боковин', () => {
+    const F = frames([LEFT, RIGHT, plinth(352)], P);
+    const { holes, minifix, dowels } = jointHoles(F);
+    expect([minifix, dowels]).toEqual([0, 4]);
+    expect(holes.get(F[0])).toEqual([
+      { side: 'f1', x: 31, y: 361, d: 8, depth: 12, use: 'dowel' }, // 8 + 23; 352 + 18 / 2
+      { side: 'f1', x: 77, y: 361, d: 8, depth: 12, use: 'dowel' }, // 8 + 69
+    ]);
+    expect(holes.get(F[1]).map(h => h.side)).toEqual(['f2', 'f2']);
+    expect(holes.get(F[2]).map(h => [h.side, h.d, h.depth])).toEqual([
+      ['b2', 8, 21],
+      ['b2', 8, 21],
+      ['b1', 8, 21],
+      ['b1', 8, 21],
+    ]);
+  });
+
+  it('у невидиму боковину — конфірмати замість шкантів', () => {
+    const F = frames([{ ...LEFT, outer: 'left' }, { ...RIGHT, outer: 'right' }, plinth(352)], P);
+    const { holes, dowels, confirmats, minifix } = jointHoles(F, new Map(), ['left']);
+    expect([minifix, confirmats, dowels]).toEqual([0, 2, 2]); // ліворуч 2 конфірмати, праворуч 2 шканти
+    // наскрізний Ø 7 з зовнішньої пласті (f2) на всю товщину боковини
+    expect(holes.get(F[0])).toEqual([
+      { side: 'f2', x: 31, y: 361, d: 7, depth: 18, use: 'confirmat' },
+      { side: 'f2', x: 77, y: 361, d: 7, depth: 18, use: 'confirmat' },
+    ]);
+    // у торці планки — Ø 4,5 на 50 - 18 + 3 = 35; права сторона без змін
+    expect(holes.get(F[2]).map(h => [h.side, h.d, h.depth])).toEqual([
+      ['b2', 4.5, 35],
+      ['b2', 4.5, 35],
+      ['b1', 8, 21],
+      ['b1', 8, 21],
+    ]);
+  });
+
+  it('у дно над планкою шканти не ставляться', () => {
+    const bottom = box('part.bottom', 18, 100, 0, 564, 18, 400);
+    const F = frames([LEFT, RIGHT, bottom, plinth(352)], [SIDES, panel('part.bottom', 564, 400), P[1]]);
+    expect(
+      findJoints(F)
+        .filter(j => j.J.box.doweled)
+        .map(j => j.B.box.key),
+    ).toEqual(['part.side', 'part.side']);
+  });
+
+  it('нижній шкант оминає отвір під муфту ніжки в торці боковини', () => {
+    const F = frames([LEFT, RIGHT, plinth(341)], P);
+    // ніжка під лівою боковиною: вісь y, z = 350 — там само, де шканти (341 + 9)
+    const ends = new Map([[F[0], [{ p: [9, 8, 350], d: 8, depth: 22, axis: 1, dir: 1 }]]]);
+    const { holes, dowels } = jointHoles(F, new Map(), [], ends);
+    expect(dowels).toBe(4);
+    // 8 + 23 = 31 — лише 1 мм над отвором (8 + 22), зсув на 8 мм угору
+    expect(holes.get(F[0]).map(h => h.x)).toEqual([39, 77]);
+  });
+});
+
 describe('findJoints', () => {
   it('торці полиці на пластях боковин: два стики уздовж глибини', () => {
     const J = findJoints(frames([LEFT, RIGHT, SHELF], [SIDES, SHELVES]));
@@ -71,19 +140,19 @@ describe('jointHoles', () => {
     expect([minifix, dowels]).toEqual([4, 4]); // 2 стики × 2 і × 2
     // ліва боковина: a — по y (700), b — по z; внутрішня пласть — на більшому x (f1); вісь — 300 + 18 / 2
     expect(holes.get(F[0])).toEqual([
-      { side: 'f1', x: 309, y: 50, d: 5, depth: 12 },
-      { side: 'f1', x: 309, y: 82, d: 8, depth: 12 },
-      { side: 'f1', x: 309, y: 318, d: 8, depth: 12 },
-      { side: 'f1', x: 309, y: 350, d: 5, depth: 12 },
+      { side: 'f1', x: 309, y: 50, d: 5, depth: 12, use: 'boltScrew' },
+      { side: 'f1', x: 309, y: 82, d: 8, depth: 12, use: 'dowel' },
+      { side: 'f1', x: 309, y: 318, d: 8, depth: 12, use: 'dowel' },
+      { side: 'f1', x: 309, y: 350, d: 5, depth: 12, use: 'boltScrew' },
     ]);
     // права — пласть f2 (менший x)
     expect(holes.get(F[1]).map(h => h.side)).toEqual(['f2', 'f2', 'f2', 'f2']);
     // полиця: a — по x (564); лівий торець b2 (x = 0), правий b1 (x = 564); ексцентрик — 34 мм від торця
     const shelf = holes.get(F[2]);
     expect(shelf.slice(0, 3)).toEqual([
-      { side: 'b2', x: 0, y: 50, z: 9, d: 8, depth: 34 },
-      { side: 'f1', x: 34, y: 50, d: 15, depth: 14 },
-      { side: 'b2', x: 0, y: 82, z: 9, d: 8, depth: 21 },
+      { side: 'b2', x: 0, y: 50, z: 9, d: 8, depth: 34, use: 'bolt' },
+      { side: 'f1', x: 34, y: 50, d: 15, depth: 14, use: 'cam' },
+      { side: 'b2', x: 0, y: 82, z: 9, d: 8, depth: 21, use: 'dowel' },
     ]);
     expect(shelf.filter(h => h.d === 15).map(h => h.x)).toEqual([34, 34, 530, 530]); // 564 - 34
   });
@@ -96,20 +165,20 @@ describe('jointHoles', () => {
     expect([minifix, confirmats, dowels]).toEqual([2, 2, 4]); // праворуч 2 мініфікси, ліворуч 2 конфірмати; 2 × 2 шканти
     // ліва боковина: конфірмат — наскрізний Ø 7 з зовнішньої пласті (f2, менший x) на всю товщину 18
     expect(holes.get(F[0])).toEqual([
-      { side: 'f2', x: 309, y: 50, d: 7, depth: 18 },
-      { side: 'f1', x: 309, y: 82, d: 8, depth: 12 },
-      { side: 'f1', x: 309, y: 318, d: 8, depth: 12 },
-      { side: 'f2', x: 309, y: 350, d: 7, depth: 18 },
+      { side: 'f2', x: 309, y: 50, d: 7, depth: 18, use: 'confirmat' },
+      { side: 'f1', x: 309, y: 82, d: 8, depth: 12, use: 'dowel' },
+      { side: 'f1', x: 309, y: 318, d: 8, depth: 12, use: 'dowel' },
+      { side: 'f2', x: 309, y: 350, d: 7, depth: 18, use: 'confirmat' },
     ]);
     // права боковина без змін
     expect(holes.get(F[1]).map(h => h.d)).toEqual([5, 8, 8, 5]);
     const shelf = holes.get(F[2]);
     // лівий торець полиці: Ø 4,5 під різьбу на 50 - 18 + 3 = 35, без ексцентрика
     expect(shelf.filter(h => h.side === 'b2')).toEqual([
-      { side: 'b2', x: 0, y: 50, z: 9, d: 4.5, depth: 35 },
-      { side: 'b2', x: 0, y: 82, z: 9, d: 8, depth: 21 },
-      { side: 'b2', x: 0, y: 318, z: 9, d: 8, depth: 21 },
-      { side: 'b2', x: 0, y: 350, z: 9, d: 4.5, depth: 35 },
+      { side: 'b2', x: 0, y: 50, z: 9, d: 4.5, depth: 35, use: 'confirmatThread' },
+      { side: 'b2', x: 0, y: 82, z: 9, d: 8, depth: 21, use: 'dowel' },
+      { side: 'b2', x: 0, y: 318, z: 9, d: 8, depth: 21, use: 'dowel' },
+      { side: 'b2', x: 0, y: 350, z: 9, d: 4.5, depth: 35, use: 'confirmatThread' },
     ]);
     expect(shelf.filter(h => h.d === 15).map(h => h.x)).toEqual([530, 530]); // ексцентрики лише праворуч: 564 - 34
   });
@@ -188,11 +257,11 @@ describe('jointHoles', () => {
     const { holes } = jointHoles(F);
     // боковина: верхній торець — b1 (a = 682 по y); ексцентрик у пласті f1 (до середини кришки), 682 - 34
     expect(holes.get(F[0]).slice(0, 2)).toEqual([
-      { side: 'b1', x: 682, y: 50, z: 9, d: 8, depth: 34 },
-      { side: 'f1', x: 648, y: 50, d: 15, depth: 14 },
+      { side: 'b1', x: 682, y: 50, z: 9, d: 8, depth: 34, use: 'bolt' },
+      { side: 'f1', x: 648, y: 50, d: 15, depth: 14, use: 'cam' },
     ]);
     // кришка: нижня пласть, вісь — посередині боковини (x = 9)
-    expect(holes.get(F[1])[0]).toEqual({ side: 'f2', x: 9, y: 50, d: 5, depth: 12 });
+    expect(holes.get(F[1])[0]).toEqual({ side: 'f2', x: 9, y: 50, d: 5, depth: 12, use: 'boltScrew' });
   });
 });
 

@@ -3,7 +3,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { setupDom, createTestApp, ref, typeInto, click } from '../../test-dom.js';
 import { createWardrobeForm } from './form.js';
 import { initSettings } from '../../settings.js';
-import { presetProject } from '../../../core/presets.js';
+import { presetIds, presetProject } from '../../../core/presets.js';
 import { projectReport } from '../../../core/export.js';
 import { $, $$ } from '../../../utils/dom.js';
 
@@ -102,16 +102,11 @@ describe('форма шафи', () => {
   };
   const field = sel => ref('modalBody').querySelector(sel);
 
-  it('розділ «Двері»: є для шаф і пенала, немає для комода й тумби', () => {
-    const visible = id => {
+  it('розділ «Двері» є для кожного пресета шафи, також для комода й тумби', () => {
+    for (const id of presetIds('wardrobe')) {
       store.setProject(presetProject(id), id);
-      return form.settingsSections().some(s => s.id === 'doors');
-    };
-    expect(visible('wardrobe.wardrobe')).toBe(true);
-    expect(visible('wardrobe.wardrobe2')).toBe(true);
-    expect(visible('wardrobe.penal')).toBe(true);
-    expect(visible('wardrobe.komod')).toBe(false);
-    expect(visible('wardrobe.tumba')).toBe(false);
+      expect(form.settingsSections().map(s => s.id)).toContain('doors');
+    }
   });
 
   it('двері: три варіанти з іконками, без поля обрано «Без дверей», до «Зберегти» проєкт не змінюється', () => {
@@ -182,30 +177,53 @@ describe('форма шафи', () => {
     expect(field('[data-field="baseLegs"]').checked).toBe(true); // wardrobe2 — на опорах
   });
 
-  it('опори: на тумбі (цоколь 0) вмикання піднімає основу до 100; у проєкт — після «Зберегти»', () => {
-    store.setProject(presetProject('wardrobe.tumba'), 'wardrobe.tumba');
+  it('опори при цоколі поза 90–100: неактивні, з поясненням; підняли висоту — можна вмикати', () => {
+    store.setProject(presetProject('wardrobe.tumba'), 'wardrobe.tumba'); // цоколь 0
     openSettings('plinth');
-    click(field('[data-field="baseLegs"]'));
-    expect(field('[data-field="plinth"]').value).toBe('100');
-    expect(store.state.plinth).toBe(0);
+    const legs = field('[data-field="baseLegs"]');
+    const hint = field('[data-legs-hint]');
+    expect([legs.disabled, legs.checked, hint.hidden]).toEqual([true, false, false]);
+    expect(hint.textContent).toBe('Для регульованих опор висота цоколя повинна бути 90–100 мм.');
+    typeInto(field('[data-field="plinth"]'), '90');
+    expect([legs.disabled, hint.hidden]).toEqual([false, true]);
+    typeInto(field('[data-field="plinth"]'), '101');
+    expect([legs.disabled, hint.hidden]).toEqual([true, false]);
+    typeInto(field('[data-field="plinth"]'), '100');
+    expect([legs.disabled, hint.hidden]).toEqual([false, true]);
+    click(legs);
     click(ref('modalSubmit'));
     expect(store.state).toMatchObject({ base: 'legs', plinth: 100 });
-
-    // вимкнули — поля немає (= цоколь), висота лишається
-    openSettings('plinth');
-    click(field('[data-field="baseLegs"]'));
-    click(ref('modalSubmit'));
-    expect('base' in store.state).toBe(false);
-    expect(store.state.plinth).toBe(100);
   });
 
-  it('опори при достатній висоті: висота не змінюється', () => {
+  it('опускання цоколя знімає опори, повернення висоти — повертає; низький цоколь зберігається без них', () => {
     openSettings('plinth');
-    typeInto(field('[data-field="plinth"]'), '90');
-    click(field('[data-field="baseLegs"]')); // вимкнути
-    click(field('[data-field="baseLegs"]')); // увімкнути
+    const height = field('[data-field="plinth"]');
+    const legs = field('[data-field="baseLegs"]');
+    typeInto(height, '89');
+    expect([legs.disabled, legs.checked]).toEqual([true, false]);
+    typeInto(height, '95');
+    expect([legs.disabled, legs.checked]).toEqual([false, true]);
+    typeInto(height, '60');
     click(ref('modalSubmit'));
-    expect(store.state.plinth).toBe(90);
+    expect('base' in store.state).toBe(false);
+    expect(store.state.plinth).toBe(60);
+  });
+
+  it('втоплення цоколя: показує 30, записує лише інше значення', () => {
+    openSettings('plinth');
+    expect(field('[data-field="plinthSetback"]').value).toBe('30');
+    click(ref('modalSubmit'));
+    expect(store.state).not.toHaveProperty('plinthSetback');
+
+    openSettings('plinth');
+    typeInto(field('[data-field="plinthSetback"]'), '60');
+    click(ref('modalSubmit'));
+    expect(store.state.plinthSetback).toBe(60);
+
+    openSettings('plinth');
+    typeInto(field('[data-field="plinthSetback"]'), '');
+    click(ref('modalSubmit'));
+    expect(store.state).not.toHaveProperty('plinthSetback');
   });
 
   it('«Зберегти» без змін не додає кришку й двері в проєкт', () => {

@@ -26,8 +26,12 @@ export const open = page => page.goto('/index.html');
 // Селектор статичного хука розмітки конфігуратора: ref('W') → [data-ref="W"]
 export const ref = name => `[data-ref="${name}"]`;
 
-// Вміст завантаженого файлу після кліку по кнопці
+// Зображення, збереження, відкриття й мова — у випадаючому меню тулбара
+export const openMenu = page => page.click(ref('menuToggle'));
+
+// Вміст завантаженого файлу після кліку по кнопці меню
 export async function download(page, selector) {
+  await openMenu(page);
   const [dl] = await Promise.all([page.waitForEvent('download'), page.click(selector)]);
   return { name: dl.suggestedFilename(), text: readFileSync(await dl.path(), 'utf8') };
 }

@@ -1,4 +1,4 @@
-import { T, SHELF_SETBACK } from '../../../config/constants.js';
+import { T, SHELF_SETBACK, PLINTH_GAP } from '../../../config/constants.js';
 import { round } from '../../../utils/helpers.js';
 import { partsBuilder } from '../../common/parts-builder.js';
 import { msg } from '../../common/msg.js';
@@ -99,8 +99,10 @@ export function partsList(s, L) {
   blinds.forEach(c => c.fillers.forEach(f => P.panel('part.filler', Math.max(f.w, f.d), s.H, 1)));
   lShapes.forEach(c => addLShapeParts(P, s, c));
   // боковин до підлоги немає, тож торці цоколя по краях ряду видно
-  if (s.legs > 0)
-    L.walls.forEach(w => w.plinths.forEach(p => P.edgedPanel('part.plinth', p.w, s.legs, 1, ['b1', 'b2'])));
+  if (s.legs > PLINTH_GAP)
+    L.walls.forEach(w =>
+      w.plinths.forEach(p => P.edgedPanel('part.plinth', p.w, s.legs - PLINTH_GAP, 1, ['b1', 'b2'])),
+    );
   L.walls.forEach(w => w.worktops.forEach(p => P.panel('part.worktop', p.w, p.d, 1, 'worktop', p.t)));
   cabinets.forEach(m => P.panel('part.back', s.H - 4, m.w - 4, 1, 'hardboard'));
   L.modules.filter(m => m.type === 'tall').forEach(m => P.panel('part.back', m.h - 4, m.w - 4, 1, 'hardboard'));

@@ -26,6 +26,7 @@
   // специфічність вища за `.table th/td`
   & &__qty {
     text-align: right;
+    white-space: nowrap;
   }
 
   &__empty {

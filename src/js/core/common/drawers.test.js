@@ -143,7 +143,7 @@ describe('корпус шухляди на прихованій напрямні
     const bottom = panels.find(p => p.key === 'part.drawerBottom');
     // x: 25, 73 і дзеркально від 554; y: 514 - 7,5
     expect(bottom.holes.filter(h => h.side === 'f2')).toEqual(
-      [25, 73, 481, 529].map(x => ({ side: 'f2', x, y: 506.5, d: 2.5, depth: 10 })),
+      [25, 73, 481, 529].map(x => ({ side: 'f2', x, y: 506.5, d: 2.5, depth: 10, use: 'runnerLock' })),
     );
     const front = panels.find(p => p.key === 'part.drawerWallFront');
     expect(front.holes.some(h => h.side === 'f2')).toBe(false);
@@ -170,7 +170,7 @@ describe('корпус шухляди на прихованій напрямні
         [
           [600, -1],
           [1200, 1],
-        ].map(([x, dir]) => ({ x, y: 137, z, axis: 'x', dir, d: 2.5, depth: 8 })),
+        ].map(([x, dir]) => ({ x, y: 137, z, axis: 'x', dir, d: 2.5, depth: 8, use: 'runner' })),
       ),
     );
   });

@@ -21,6 +21,19 @@ const fileButtons = () =>
   btn('loadJson', 'toolbar.open') +
   '<input type="file" data-ref="fileIn" accept=".json,application/json" hidden />';
 
+// Зображення, файли проєкту й мова — у випадаючому меню (popover: закривається кліком повз і Esc);
+// усе вимкнено → кнопки меню теж немає
+const fileMenu = (uid, ui) => {
+  const items = [
+    ui.export ? exportButtons() : '',
+    ui.files ? fileButtons() : '',
+    ui.locale ? `<select class="select" data-ref="locale" ${labelled('toolbar.locale')}></select>` : '',
+  ].join('');
+  if (!items) return '';
+  return `<button type="button" class="btn" data-ref="menuToggle" popovertarget="${uid}-menu" ${labelled('toolbar.more')}>⋯</button>
+      <div class="menu" id="${uid}-menu" data-ref="menu" popover>${items}</div>`;
+};
+
 const presetsCard = uid => `<section class="card presets">
     <h2 class="card__title">
       <button type="button" class="presets__toggle" data-ref="presetsToggle" aria-expanded="true" aria-controls="${uid}-presets">
@@ -43,9 +56,9 @@ export const shellMarkup = (uid, ui) => `<header class="topbar">
       <label class="topbar__toggle"><input type="checkbox" data-ref="holes" /> ${text('toolbar.holes')}</label>
       ${btn('resetView', 'toolbar.resetView')}
       ${btn('settings', 'toolbar.settings')}
-      ${ui.export ? exportButtons() : ''}
-      ${ui.files ? fileButtons() : ''}
-      ${ui.locale ? `<select class="select" data-ref="locale" ${labelled('toolbar.locale')}></select>` : ''}
+      ${btn('details-open', 'toolbar.details')}
+      ${ui.export ? btn('instruction', 'toolbar.instruction') : ''}
+      ${fileMenu(uid, ui)}
     </div>
   </header>
   <div class="app">
@@ -72,6 +85,7 @@ export const shellMarkup = (uid, ui) => `<header class="topbar">
             <div class="report__scroll"><table class="table" data-ref="tP"></table></div>
             <div class="report__scroll"><table class="table" data-ref="tS"></table></div>
             <div class="report__scroll"><table class="table" data-ref="tE"></table></div>
+            <div class="report__scroll"><table class="table" data-ref="tC"></table></div>
             ${text('report.sheetsHint', 'p', ' class="hint"')}
           </div>
           <div>
@@ -97,5 +111,19 @@ export const shellMarkup = (uid, ui) => `<header class="topbar">
         ${text('modal.save', 'button', ' type="submit" class="btn btn--primary" data-ref="modalSubmit"')}
       </div>
     </form>
+  </dialog>
+  <dialog class="details" data-ref="details" aria-labelledby="${uid}-details-title">
+    <div class="details__panel">
+      <div class="details__head">
+        ${text('details.title', 'h2', ` class="details__title" id="${uid}-details-title"`)}
+        ${text('details.print', 'button', ' type="button" class="btn" data-print="one"')}
+        ${text('details.printAll', 'button', ' type="button" class="btn btn--primary" data-print="all"')}
+        <button type="button" class="btn btn--icon details__close" data-details-close ${labelled('modal.close')}>✕</button>
+      </div>
+      <div class="details__body">
+        <nav class="details__list" data-ref="detailsList"></nav>
+        <div class="details__sheet" data-ref="detailsSheet"></div>
+      </div>
+    </div>
   </dialog>
   <div class="toast" data-ref="toast" role="status" aria-live="polite"></div>`;

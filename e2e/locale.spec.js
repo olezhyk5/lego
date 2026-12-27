@@ -1,4 +1,4 @@
-import { test, expect, open, ref } from './fixtures.js';
+import { test, expect, open, ref, openMenu } from './fixtures.js';
 
 // Фікстура фіксує мову uk; тут мову перемикаємо явно через #locale.
 test.beforeEach(async ({ page }) => open(page));
@@ -8,6 +8,7 @@ test('перемикання мови без перезавантаження, �
   await page.fill(ref('W'), '1100');
   await expect(page.locator('html')).toHaveAttribute('lang', 'uk');
 
+  await openMenu(page);
   await page.selectOption(ref('locale'), 'en');
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await expect(page.locator(ref('saveJson'))).toHaveText('Save');
@@ -21,6 +22,7 @@ test('перемикання мови без перезавантаження, �
   // перед кожним завантаженням сторінки ставить uk)
   expect(await page.evaluate(() => localStorage.getItem('lego-locale'))).toBe('en');
 
+  await openMenu(page);
   await page.selectOption(ref('locale'), 'uk');
   await expect(page.locator(ref('saveJson'))).toHaveText('Зберегти');
   await expect(page.locator(ref('W'))).toHaveValue('1100');
@@ -28,6 +30,7 @@ test('перемикання мови без перезавантаження, �
 
 test('кухня англійською: форма модулів перекладена', async ({ page }) => {
   await page.click('[data-preset="kitchen.line180"]');
+  await openMenu(page);
   await page.selectOption(ref('locale'), 'en');
   await expect(page.locator(ref('addModule'))).toHaveText('+ Add module');
   await expect(page.locator('[data-module]')).toHaveCount(3);

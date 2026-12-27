@@ -1,4 +1,4 @@
-import { T, SHELF_SETBACK } from '../../../config/constants.js';
+import { T, SHELF_SETBACK, PLINTH_GAP } from '../../../config/constants.js';
 import { geometryBuilder, thickness } from '../../common/geometry-builder.js';
 import { drawerBox, addDrawerGeometry } from '../../common/drawers.js';
 import { runnerOf } from '../../common/runners.js';
@@ -141,8 +141,11 @@ export function modelGeometry(s, L) {
       const back = depth => depth - PLINTH_SETBACK - T; // задня площина планки
       // вісь передніх ніжок: в усіх модулів вони на однаковій відстані від боків
       const frontLegZ = depth => legDepths(depth, back(depth), LEG_SIDE_INSET - T).front + LEG / 2;
-      wall.plinths.forEach(p => G.panel('part.plinth', 'wood', p.x, 0, back(p.depth), p.w, s.legs, T));
-      wallClips(L, k, s.D).forEach(c => addClipGeometry(G, [c.x], s.legs / 2, back(c.depth), frontLegZ(c.depth)));
+      const h = s.legs - PLINTH_GAP; // зазор від підлоги, як у корпусів
+      if (h > 0) wall.plinths.forEach(p => G.panel('part.plinth', 'wood', p.x, PLINTH_GAP, back(p.depth), p.w, h, T));
+      wallClips(L, k, s.D).forEach(c =>
+        addClipGeometry(G, [c.x], PLINTH_GAP + h / 2, back(c.depth), frontLegZ(c.depth)),
+      );
     }
     wall.worktops.forEach(p =>
       G.panel(

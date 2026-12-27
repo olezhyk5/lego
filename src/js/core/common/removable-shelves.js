@@ -87,7 +87,8 @@ export function addRemovableShelfGeometry(G, { x, y, w, depth }) {
     G.rod(SHELF_SUPPORT, 'rod', x, axis, z, PIN_L, CAP_R);
     G.rod(SHELF_SUPPORT, 'rod', x + w - PIN_L, axis, z, PIN_L, CAP_R);
     const hole = { y: axis, z, axis: /** @type {const} */ ('x'), d: SUPPORT_HOLE_D, depth: SUPPORT_HOLE_DEPTH };
-    G.bore({ ...hole, x, dir: -1 });
-    G.bore({ ...hole, x: x + w, dir: 1 });
+    const use = /** @type {const} */ ('shelfSupport');
+    G.bore({ ...hole, use, x, dir: -1 });
+    G.bore({ ...hole, use, x: x + w, dir: 1 });
   });
 }

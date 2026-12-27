@@ -1,9 +1,9 @@
 import { T } from '../../../config/constants.js';
 import { round } from '../../../utils/helpers.js';
-import { carcass } from '../../common/carcass.js';
+import { carcass, plinthZ } from '../../common/carcass.js';
 import { msg } from '../../common/msg.js';
 import { layoutSections, sectionLegRows, drawerFront, hasShelfBelow } from '../../common/sections.js';
-import { legsLowWarning } from '../../common/legs.js';
+import { legsLowWarning, legsDepthWarning } from '../../common/legs.js';
 import { SIDE_FOOT_OUT } from '../../common/side-feet.js';
 import { SLIDING_RECESS, HINGED_RECESS, DEFAULT_HINGED_STYLE } from './constants.js';
 import { pulloutRodWarnings } from './pullout-rod.js';
@@ -54,6 +54,8 @@ export function computeLayout(s) {
   if (C.base === 'legs') {
     const low = legsLowWarning(s.plinth);
     if (low) warns.push(low);
+    const deep = legs.length ? legsDepthWarning(plinthZ(s)) : null;
+    if (deep) warns.push(deep);
   }
   const bounds = { W: s.W, H: s.H, D: s.D };
   return { secs, innerW, Hin, y0, yTop, secH, topZone, inD, drawerD, carcass: C, legs, bounds, errs, warns };

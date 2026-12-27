@@ -42,9 +42,9 @@ describe('computeLayout — пресет «Шафа 3 секції»', () => {
     expect(z3.bottom).toBe(L.y0);
   });
 
-  it('не має помилок і попереджень', () => {
+  it('без помилок; попередження лише про низькі опори (тестова висота цоколя 80)', () => {
     expect(L.errs).toEqual([]);
-    expect(L.warns).toEqual([]);
+    expect(L.warns).toEqual([{ key: 'check.legsLow', params: { h: 80, min: 90 } }]);
   });
 });
 
@@ -162,7 +162,7 @@ describe('carcass — кришка', () => {
       topZ: 0,
       backH: 2318,
       floorY: 0, // без lift — від підлоги
-      plinthH: 80,
+      plinthH: 79, // 80 - 1 (зазор від підлоги)
       bottomY: 80, // дно на цоколі
       bottomD: 600, // дно на всю глибину
     });
@@ -170,7 +170,7 @@ describe('carcass — кришка', () => {
 
   it('lift (ніжки в торці боковин): боковини й цоколь коротші й підняті, задня стінка та кришка — ні', () => {
     // 2400 - 8 = 2392; цоколь 80 - 8 = 72
-    expect(carcass({ ...s, D: 600 }, 8)).toMatchObject({ floorY: 8, sideH: 2392, plinthH: 72, backH: 2318 });
+    expect(carcass({ ...s, D: 600 }, 8)).toMatchObject({ floorY: 8, sideH: 2392, plinthH: 71, backH: 2318 });
     // над боковинами з виступом ззаду: боковини 2400 - 18 - 8 = 2374, задня стінка до верху боковин 2400 - 18 - 2 - 80
     expect(carcass({ ...s, D: 600, top: { mount: 'over', overhang: { back: 10 } } }, 8)).toMatchObject({
       sideH: 2374,
@@ -279,12 +279,12 @@ describe('computeLayout — шухляди на напрямних', () => {
 describe('computeLayout — опори', () => {
   const one = fields => computeLayout(project([{ width: 'auto', zones: [{ type: 'empty', height: 'auto' }] }], fields));
 
-  it('ніжки нижче 80 — попередження; на цоколі тієї ж висоти — ні', () => {
+  it('ніжки нижче 90 — попередження; на цоколі тієї ж висоти — ні', () => {
     expect(one({ base: 'legs', plinth: 60 }).warns).toContainEqual({
       key: 'check.legsLow',
-      params: { h: 60, min: 80 },
+      params: { h: 60, min: 90 },
     });
-    expect(keys(one({ base: 'legs', plinth: 80 }).warns)).not.toContain('check.legsLow');
+    expect(keys(one({ base: 'legs', plinth: 90 }).warns)).not.toContain('check.legsLow');
     expect(keys(one({ plinth: 60 }).warns)).not.toContain('check.legsLow');
   });
 

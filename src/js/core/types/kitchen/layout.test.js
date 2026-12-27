@@ -173,13 +173,13 @@ describe('ніжки', () => {
     expect(computeLayout({ ...s, legs: 0 }).modules.map(m => m.legs)).toEqual([[], []]);
   });
 
-  it('нижче за 80 мм — попередження; 80 і 0 (без ніжок) — ні', () => {
+  it('нижче за 90 мм — попередження; 90 і 0 (без ніжок) — ні', () => {
     const doors = { width: 600, type: 'doors', count: 1 };
     expect(one(doors, { legs: 60, H: 760 }).warns).toContainEqual({
       key: 'check.legsLow',
-      params: { h: 60, min: 80 },
+      params: { h: 60, min: 90 },
     });
-    expect(keys(one(doors, { legs: 80 }).warns)).not.toContain('check.legsLow');
+    expect(keys(one(doors, { legs: 90 }).warns)).not.toContain('check.legsLow');
     expect(keys(one(doors, { legs: 0, H: 820 }).warns)).not.toContain('check.legsLow');
   });
 });

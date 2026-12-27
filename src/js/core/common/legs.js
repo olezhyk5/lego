@@ -7,8 +7,9 @@ import { jointPoints, BOLT_END_D, CAM_D, CAM_FROM_END, DOWEL_D, DOWEL_END_DEPTH 
 export const LEG = 40;
 export const LEG_INSET = 40;
 export const LEG_MAX_SPAN = 700; // найбільший крок між рядами ніжок (між осями)
-export const LEGS_MIN_H = 80; // нижче — не вміщується кріплення цоколя й незручно прибирати під корпусом
-export const LEGS_DEFAULT_H = 100; // висота, яку ставить UI, коли вмикають ніжки при занизькій основі
+// Висота цоколя з регульованими опорами: поза межами UI не дає їх увімкнути; нижче мінімуму в проєкті — попередження
+export const LEGS_MIN_H = 90;
+export const LEGS_MAX_H = 100;
 const FRONT_GAP = 10; // передня ніжка — за цокольною планкою (кріпиться до неї кліпсою)
 
 // Кріплення ніжки: 4 шурупи 3,5 × 16 мм крізь пластину (4 мм) у дно знизу, по кутах, LEG_SCREW_INSET від країв
@@ -114,6 +115,7 @@ export function addClipGeometry(G, xs, y, plinthZ, legZ) {
         dir: 1,
         d: LEG_HOLE_D,
         depth: LEG_HOLE_DEPTH,
+        use: 'plinthClip',
       }),
     );
   });
@@ -121,6 +123,13 @@ export function addClipGeometry(G, xs, y, plinthZ, legZ) {
 
 // Кількість ніжок у специфікації: по дві в ряду
 export const legCount = rows => 2 * rows.length;
+
+/**
+ * Попередження, коли цоколь втоплений так глибоко, що передні ніжки заходять на задні
+ * @param {number} plinthZ задня площина цокольної планки
+ */
+export const legsDepthWarning = plinthZ =>
+  plinthZ - FRONT_GAP - LEG < LEG_INSET + LEG ? msg('check.plinthDeep') : null;
 
 // Попередження про занизькі ніжки (h > 0 — ніжки є)
 export const legsLowWarning = h =>
@@ -158,7 +167,7 @@ export function addLeg(G, x, z, h) {
   const s = LEG / 2 - LEG_SCREW_INSET;
   [-s, s].forEach(dx =>
     [-s, s].forEach(dz =>
-      G.bore({ x: cx + dx, y: h, z: cz + dz, axis: 'y', dir: 1, d: LEG_HOLE_D, depth: LEG_HOLE_DEPTH }),
+      G.bore({ x: cx + dx, y: h, z: cz + dz, axis: 'y', dir: 1, d: LEG_HOLE_D, depth: LEG_HOLE_DEPTH, use: 'leg' }),
     ),
   );
 }

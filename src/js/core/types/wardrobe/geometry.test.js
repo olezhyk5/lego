@@ -24,7 +24,7 @@ describe('modelGeometry — пресет «Шафа 3 секції» на цок
     expect(byKey(G, 'part.top').map(at)).toEqual([{ x: 18, y: 2382, z: 0, w: 1764, h: 18, d: 600 }]);
     expect(byKey(G, 'part.bottom').map(at)).toEqual([{ x: 18, y: 80, z: 0, w: 1764, h: 18, d: 600 }]);
     // цоколь на 30 мм глибше від фасаду: 600 - 18 - 30
-    expect(byKey(G, 'part.plinth').map(at)).toEqual([{ x: 18, y: 8, z: 552, w: 1764, h: 72, d: 18 }]); // 80 - 8
+    expect(byKey(G, 'part.plinth').map(at)).toEqual([{ x: 18, y: 9, z: 552, w: 1764, h: 71, d: 18 }]); // 80 - 8 - 1, зазор знизу
     // задня стінка за корпусом: знизу врівень із дном (y = 80), зверху й з боків відступ 2 мм:
     // 1800 - 4 = 1796, висота 2400 - 2 - 80 = 2318, товщина ДВП 3
     expect(byKey(G, 'part.back').map(at)).toEqual([{ x: 2, y: 80, z: -3, w: 1796, h: 2318, d: 3 }]);
@@ -195,7 +195,7 @@ describe('modelGeometry — опори', () => {
       { x: 1782, y: 8, z: 0, w: 18, h: 2392, d: 600 },
     ]);
     expect(byKey(G, 'part.bottom').map(at)).toEqual([{ x: 18, y: 80, z: 0, w: 1764, h: 18, d: 600 }]);
-    expect(byKey(G, 'part.plinth').map(at)).toEqual([{ x: 18, y: 8, z: 552, w: 1764, h: 72, d: 18 }]);
+    expect(byKey(G, 'part.plinth').map(at)).toEqual([{ x: 18, y: 9, z: 552, w: 1764, h: 71, d: 18 }]);
     expect(byKey(G, 'part.back').map(at)).toEqual([{ x: 2, y: 80, z: -3, w: 1796, h: 2318, d: 3 }]);
   });
 

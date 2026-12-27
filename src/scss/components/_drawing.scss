@@ -1,0 +1,159 @@
+@use "../abstracts" as *;
+
+// Аркуш деталі: заголовок, види з отворами, таблиця
+.drawing {
+  &__title {
+    margin: 0 0 4px;
+    font-size: 16px;
+  }
+
+  &__meta {
+    margin: 0;
+    font-size: 13px;
+  }
+
+  &__view {
+    margin: 0 0 12px;
+  }
+
+  &__caption {
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  // на вузькому екрані креслення прокручується, а не зменшується до нечитабельного
+  &__scroll {
+    overflow-x: auto;
+  }
+
+  &__svg {
+    display: block;
+    min-width: 560px;
+    max-width: 100%;
+    height: auto;
+  }
+
+  &__plate,
+  &__end {
+    fill: none;
+    stroke: color(ink);
+    stroke-width: 1;
+  }
+
+  // кожен тип кромки (EDGES у config/materials.js) — свій колір лінії й напису
+  &__edge {
+    stroke-width: 4;
+
+    &--pvc2 {
+      stroke: color(band-pvc2);
+    }
+
+    &--pvc1 {
+      stroke: color(band-pvc1);
+    }
+
+    &--pvc08 {
+      stroke: color(band-pvc08);
+    }
+
+    &--pvc06 {
+      stroke: color(band-pvc06);
+    }
+
+    &--pvc04 {
+      stroke: color(band-pvc04);
+    }
+  }
+
+  &__band {
+    font-size: 11px;
+    font-weight: 600;
+
+    &--pvc2 {
+      fill: color(band-pvc2);
+    }
+
+    &--pvc1 {
+      fill: color(band-pvc1);
+    }
+
+    &--pvc08 {
+      fill: color(band-pvc08);
+    }
+
+    &--pvc06 {
+      fill: color(band-pvc06);
+    }
+
+    &--pvc04 {
+      fill: color(band-pvc04);
+    }
+  }
+
+  &__guide,
+  &__lead {
+    stroke: color(line-hover);
+    stroke-width: 0.7;
+  }
+
+  &__guide {
+    stroke-dasharray: 3 3;
+  }
+
+  &__origin {
+    fill: color(ink);
+  }
+
+  &__hole {
+    fill: color(ink);
+    stroke: color(ink);
+
+    &--through {
+      fill: color(panel);
+      stroke-width: 2.5;
+    }
+
+    &.is-highlighted {
+      fill: color(accent);
+      stroke: color(accent);
+      stroke-width: 5;
+    }
+  }
+
+  &__text,
+  &__num {
+    font-size: 11px;
+    fill: color(ink);
+  }
+
+  &__num {
+    font-weight: 700;
+
+    &.is-highlighted {
+      font-size: 15px;
+      fill: color(accent);
+    }
+  }
+
+  // підказка активного отвору; не перехоплює вказівник, щоб не блимати
+  &__tip {
+    pointer-events: none;
+  }
+
+  &__tip-box {
+    fill: color(panel);
+    stroke: color(accent);
+    stroke-width: 1;
+  }
+
+  &__tip-text {
+    font-size: 11px;
+    fill: color(ink);
+  }
+
+  &__table {
+    tr.is-highlighted {
+      background: color(accent-soft);
+    }
+  }
+}
