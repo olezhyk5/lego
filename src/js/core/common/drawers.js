@@ -110,8 +110,10 @@ export const drawerRunnerScrewCount = ({ runner, nl, under }) => {
  * Отвори фасаду шухляди під шурупи до передньої стінки корпусу box; корпус — посередині фасаду шириною frontW.
  * @param {number} frontW
  * @param {ReturnType<typeof drawerBox>} box
+ * @param {{ x: number, y: number }} [shift] зсув корпусу від середини фасаду й угору від звичайного місця, мм
  */
-export const drawerFrontHoles = (frontW, box) => frontHoles(frontW, box, sideBottom(box));
+export const drawerFrontHoles = (frontW, box, shift = { x: 0, y: 0 }) =>
+  frontHoles(frontW, box, sideBottom(box) + shift.y, shift.x);
 
 /**
  * Плити корпусу з отворами присадки, напрямні, конфірмати, шурупи напрямних, дна й фасаду q однакових

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { createMaterials, setTransparent, SCENE_COLORS } from './materials.js';
 import { buildModel } from './builder.js';
-import { createDrawerMotion } from './drawers.js';
+import { createMoves } from './moves.js';
 import { createSnapshot } from './snapshot.js';
 
 function disposeGroup(g) {
@@ -51,6 +51,7 @@ export function createViewer(container) {
   let model = new THREE.Group();
   let dims = null;
   let transparent = false;
+  let doorGroups = [];
   scene.add(model);
 
   // рендер лише на вимогу: коли камера рухається, модель змінилась або висуваються шухляди
@@ -79,7 +80,7 @@ export function createViewer(container) {
     requestRender();
   }
   controls.addEventListener('change', requestRender);
-  const drawers = createDrawerMotion({ dom: renderer.domElement, container, camera, requestRender });
+  const drawers = createMoves({ dom: renderer.domElement, container, camera, requestRender });
   const observer = new ResizeObserver(resize);
   observer.observe(container);
   resize();
@@ -97,11 +98,12 @@ export function createViewer(container) {
     // Малюнок кроку інструкції (JPEG data URL), див. snapshot.js
     snapshot,
     // data — {geometry, annotations, bounds} з модуля типу (див. main.js)
-    rebuild(data, { showDims }) {
+    rebuild(data, { showDims, showDoors }) {
       disposeGroup(model);
       scene.remove(model);
       let list;
-      ({ model, dims, drawers: list } = buildModel(data, { showDims, M }));
+      ({ model, dims, drawers: list } = buildModel(data, { showDims, showDoors, M }));
+      doorGroups = list.filter(g => g.userData.move.pivot);
       drawers.setModel(model, dims, list);
       scene.add(model);
       requestRender();
@@ -116,6 +118,10 @@ export function createViewer(container) {
     },
     setDimsVisible(v) {
       if (dims) dims.visible = v;
+      requestRender();
+    },
+    setDoorsVisible(v) {
+      doorGroups.forEach(g => (g.visible = v));
       requestRender();
     },
     // матеріали спільні для всіх перебудов, тож режим переживає rebuild

@@ -314,10 +314,6 @@ describe('partsList — розсувні двері', () => {
     expect(panel(P, 'part.drawerSide', 450, 156).q).toBe(6); // фасад 196 - 40
     expect(P.items).toContainEqual({ key: 'part.runner', size: { key: 'itemSize.runner', params: { l: 450 } }, q: 3 });
   });
-
-  it('розпашні двері поки нічого не змінюють', () => {
-    expect(specOf({ ...preset('wardrobe', PLINTH), doors: 'hinged' })).toEqual(specOf(preset('wardrobe', PLINTH)));
-  });
 });
 
 describe('partsList — кромка боковин і кришки', () => {

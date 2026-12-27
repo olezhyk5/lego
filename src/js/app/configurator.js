@@ -117,6 +117,8 @@ export function createConfigurator(root, options = {}) {
       const type = getType(s.type);
       const L = type.layout(s);
       const geometry = projectGeometry(s, L);
+      // чекбокс «Двері» — лише коли в моделі є двері, що відчиняються
+      ref('doorsToggle').hidden = !geometry.moves?.some(m => m.swing);
       viewer.rebuild(
         {
           geometry,

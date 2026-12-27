@@ -3,6 +3,7 @@ import { geometryBuilder } from '../../common/geometry-builder.js';
 import { addCarcassGeometry, addCarcassLegs } from '../../common/carcass.js';
 import { addSideFeetGeometry } from '../../common/side-feet.js';
 import { addZoneGeometry, addDividersGeometry, addDrawerBackGeometry } from '../../common/sections.js';
+import { addDoorGeometry } from '../../common/doors.js';
 import { addPulloutRodGeometry } from './pullout-rod.js';
 import { addRodGeometry, rodDepths } from './rod.js';
 
@@ -11,9 +12,9 @@ import { addRodGeometry, rodDepths } from './rod.js';
 export function modelGeometry(s, L) {
   const G = geometryBuilder();
   const D = L.inD; // наповнення (перегородки, полиці, штанги, шухляди) — від z = 0 до D
-  addCarcassGeometry(G, s, L.carcass);
-  addSideFeetGeometry(G, s, L.carcass);
-  if (L.legs.length) addCarcassLegs(G, s, L.carcass, L.legs);
+  addCarcassGeometry(G, L.shell, L.carcass);
+  addSideFeetGeometry(G, L.shell, L.carcass);
+  if (L.legs.length) addCarcassLegs(G, L.shell, L.carcass, L.legs);
 
   if (L.topZone) {
     const { x, bottom, w } = L.topZone;
@@ -30,6 +31,7 @@ export function modelGeometry(s, L) {
     }),
   );
   addDrawerBackGeometry(G, L);
+  addDoorGeometry(G, L.doors, s.D);
 
   return G.result();
 }

@@ -87,6 +87,7 @@ export function createStore({ storage = memoryStorage(), presets = presetIds(), 
     showDims: true, // показувати розміри в 3D
     transparent: false, // напівпрозорі плити в 3D, щоб бачити наповнення
     edgeHighlight: false, // підсвітка кромки в 3D (вмикає прозорий режим)
+    showDoors: true, // двері в 3D
     showHoles: false, // отвори присадки в 3D (вмикає прозорий режим)
     reportCollapsed: true, // згорнуті списки плит і елементів під 3D
     presetsCollapsed: false, // згорнуті кнопки пресетів

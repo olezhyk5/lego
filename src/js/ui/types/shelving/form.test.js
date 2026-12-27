@@ -23,7 +23,7 @@ describe('форма стелажа', () => {
   it('габарити, основа і картки секцій', () => {
     expect(ref('W').value).toBe('1200');
     expect(ref('plinth')).toBeNull(); // цоколь — у налаштуваннях
-    expect(form.settingsSections().map(x => x.id)).toEqual(['plinth']);
+    expect(form.settingsSections().map(x => x.id)).toEqual(['plinth', 'doors']);
     expect($$('[data-section]')).toHaveLength(3);
   });
 

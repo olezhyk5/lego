@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 
-// Висування шухляд мишею: наведення — трохи, клік — на 90% ходу, повторний клік засуває.
-// Частки — від повного ходу (довжини напрямної), який задає геометрія типу.
+// Висування шухляд і відчинення дверей мишею: наведення — трохи, клік — на 90% ходу, повторний клік повертає.
+// Частки — від повного ходу (довжини напрямної чи кута), який задає геометрія типу. Шухляда висунута лише одна,
+// а дверей можна відчинити кілька, щоб бачити нутрощі.
 const HOVER_OUT = 0.08;
 const OPEN_OUT = 0.9;
 const TAU = 0.07; // стала часу анімації, с
@@ -11,7 +12,7 @@ const EPS = 0.001;
 /**
  * @param {{ dom: HTMLElement, container: HTMLElement, camera: THREE.Camera, requestRender: () => void }} p
  */
-export function createDrawerMotion({ dom, container, camera, requestRender }) {
+export function createMoves({ dom, container, camera, requestRender }) {
   const raycaster = new THREE.Raycaster();
   const ndc = new THREE.Vector2();
   /** @type {THREE.Group[]} */
@@ -22,22 +23,27 @@ export function createDrawerMotion({ dom, container, camera, requestRender }) {
   let targets = []; // усі меші моделі: шухляду за дверкою чи боковиною не чіпляємо
   let hovered = null;
   let opened = null;
+  const openDoors = new Set();
   let down = null;
 
-  // шухляда під вказівником (найближчий меш має бути її)
+  // рухома група під вказівником (найближчий видимий меш має бути її)
   function pick(e) {
     if (!drawers.length) return null;
     const b = dom.getBoundingClientRect();
     ndc.set(((e.clientX - b.left) / b.width) * 2 - 1, -((e.clientY - b.top) / b.height) * 2 + 1);
     raycaster.setFromCamera(ndc, camera);
-    const hit = raycaster.intersectObjects(targets, false)[0];
+    const hit = raycaster.intersectObjects(
+      targets.filter(m => m.parent.visible),
+      false,
+    )[0];
     const g = hit && (lead.get(hit.object.parent) || hit.object.parent);
     return g && drawers.includes(g) ? g : null;
   }
 
   function retarget() {
     drawers.forEach(g => {
-      g.userData.target = g === opened ? OPEN_OUT : g === hovered ? HOVER_OUT : 0;
+      const open = g === opened || openDoors.has(g);
+      g.userData.target = open ? OPEN_OUT : g === hovered ? HOVER_OUT : 0;
     });
     container.classList.toggle('is-pointer', Boolean(hovered));
     requestRender();
@@ -63,7 +69,8 @@ export function createDrawerMotion({ dom, container, camera, requestRender }) {
     if (!d || d.id !== e.pointerId || Math.hypot(e.clientX - d.x, e.clientY - d.y) > CLICK_SLOP) return;
     const g = pick(e);
     if (!g) return;
-    opened = opened === g ? null : g;
+    if (g.userData.move.pivot) openDoors.has(g) ? openDoors.delete(g) : openDoors.add(g);
+    else opened = opened === g ? null : g;
     retarget();
   }
   function onLeave() {
@@ -76,7 +83,7 @@ export function createDrawerMotion({ dom, container, camera, requestRender }) {
   dom.addEventListener('pointerleave', onLeave);
 
   return {
-    // нова модель: усі шухляди засунуті
+    // нова модель: усі шухляди засунуті, двері зачинені
     /** @param {THREE.Group} model @param {THREE.Object3D} dims @param {THREE.Group[]} list */
     setModel(model, dims, list) {
       // групи з follow (середні частини напрямних) рухаються з провідною, вказівником не тягнуться
@@ -90,6 +97,7 @@ export function createDrawerMotion({ dom, container, camera, requestRender }) {
         lead.set(g, list[follow]);
       });
       hovered = opened = null;
+      openDoors.clear();
       container.classList.remove('is-pointer');
       targets = [];
       model.traverse(o => {
@@ -107,9 +115,7 @@ export function createDrawerMotion({ dom, container, camera, requestRender }) {
         u.t += (u.target - u.t) * k;
         if (Math.abs(u.target - u.t) < EPS) u.t = u.target;
         else moving = true;
-        [g, ...u.followers].forEach(f =>
-          f.position.copy(f.userData.move.dir).multiplyScalar(f.userData.move.travel * u.t),
-        );
+        [g, ...u.followers].forEach(f => place(f, u.t));
       });
       return moving;
     },
@@ -122,6 +128,20 @@ export function createDrawerMotion({ dom, container, camera, requestRender }) {
       lead.clear();
     },
   };
+}
+
+const UP = new THREE.Vector3(0, 1, 0);
+
+// Положення групи на частці t її ходу: шухляда зсувається, двері повертаються навколо осі петель
+function place(g, t) {
+  const { dir, travel, pivot, angle } = g.userData.move;
+  if (!pivot) return void g.position.copy(dir).multiplyScalar(travel * t);
+  g.rotation.y = angle * t;
+  g.position
+    .copy(pivot)
+    .applyAxisAngle(UP, angle * t)
+    .negate()
+    .add(pivot);
 }
 
 function isIn(o, root) {

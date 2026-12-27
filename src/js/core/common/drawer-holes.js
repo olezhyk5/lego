@@ -196,11 +196,12 @@ export function frontScrewPoints(a, h, lo = 0) {
  * @param {number} frontW
  * @param {{ w: number, h: number, under: boolean }} box
  * @param {number} wallY
+ * @param {number} [dx] зсув корпусу від середини фасаду, мм
  * @returns {Hole[]}
  */
-export function drawerFrontHoles(frontW, { w, h, under }, wallY) {
+export function drawerFrontHoles(frontW, { w, h, under }, wallY, dx = 0) {
   const a = w - 2 * T;
-  const left = (frontW - a) / 2;
+  const left = (frontW - a) / 2 + dx;
   return frontScrewPoints(a, h, screwFloor({ under })).map(([x, y]) => ({
     side: 'f2',
     x: r1(left + x),

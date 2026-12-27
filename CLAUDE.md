@@ -219,26 +219,33 @@ Vitest, середовище `node`. Тести лежать **поряд з м�
   top?: { mount: 'between'|'over', double: boolean,     // кришка; немає поля → between, одинарна
           overhang?: { back, front, left, right } },      // виступи, мм; лише для over, немає → 0
   doors?: 'none' | 'sliding' | 'hinged',                 // тип дверей; немає поля → none (попап «Налаштування», розділ «Двері»). sliding — перегородки, полиці,
-                                    // штанги й шухляди втоплені на 100 мм від переднього краю (SLIDING_RECESS), корпус на всю глибину; hinged з видимими боковинами — наповнення й дно втоплені на 21 мм (HINGED_RECESS), фасади шухляд врівень із боковинами
+                                    // штанги й шухляди втоплені на 100 мм від переднього краю (SLIDING_RECESS), корпус на всю глибину; самих дверей ще немає.
+                                    // hinged — двері й накладні фасади шухляд у специфікації та 3D (core/common/doors.js), їхня передня площина — D;
+                                    // наповнення втоплене на 21 мм (HINGED_RECESS), за прихованими боковинами — увесь корпус, за видимими — лише дно
   hingedStyle?: 'visible'|'hidden',                      // тип розпашних дверей: видимі / приховані боковини й кришка; немає поля → hidden
-  topZone?: { height: number },                          // спільна верхня зона; немає поля → перегородки до кришки
+  topZone?: { height: number, door?: boolean },          // спільна верхня зона (door — її двері, коли doors не задано); немає поля → перегородки до кришки
   sections: [{
     width: number | 'auto',
-    zones: [{ type: 'empty'|'shelves'|'rod'|'pulloutRod'|'drawers', height: number | 'auto', count? }]
+    zones: [{ type: 'empty'|'shelves'|'rod'|'pulloutRod'|'drawers', height: number | 'auto', count?, door?: 'own'|'up' }]
   }]
 }
 ```
 
+Розпашні двері в проєкті окремо не задаються: кожна секція має свої (ширші за 600 мм — двоє), над і під рядами шухляд; спільна верхня зона — одні чи двоє на боковинах. Петлі `part.hinge` за висотою, розмір каже спосіб встановлення (накладна, напівнакладна, вкладна). Петлі — Blum CLIP top BLUMOTION (присадка в дверях, боковинах і перегородках — `core/common/doors.js`); розміри монтажної планки стартові, не з паспорта (TODO.md). Кухня присадки петель ще не має.
+
+Двері на окремі зони (шафа, стелаж) — поле зони `door`: `'own'` — власні двері, `'up'` — одні двері разом із зоною вище (без дверей вище — як `'own'`). Діє лише без `doors` (або `'none'`); зона шухляд власних дверей не має (`doorMode` у `core/common/doors.js`). Щойно в проєкті є хоч одні двері, все наповнення відступає на 21 мм, а фасади шухляд накладні — як за `doors: 'hinged'`; тип (`hingedStyle`) спільний, у стелажа він у «Налаштуваннях», розділ «Двері». Двері зони вмикаються в попапі зони (шестерня, `ui/zone-settings.js`), верхньої зони — чекбоксом біля її висоти.
+
 Секції йдуть зліва направо, зони — зверху вниз. `'auto'` ділить залишок порівну. Колір штанги зон `rod` (разом із тримачами) і `pulloutRod` — необов'язкове поле зони `rodColor` (`'white' | 'black' | 'chrome'`, попап за шестернею в рядку зони, `ui/types/wardrobe/rod-settings.js`); без нього — хром, і значення за замовчуванням не записується. `pulloutRod` — торцева висувна штанга (уздовж глибини, довжина за глибиною наповнення, `core/types/wardrobe/pullout-rod.js`). `topZone` — вільний простір на всю ширину під кришкою (`height` — у світлі): під ним суцільна полиця `part.topZoneShelf`, перегородки й зони секцій — лише до неї (`core/types/wardrobe/top-zone.js`).
 
-Стелаж (`type: 'shelving'`) — корпус без дверей, секції й зони як у шафи (спільні блоки `core/common/sections.js`, у формі — `ui/sections.js`):
+Стелаж (`type: 'shelving'`) — корпус із дверима лише на зонах, секції й зони як у шафи (спільні блоки `core/common/sections.js`, у формі — `ui/sections.js`):
 
 ```js
 {
   version: 2,
   type: 'shelving',
   W, H, D, plinth, plinthSetback?, base?,  // як у шафи
-  sections: [{ width: number | 'auto', zones: [{ type: 'empty'|'shelves'|'drawers', height: number | 'auto', count? }] }]
+  hingedStyle?: 'visible'|'hidden',        // тип дверей зон, як у шафи
+  sections: [{ width: number | 'auto', zones: [{ type: 'empty'|'shelves'|'drawers', height: number | 'auto', count?, door?: 'own'|'up' }] }]
 }
 ```
 

@@ -23,8 +23,23 @@ export function initTopZone({ store, ref, update }) {
   });
   input.addEventListener('change', () => (input.value = store.state.topZone.height));
 
+  ref('topZoneDoor').addEventListener('change', e => {
+    if (e.target.checked) store.state.topZone.door = true;
+    else delete store.state.topZone.door;
+    update(false);
+  });
+
+  // двері, задані для всього виробу, перекривають двері верхньої зони
+  const refresh = () => {
+    const { topZone, doors = 'none' } = store.state;
+    ref('topZoneDoorBox').hidden = !topZone || doors !== 'none';
+    ref('topZoneDoor').checked = !!topZone?.door;
+  };
+
   return {
+    refresh,
     render() {
+      refresh();
       const { topZone, sections } = store.state;
       // з однією секцією об'єднувати нічого; увімкнену зону не ховаємо, щоб її можна було вимкнути
       ref('topZoneBox').hidden = sections.length < 2 && !topZone;

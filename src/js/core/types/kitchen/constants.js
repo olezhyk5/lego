@@ -21,7 +21,7 @@ export const DEFAULT_WORKTOP = { front: 30, left: 0, right: 0 };
 export const RAIL_W = 100; // ширина царги (планки замість кришки під стільницею), мм
 export const SINK_TWO_DOORS_FROM = 600; // модуль під мийку від цієї ширини — з двома дверима, мм
 export const PLINTH_SETBACK = 50; // цокольна планка відступає від фасадів, мм
-export const DOOR_MAX_W = 600; // двері ширші — незручні, у високому модулі їх двоє
+export { DOOR_MAX_W } from '../../common/doors.js'; // двері ширші — незручні, у високому модулі їх двоє
 
 // Верхні модулі: спільні висота, глибина й відступ від стільниці. Назви типів — moduleType.<тип>
 export const UPPER_TYPES = ['doors', 'open', 'gap']; // gap — порожній проміжок (напр. під витяжку)

@@ -37,6 +37,10 @@
       "description": "Основа корпусу. В обох випадках боковини до підлоги, цокольна планка між ними; legs — ще й регульовані ніжки під дном, за планкою. Немає поля → plinth.",
       "enum": ["plinth", "legs"]
     },
+    "hingedStyle": {
+      "description": "Тип розпашних дверей зон: visible — боковини й кришка видимі, hidden — приховані. Немає поля → hidden.",
+      "enum": ["visible", "hidden"]
+    },
     "sections": {
       "type": "array",
       "minItems": 1,
@@ -92,6 +96,10 @@
       "required": ["type", "height"],
       "additionalProperties": false,
       "properties": {
+        "door": {
+          "enum": ["own", "up"],
+          "description": "Розпашні двері зони: own — власні, up — одні двері разом із зоною вище. Немає — без дверей; у зоні drawers не враховується."
+        },
         "mounts": {
           "type": "array",
           "minItems": 1,

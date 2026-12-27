@@ -1,6 +1,7 @@
 import { ZONE_TYPES, COUNTABLE_ZONES } from '../../../core/types/shelving/constants.js';
 import { initSections } from '../../sections.js';
 import { plinthSection } from '../../plinth-settings.js';
+import { doorSection } from './door-settings.js';
 import { DIMS, setupMarkup, mainMarkup } from './templates.js';
 
 // Форма стелажа: габарити, секції й зони (цоколь і задня стінка — у налаштуваннях проєкту, ui/settings.js). Контракт форми — див. ui/forms.js.
@@ -30,6 +31,6 @@ export function createShelvingForm({ setup, main }, app) {
     },
     render: L => sections.render(L),
     refresh: L => sections.refresh(L),
-    settingsSections: () => [plinthSection(app)],
+    settingsSections: () => [plinthSection(app), doorSection(app)],
   };
 }

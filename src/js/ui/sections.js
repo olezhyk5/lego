@@ -1,5 +1,6 @@
 import { clone } from '../utils/helpers.js';
-import { openShelvesSettings } from './shelves-settings.js';
+import { shelvesFields } from './shelves-settings.js';
+import { openZoneSettings } from './zone-settings.js';
 import { calcMm } from './templates.js';
 import { sectionCard, sectionSummary } from './templates/sections.js';
 
@@ -61,12 +62,12 @@ function position(el) {
   return { secEl, i: secEl ? +secEl.dataset.section : -1, j: zEl ? +zEl.dataset.zone : -1 };
 }
 
-// Попапи налаштувань зон спільних видів (кнопка-шестерня в рядку зони)
-const SHARED_SETTINGS = { shelves: { titleKey: 'zone.shelvesSettings', open: openShelvesSettings } };
+// Налаштування зон спільних видів у попапі (кнопка-шестерня в рядку зони, ui/zone-settings.js)
+const SHARED_SETTINGS = { shelves: { titleKey: 'zone.shelvesSettings', fields: shelvesFields } };
 
 /**
  * Підключає секції до форми. kinds — { zoneTypes, countable, zoneSettings? }: види зон типу, ті, що мають кількість,
- * і попапи налаштувань власних видів типу ({ вид: { titleKey, open(app, zone) } }).
+ * і налаштування власних видів типу ({ вид: ZoneSettings }).
  * @param {import('./app.js').App} app
  * @param {{ zoneTypes: string[], countable: string[], zoneSettings?: object }} kinds
  */
@@ -96,8 +97,8 @@ export function initSections(app, kinds) {
     // попап не змінює проєкт: сайдбар не перемальовуємо, щоб фокус повернувся на кнопку
     if (act === 'zSettings') {
       if (reselected) update(false);
-      const zone = store.state.sections[i].zones[j];
-      return zoneSettings[zone.type].open(app, zone);
+      const { zones } = store.state.sections[i];
+      return openZoneSettings(app, zones, j, zoneSettings[zones[j].type]);
     }
     onSectionAction(store, act, i, j);
     update(true);

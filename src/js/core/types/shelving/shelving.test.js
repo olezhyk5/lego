@@ -4,7 +4,8 @@ import { partsList, summary, describe as describeSections } from './parts.js';
 import { annotations } from './annotations.js';
 import { validateShelving } from './validate.js';
 import { PRESETS } from './presets.js';
-import { noEdges } from '../../test-fixtures.js';
+import { modelGeometry } from './geometry.js';
+import { noEdges, expectGeometryMatchesParts } from '../../test-fixtures.js';
 import { drawerRuns } from '../../common/sections.js';
 
 // plinth: 60 — висота, під яку пораховані очікування (типова в пресетах інша)
@@ -155,4 +156,34 @@ describe('validateShelving', () => {
 
 it('типова висота цоколя в пресетах — 100', () => {
   Object.values(PRESETS).forEach(p => expect(p.data.plinth).toBe(100));
+});
+
+describe('двері на зони стелажа', () => {
+  const withDoor = (over = {}) => {
+    const s = preset('open');
+    s.sections[0].zones[0].door = 'own';
+    return { ...s, ...over };
+  };
+
+  it('без поля door нічого не змінюється', () => {
+    const s = preset('open');
+    expect(computeLayout(s).inD).toBe(s.D);
+    expect(computeLayout(s).doors).toEqual([]);
+  });
+
+  it('двері в специфікації й моделі, наповнення відступає на 21 мм', () => {
+    const s = withDoor();
+    const L = computeLayout(s);
+    expect(L.inD).toBe(s.D - 21);
+    const P = partsList(s, L);
+    expect(P.panels.some(p => p.key === 'part.door')).toBe(true);
+    expect(P.panels.find(p => p.key === 'part.side').b).toBe(s.D - 21); // приховані боковини
+    expectGeometryMatchesParts(modelGeometry(s, L), P);
+  });
+
+  it('видимі боковини — на всю глибину', () => {
+    const s = withDoor({ hingedStyle: 'visible' });
+    const P = partsList(s, computeLayout(s));
+    expect(P.panels.find(p => p.key === 'part.side').b).toBe(s.D);
+  });
 });

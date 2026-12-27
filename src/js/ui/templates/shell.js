@@ -53,6 +53,7 @@ export const shellMarkup = (uid, ui) => `<header class="topbar">
     <div class="topbar__actions">
       <label class="topbar__toggle"><input type="checkbox" data-ref="showDims" checked /> ${text('toolbar.dims')}</label>
       <label class="topbar__toggle"><input type="checkbox" data-ref="transparent" /> ${text('toolbar.transparent')}</label>
+      <label class="topbar__toggle" data-ref="doorsToggle" hidden><input type="checkbox" data-ref="doors" checked /> ${text('toolbar.doors')}</label>
       <label class="topbar__toggle"><input type="checkbox" data-ref="holes" /> ${text('toolbar.holes')}</label>
       ${btn('resetView', 'toolbar.resetView')}
       ${btn('settings', 'toolbar.settings')}

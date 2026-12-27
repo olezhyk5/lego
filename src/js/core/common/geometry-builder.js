@@ -102,6 +102,20 @@ export function geometryBuilder() {
       }
       return index;
     },
+    /**
+     * Рухома група, що повертається (двері): усе, що додає fn, у 3D відчиняється разом.
+     * @param {{ x: number, z: number, angle: number }} swing вертикальна вісь петель (x, z) і повний кут, градуси
+     * @param {() => void} fn
+     */
+    swinging(swing, fn) {
+      const prev = move;
+      move = moves.push({ swing }) - 1;
+      try {
+        fn();
+      } finally {
+        move = prev;
+      }
+    },
     /** @returns {Geometry} */
     result: () => ({ boxes, rods, moves, ...(bores.length ? { bores } : {}) }),
   };

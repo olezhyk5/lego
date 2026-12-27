@@ -21,6 +21,11 @@
       max-height: 130mm;
     }
 
+    // високе креслення дверей — майже на весь аркуш, інакше підписи нечитабельні
+    svg.drawing__svg--tall {
+      max-height: 230mm;
+    }
+
     tr,
     figure {
       break-inside: avoid;

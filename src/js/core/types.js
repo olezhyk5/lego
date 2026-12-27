@@ -39,7 +39,8 @@
  * use — під що отвір (ключ i18n `hole.<use>`), див. HoleUse.
  * Це не GeometryBox.holes (вирізи для вигляду): ці отвори — для виробництва.
  * @typedef {'cam' | 'bolt' | 'boltScrew' | 'dowel' | 'confirmat' | 'confirmatThread' | 'shelfSupport' | 'rodHolder' | 'runner' |
- *   'runnerLock' | 'runnerHook' | 'frontScrew' | 'frontScrewPilot' | 'leg' | 'plinthClip' | 'sideFoot'} HoleUse
+ *   'runnerLock' | 'runnerHook' | 'frontScrew' | 'frontScrewPilot' | 'leg' | 'plinthClip' | 'sideFoot' |
+ *   'hingeCup' | 'hingeScrew' | 'hingePlate'} HoleUse
  * @typedef {{ side: HoleSide, x: number, y: number, z?: number, d: number, depth: number, use?: HoleUse }} Hole
  */
 
@@ -58,7 +59,7 @@
  * look — роль матеріалу в 3D (див. LOOKS).
  * holes — наскрізні прямокутні вирізи в площині xz, у координатах моделі (лише вигляд: на специфікацію не впливають).
  * notch — прямокутний виріз із кута плити в площині xz, у координатах моделі (у специфікації — розмір заготовки).
- * move — індекс рухомої групи в Geometry.moves (шухляда), немає поля — бокс нерухомий.
+ * move — індекс рухомої групи в Geometry.moves (шухляда, двері), немає поля — бокс нерухомий.
  * outer — зовнішня ліва чи права боковина виробу (налаштування sides, core/common/joints.js), немає поля — не вона.
  * doweled — торці плити кріпляться в боковини лише на шканти (цокольна планка без ніжок, core/common/joints.js).
  * turn — бокс з координат стіни, поверненої на turn × 90° (кухня), немає поля — 0; потрібен, щоб знайти торці плити (core/common/edge-marks.js).
@@ -78,11 +79,14 @@
  */
 
 /**
- * Рухома група (шухляда, висувна штанга): dir — одиничний вектор висування в координатах моделі, travel — повний хід, мм.
+ * Рухома група, що відчиняється (двері): swing — вертикальна вісь петель (x, z) у координатах моделі й повний кут
+ * повороту в градусах (додатний — проти годинникової стрілки, якщо дивитися зверху).
+ * Рухома група, що висувається (шухляда, висувна штанга): dir — одиничний вектор висування в координатах моделі, travel — повний хід, мм.
  * follow — індекс провідної групи: ця висувається на ту саму частку свого ходу разом з нею
  * (середня частина напрямної шухляди), вказівником окремо не тягнеться.
  * Лише для вигляду в 3D: на специфікацію не впливає.
- * @typedef {{ dir: Vec3, travel: number, follow?: number }} GeometryMove
+ * @typedef {{ dir: Vec3, travel: number, follow?: number, swing?: undefined }
+ *   | { swing: { x: number, z: number, angle: number }, dir?: undefined, travel?: undefined, follow?: undefined }} GeometryMove
  */
 
 /**

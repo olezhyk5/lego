@@ -128,10 +128,18 @@ export function projectAssembly(s, R = projectReport(s)) {
     S.add(key === 'part.rod' ? 'rods' : 'pulloutRods', { need: all(key), ...step });
   });
   stage('shelves', still('part.removableShelf'), { items: S.items('part.shelfSupport') });
-  const doors = still(...DOOR_FRONTS);
+  // розпашні двері в моделі відчиняються, але на кроках стоять зачиненими; на інших малюнках їх немає,
+  // щоб не закривали нутрощі
+  const swings = b => Boolean(G.moves?.[b.move]?.swing);
+  const doors = S.find((b, i) => DOOR_FRONTS.includes(b.key) && (b.move === undefined || swings(b)) && !joined.has(i));
+  const swung = S.find(b => swings(b));
   const doorHandles = all('part.handle') - (fronts.length ? drawerHandles : 0);
   stage('doors', doors, {
-    items: [...S.items('part.hinge'), ...(doorHandles > 0 ? S.share('part.handle', doorHandles) : [])],
+    ...(swung.length ? { show: [...whole, ...swung] } : {}),
+    items: [
+      ...S.items('part.hinge', 'part.hingePlate', 'part.hingeScrew'),
+      ...(doorHandles > 0 ? S.share('part.handle', doorHandles) : []),
+    ],
   });
   S.addLeftovers();
   S.add('check', {});

@@ -1,6 +1,7 @@
 import { partsBuilder } from '../../common/parts-builder.js';
 import { addCarcassPanels, addBackParts } from '../../common/carcass.js';
 import { msg } from '../../common/msg.js';
+import { addDoorParts } from '../../common/doors.js';
 import { legCount, addLegParts } from '../../common/legs.js';
 import { addSideFeetParts } from '../../common/side-feet.js';
 import { addZoneParts, addDrawerBackParts, describeSections } from '../../common/sections.js';
@@ -9,13 +10,14 @@ import { addZoneParts, addDrawerBackParts, describeSections } from '../../common
 // Кожна плита має рівно один бокс у geometry.js (перевіряє core/registry.test.js).
 export function partsList(s, L) {
   const P = partsBuilder();
-  addCarcassPanels(P, s, L.carcass);
+  addCarcassPanels(P, L.shell, L.carcass);
   P.panel('part.divider', L.secH, L.inD, L.secs.length - 1);
-  L.secs.forEach(c => c.zones.forEach(z => addZoneParts(P, c, z, L.inD)));
+  L.secs.forEach(c => c.zones.forEach(z => addZoneParts(P, c, z, L.inD, s.D)));
   addSideFeetParts(P, s.W);
   if (L.legs.length) addLegParts(P, s.plinth, legCount(L.legs), L.legs.length * L.carcass.plinthQ);
   addBackParts(P, s, L.carcass);
   addDrawerBackParts(P, L); // лише без задньої стінки — core/common/back.js
+  addDoorParts(P, L.doors);
   return P.result();
 }
 

@@ -1,6 +1,7 @@
 import { CARCASS_BASES } from '../../../config/constants.js';
 import { runValidation } from '../../validate.js';
 import { normalizeSections } from '../../common/sections.js';
+import { HINGED_STYLES } from '../../common/doors.js';
 import { ZONE_TYPES, COUNTABLE_ZONES } from './constants.js';
 
 // Межі навмисно широкі: це перевірка формату, а не конструкції (її робить check.* у layout)
@@ -24,6 +25,8 @@ export function normalizeShelving(s, check) {
   )
     out.plinthSetback = s.plinthSetback;
   if (s.base !== undefined && check.oneOf(s.base, CARCASS_BASES, ['base'], field('base'))) out.base = s.base;
+  if (s.hingedStyle !== undefined && check.oneOf(s.hingedStyle, HINGED_STYLES, ['hingedStyle'], field('hingedStyle')))
+    out.hingedStyle = s.hingedStyle;
   const sections = normalizeSections(s.sections, check, { zoneTypes: ZONE_TYPES, countable: COUNTABLE_ZONES });
   if (sections) out.sections = sections;
   return out;

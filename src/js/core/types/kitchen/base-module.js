@@ -1,6 +1,7 @@
 import { T, GAP } from '../../../config/constants.js';
 import { round } from '../../../utils/helpers.js';
 import { msg } from '../../common/msg.js';
+import { hingesFor } from '../../common/doors.js';
 import { drawerWarnings, drawerDepth } from '../../common/drawers.js';
 import { runnerOf } from '../../common/runners.js';
 import { LEG, legRows } from '../../common/legs.js';
@@ -9,8 +10,7 @@ import { MODULE_COUNT, DEFAULT_COUNT, SINK_TWO_DOORS_FROM, TALL_TYPES, DOOR_MAX_
 export const SHELF_MAX_SPAN = 800; // проліт полиці з ДСП 16 без прогину, мм
 export const LEG_SIDE_INSET = 40; // крайні ряди ніжок — від боків модуля, мм
 
-// Петель на двері за висотою, мм (пороги погодити з технологом)
-export const hingesFor = h => (h <= 1000 ? 2 : h <= 1600 ? 3 : 4);
+export { hingesFor };
 
 // Висота фасаду шухляди при cnt шухлядах на висоту h (зазори зверху, знизу й між ними)
 export const drawerFront = (h, cnt) => (h - (cnt + 1) * GAP) / cnt;

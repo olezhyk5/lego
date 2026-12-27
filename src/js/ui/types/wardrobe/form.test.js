@@ -79,11 +79,9 @@ describe('форма шафи', () => {
     expect(zone.rodColor).toBeUndefined();
   });
 
-  it('шестерня є в зонах «Полиці» й «Штанга», перед «Вище», і відкриває попап', () => {
+  it('шестерня є в усіх зонах, крім шухляд, перед «Вище», і відкриває попап', () => {
     const zones = store.state.sections.flatMap(s => s.zones);
-    expect($$('[data-act="zSettings"]')).toHaveLength(
-      zones.filter(z => ['shelves', 'rod', 'pulloutRod'].includes(z.type)).length,
-    );
+    expect($$('[data-act="zSettings"]')).toHaveLength(zones.filter(z => z.type !== 'drawers').length);
     const btn = $$('[title="Налаштування полиць"]')[0];
     expect(btn.nextElementSibling.dataset.act).toBe('zUp');
 
@@ -346,5 +344,22 @@ describe('форма шафи', () => {
     toggle(1); // невибрана згорнута: розгортається й вибирається
     expect(store.ui.sel).toBe(1);
     expect(store.ui.collapsed.has(S[1])).toBe(false);
+  });
+});
+
+describe('двері зони у формі шафи', () => {
+  it('вибір дверей пише поле зони, «без дверей» його прибирає', () => {
+    const open = () => click($$('[data-section="0"] [data-zone="0"] [data-act="zSettings"]')[0]);
+    const door = () => ref('modalBody').querySelector('[data-field="zoneDoor"]');
+    open();
+    expect([...door().options].map(o => o.value)).toEqual(['', 'own']);
+    typeInto(door(), 'own', 'change');
+    click(ref('modalSubmit'));
+    expect(store.state.sections[0].zones[0].door).toBe('own');
+    expect(app.update).toHaveBeenLastCalledWith(false);
+    open();
+    typeInto(door(), '', 'change');
+    click(ref('modalSubmit'));
+    expect(store.state.sections[0].zones[0]).not.toHaveProperty('door');
   });
 });

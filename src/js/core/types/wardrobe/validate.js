@@ -59,6 +59,9 @@ export function normalizeWardrobe(s, check) {
   if (s.topZone !== undefined && check.object(s.topZone, ['topZone'], field('topZone'))) {
     const { height } = s.topZone;
     if (check.number(height, ['topZone', 'height'], field('topZoneHeight'), 1, MAX_MM)) out.topZone = { height };
+    const { door } = s.topZone;
+    if (door !== undefined && check.boolean(door, ['topZone', 'door'], field('topZoneDoor')) && out.topZone)
+      out.topZone.door = door;
   }
   const sections = normalizeSections(s.sections, check, {
     zoneTypes: ZONE_TYPES,

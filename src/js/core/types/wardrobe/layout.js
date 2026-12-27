@@ -1,7 +1,8 @@
-import { T } from '../../../config/constants.js';
+import { T, GAP } from '../../../config/constants.js';
 import { round } from '../../../utils/helpers.js';
 import { carcass, plinthZ, rearPlinthFace } from '../../common/carcass.js';
 import { msg } from '../../common/msg.js';
+import { hingedDoors, doorMode } from '../../common/doors.js';
 import { layoutSections, sectionLegRows, drawerFront, hasShelfBelow } from '../../common/sections.js';
 import { legsLowWarning, legsDepthWarning } from '../../common/legs.js';
 import { SIDE_FOOT_OUT } from '../../common/side-feet.js';
@@ -29,11 +30,16 @@ export function computeLayout(s) {
   const n = s.sections.length;
   if (s.W < 300 || s.H < 300 || s.D < 200) errs.push(msg('check.tooSmall'));
 
-  const framed = s.doors === 'hinged' && (s.hingedStyle ?? DEFAULT_HINGED_STYLE) === 'visible';
-  // боковини на ніжках у торці (core/common/side-feet.js); боковини й кришка завжди на всю глибину D
-  const C = carcass(s, SIDE_FOOT_OUT, framed ? HINGED_RECESS : 0);
+  const mode = doorMode(s); // двері на весь виріб, на окремі зони або без розпашних
+  const hinged = mode !== null;
+  const framed = hinged && (s.hingedStyle ?? DEFAULT_HINGED_STYLE) === 'visible';
+  // корпус (боковини, кришка, дно, цоколь, ніжки): за прихованими боковинами двері стоять перед ним,
+  // тож він мілкіший, а разом із дверима — глибина D
+  const shell = hinged && !framed ? { ...s, D: s.D - HINGED_RECESS } : s;
+  // боковини на ніжках у торці (core/common/side-feet.js)
+  const C = carcass(shell, SIDE_FOOT_OUT, framed ? HINGED_RECESS : 0);
   // глибина наповнення від задньої площини корпусу
-  const recess = s.doors === 'sliding' ? SLIDING_RECESS : framed ? HINGED_RECESS : 0;
+  const recess = s.doors === 'sliding' ? SLIDING_RECESS : hinged ? HINGED_RECESS : 0;
   const inD = s.D - recess;
   // передня площина фасадів шухляд: за розсувними — з наповненням, інакше — край боковин
   const drawerD = s.doors === 'sliding' ? inD : s.D;
@@ -54,9 +60,45 @@ export function computeLayout(s) {
   if (C.base === 'legs') {
     const low = legsLowWarning(s.plinth);
     if (low) warns.push(low);
-    const deep = legs.length ? legsDepthWarning(plinthZ(s), rearPlinthFace(s, C)) : null;
+    const deep = legs.length ? legsDepthWarning(plinthZ(shell), rearPlinthFace(shell, C)) : null;
     if (deep) warns.push(deep);
   }
+  // двері під кришкою, що виступає вперед, і всередині боковин — нижче за неї
+  const under = framed || C.overhang.front > 0;
+  const doors = hinged
+    ? hingedDoors(
+        secs,
+        {
+          W: s.W,
+          bottomY: C.bottomY,
+          topY: under ? s.H - C.topT - GAP : s.H - GAP / 2,
+          framed,
+          inD,
+          sideFront: shell.D,
+          mode,
+          topZone,
+          topDoor: Boolean(s.topZone?.door),
+        },
+        warns,
+      )
+    : [];
   const bounds = { W: s.W, H: s.H, D: s.D };
-  return { secs, innerW, Hin, y0, yTop, secH, topZone, inD, drawerD, carcass: C, legs, bounds, errs, warns };
+  return {
+    shell,
+    doors,
+    secs,
+    innerW,
+    Hin,
+    y0,
+    yTop,
+    secH,
+    topZone,
+    inD,
+    drawerD,
+    carcass: C,
+    legs,
+    bounds,
+    errs,
+    warns,
+  };
 }

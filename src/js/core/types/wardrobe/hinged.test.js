@@ -2,6 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { computeLayout } from './layout.js';
 import { modelGeometry } from './geometry.js';
 import { partsList } from './parts.js';
+import { projectReport } from '../../export.js';
+import { createProject } from '../../project-format.js';
 import { preset, PLINTH, expectGeometryMatchesParts } from '../../test-fixtures.js';
 
 // Пресет «Шафа 3 секції» на цоколі: W 1800, D 600. Видимі боковини й кришка: фасад 18 + зазор 3 = 21,
@@ -42,12 +44,260 @@ describe('розпашні двері з видимими боковинами �
   it('модель збігається зі специфікацією', () => expectGeometryMatchesParts(G, P));
 
   it.each([
-    ['приховані', framed({ hingedStyle: 'hidden' })],
-    ['типові (без поля)', framed({ hingedStyle: undefined })],
-    ['інший тип дверей', framed({ doors: 'none' })],
-  ])('%s — без втоплення', (_, s) => {
+    ['купе', framed({ doors: 'sliding' })],
+    ['без дверей', framed({ doors: 'none' })],
+  ])('%s — розпашних дверей у специфікації немає', (_, s) => {
     const r = build(s);
-    expect(r.L.inD).toBe(600);
-    expect(panel(r.P, 'part.bottom').b).toBe(600);
+    expect(panel(r.P, 'part.door')).toBeUndefined();
+    expect(r.P.items.some(i => i.key === 'part.hinge')).toBe(false);
+  });
+});
+
+// Секції: 564 | 600 | 564; осі перегородок x = 591 і 1209. Дно на 80, фасади — від 81,5.
+const hidden = (over = {}) => preset('wardrobe', { ...PLINTH, doors: 'hinged', ...over });
+const sizes = list => list.map(p => `${p.a}×${p.b}×${p.q}`);
+const hinges = P => Object.fromEntries(P.items.filter(i => i.key === 'part.hinge').map(i => [i.size.key, i.q]));
+
+describe('приховані боковини (типовий стиль)', () => {
+  const { L, P, G } = build(hidden());
+
+  it('корпус на 21 мм мілкіший: разом із дверима — глибина D', () => {
+    expect(L.inD).toBe(579);
+    for (const key of ['part.side', 'part.top', 'part.bottom', 'part.divider']) expect(panel(P, key).b).toBe(579);
+    for (const door of boxes(G, 'part.door')) expect(door.z + door.d).toBe(600);
+    expect(L.bounds.D).toBe(600);
+  });
+
+  it('двері поверх боковин і дна, над шухлядами, ширша за 600 секція — дві', () => {
+    // від боковини 1 мм: 589,5 - 1 = 588,5; (615 - 3) / 2 = 306; над шухлядами: 2398,5 - (707 + 1,5) = 1690
+    const doors = boxes(G, 'part.door').map(b => [b.w, b.h]);
+    expect(doors).toEqual([
+      [588.5, 2317],
+      [306, 1690],
+      [306, 1690],
+      [588.5, 2317],
+    ]);
+    expect(boxes(G, 'part.door')[0]).toMatchObject({ x: 1, y: 81.5, w: 588.5, h: 2317 });
+  });
+
+  it('фасади шухляд накладні: 615 мм, (624 - 6) / 3 = 206', () => {
+    const fronts = P.panels.filter(p => p.key === 'part.drawerFront');
+    expect(fronts.map(p => [p.a, p.b, p.q])).toEqual([
+      [615, 206, 1],
+      [615, 206, 1],
+      [615, 206, 1],
+    ]);
+    expect(boxes(G, 'part.drawerFront').map(b => b.y)).toEqual([81.5, 290.5, 499.5]);
+  });
+
+  it('шурупи накладних фасадів лишаються навпроти отворів передньої стінки корпусу', () => {
+    // у координатах виробу: лівий нижній кут фасаду + отвір
+    const screws = r => {
+      const fronts = r.L.secs[1].zones[2].fronts;
+      const rows = r.P.panels.filter(p => p.key === 'part.drawerFront');
+      return fronts.map((f, k) => (rows[k] ?? rows[0]).holes.map(h => [f.x + h.x, f.y + h.y]));
+    };
+    expect(screws({ L, P })).toEqual(screws(build(preset('wardrobe', PLINTH))));
+  });
+
+  it('петлі за способом встановлення й ручка на кожні двері', () => {
+    // крайні двері 2317 — накладні (по 5 петель), дві середні 1690 — напівнакладні на перегородках (по 4)
+    expect(hinges(P)).toEqual({ 'itemSize.hingeOverlay': 10, 'itemSize.hingeHalf': 8 });
+    const q = key => P.items.find(i => i.key === key).q;
+    expect(q('part.hingePlate')).toBe(18);
+    expect(q('part.hingeScrew')).toBe(72); // по 2 в чашку й у планку
+    expect(P.items.find(i => i.key === 'part.handle').q).toBe(7); // 4 двері + 3 шухляди
+  });
+
+  it('модель збігається зі специфікацією', () => expectGeometryMatchesParts(G, P));
+
+  it('кожні двері повертаються на 100° навколо переднього краю з боку петель, разом із ручкою', () => {
+    const doors = boxes(G, 'part.door');
+    const swings = doors.map(d => G.moves[d.move].swing);
+    // ліві петлі — вісь по лівому краю й поворот від’ємний, праві — по правому
+    expect(swings).toEqual([
+      { x: 1, z: 600, angle: -100 },
+      { x: 592.5, z: 600, angle: -100 },
+      { x: 1207.5, z: 600, angle: 100 },
+      { x: 1799, z: 600, angle: 100 },
+    ]);
+    const handles = boxes(G, 'part.handle').map(h => h.move);
+    for (const d of doors) expect(handles).toContain(d.move);
+  });
+
+  it('спільна верхня зона — свої двері на боковинах', () => {
+    const r = build(hidden({ topZone: { height: 400 } }));
+    // полиця 1964…1982: двері від 1974,5 до 2398,5; (1798 - 3) / 2 = 897,5
+    expect(sizes(r.P.panels.filter(p => p.key === 'part.door'))).toContain('898×424×2');
+    expect(r.L.warns.map(w => w.key)).toContain('check.topDoorWide');
+    expectGeometryMatchesParts(r.G, r.P);
+  });
+
+  it('видимі боковини — двері вкладні між боковинами, під кришкою', () => {
+    const r = build(framed());
+    // 589,5 - 21 = 568,5; 2400 - 18 - 3 - 81,5 = 2297,5
+    expect(boxes(r.G, 'part.door')[0]).toMatchObject({ x: 21, y: 81.5, w: 568.5, h: 2297.5 });
+    expect(hinges(r.P)).toEqual({ 'itemSize.hingeInset': 10, 'itemSize.hingeHalf': 8 });
+    expectGeometryMatchesParts(r.G, r.P);
+  });
+});
+
+describe('присадка під петлі (Blum CLIP top)', () => {
+  const { G } = build(hidden());
+  const bores = (g, use) => g.bores.filter(b => b.use === use);
+
+  it('чашка Ø 35 × 13 і два шурупи: TB 6 від краю, крок 45, на 9,5 глибше', () => {
+    // крайні двері від x = 1: центр чашки 1 + 6 + 17,5; перша петля — 100 мм від низу дверей 81,5
+    expect(bores(G, 'hingeCup')[0]).toMatchObject({ x: 24.5, y: 181.5, z: 582, axis: 'z', d: 35, depth: 13 });
+    expect(bores(G, 'hingeScrew').slice(0, 2)).toMatchObject([
+      { x: 34, y: 159, d: 2.5 },
+      { x: 34, y: 204, d: 2.5 },
+    ]);
+  });
+
+  it('планка на боковині: 37 мм від її переднього краю, шурупи через 32', () => {
+    // корпус 579: 579 - 37 = 542
+    expect(bores(G, 'hingePlate').slice(0, 2)).toMatchObject([
+      { x: 18, y: 165.5, z: 542, axis: 'x', dir: -1 },
+      { x: 18, y: 197.5, z: 542, axis: 'x', dir: -1 },
+    ]);
+  });
+
+  it('вкладні двері: чашка TB 4, планка глибше на товщину дверей і 1,5 мм', () => {
+    const r = build(framed());
+    expect(bores(r.G, 'hingeCup')[0].x).toBe(42.5); // 21 + 4 + 17,5
+    expect(bores(r.G, 'hingePlate')[0].z).toBe(543.5); // 600 - 37 - 18 - 1,5
+  });
+
+  it('отвори потрапляють у плити дверей і боковин', () => {
+    // отвори в плити кладе projectReport поверх специфікації типу
+    const { panels } = projectReport(createProject('wardrobe', hidden())).P;
+    const count = (key, use) =>
+      panels
+        .filter(p => p.key === key)
+        .reduce((n, p) => n + p.q * (p.holes ?? []).filter(h => h.use === use).length, 0);
+    expect(count('part.door', 'hingeCup')).toBe(18);
+    expect(count('part.door', 'hingeScrew')).toBe(36);
+    expect(count('part.side', 'hingePlate')).toBe(20); // двоє крайніх дверей по 5 петель
+    expect(count('part.divider', 'hingePlate')).toBe(16);
+  });
+
+  it('петля обходить полицю: не ближче 40 мм до неї', () => {
+    // середні двері: рівномірно було б 1305,17, а там полиця 1313…1331 → 1289,17
+    const ys = bores(G, 'hingeCup').map(b => Math.round(b.y * 100) / 100);
+    expect(ys).toContain(1289.17);
+    expect(ys).not.toContain(1305.17);
+  });
+
+  it('двоє дверей на одній перегородці: отвори планок з двох боків не сходяться', () => {
+    const zones = [{ type: 'rod', height: 'auto' }];
+    const r = build(hidden({ sections: [1, 2].map(() => ({ width: 'auto', zones })) }));
+    const plate = bores(r.G, 'hingePlate').filter(b => b.x > 18 && b.x < 1782);
+    const left = plate.filter(b => b.dir > 0);
+    const right = plate.filter(b => b.dir < 0);
+    expect(left.length).toBeGreaterThan(0);
+    expect(right.length).toBe(left.length);
+    for (const a of left) for (const b of right) expect(Math.abs(a.y - b.y)).toBeGreaterThan(4.5); // Ø 2,5 + 2
+  });
+});
+
+// Одна секція W 600: порожня 400, полиці (авто), порожня 600. Дно на 80, під кришкою 2382, простір 98…2382;
+// дві полиці між зонами: авто = 2284 - 36 - 400 - 600 = 1248. Зони: 1982…2382, 716…1964, 98…698.
+const zoned = (doors = [], over = {}) =>
+  preset('wardrobe', {
+    ...PLINTH,
+    W: 600,
+    sections: [
+      {
+        width: 'auto',
+        zones: [
+          { type: 'empty', height: 400 },
+          { type: 'shelves', count: 2, height: 'auto' },
+          { type: 'empty', height: 600 },
+        ].map((z, j) => (doors[j] ? { ...z, door: doors[j] } : z)),
+      },
+    ],
+    ...over,
+  });
+const doorBoxes = s => boxes(build(s).G, 'part.door').map(b => [b.x, b.y, b.w, b.h]);
+
+describe('двері на окремі зони', () => {
+  it('одні двері на дві зони поспіль; наповнення й боковини відступають на 21 мм', () => {
+    const s = zoned([undefined, 'own', 'up']);
+    // до середини полиці над полицями: 1973 - 1,5 = 1971,5; низ 81,5; 600 - 2 × 1 = 598
+    expect(doorBoxes(s)).toEqual([[1, 81.5, 598, 1890]]);
+    const { L, P } = build(s);
+    expect(L.inD).toBe(579);
+    expect(panel(P, 'part.side').b).toBe(579);
+    expect(hinges(P)).toEqual({ 'itemSize.hingeOverlay': 4 });
+  });
+
+  it('двері лише верхньої зони: від середини полиці до верху', () => {
+    // 1964…1982, середина 1973: 1974,5…2398,5
+    expect(doorBoxes(zoned(['own']))).toEqual([[1, 1974.5, 598, 424]]);
+  });
+
+  it('«разом із зоною вище» без дверей вище — власні двері', () => {
+    expect(doorBoxes(zoned([undefined, 'up']))).toEqual(doorBoxes(zoned([undefined, 'own'])));
+  });
+
+  it('двоє дверей одна над одною', () => {
+    // нижні 81,5…705,5 (середина полиці 707), середні 708,5…1971,5
+    expect(doorBoxes(zoned([undefined, 'own', 'own']))).toEqual([
+      [1, 708.5, 598, 1263],
+      [1, 81.5, 598, 624],
+    ]);
+  });
+
+  it('видимі боковини: вкладні двері', () => {
+    const { P } = build(zoned(['own'], { hingedStyle: 'visible' }));
+    expect(hinges(P)).toEqual({ 'itemSize.hingeInset': 2 });
+  });
+
+  it('doors: hinged — двері на всю секцію, поле зони не враховується; купе — без дверей', () => {
+    expect(doorBoxes(zoned(['own'], { doors: 'hinged' }))).toEqual([[1, 81.5, 598, 2317]]);
+    expect(doorBoxes(zoned(['own'], { doors: 'sliding' }))).toEqual([]);
+  });
+
+  it('зона шухляд власних дверей не має, а з дверима поруч її фасади накладні', () => {
+    const sections = door => [
+      {
+        width: 'auto',
+        zones: [
+          { type: 'empty', height: 'auto', ...door },
+          { type: 'drawers', count: 2, height: 400, door: 'own' },
+        ],
+      },
+    ];
+    const open = build(preset('wardrobe', { ...PLINTH, W: 600, sections: sections({}) }));
+    expect(open.L.inD).toBe(600);
+    expect(boxes(open.G, 'part.door')).toEqual([]);
+    const r = build(preset('wardrobe', { ...PLINTH, W: 600, sections: sections({ door: 'own' }) }));
+    expect(boxes(r.G, 'part.door')).toHaveLength(1);
+    expect(boxes(r.G, 'part.drawerFront')[0]).toMatchObject({ x: 1, w: 598 });
+  });
+
+  it('спільна верхня зона зі своїми дверима', () => {
+    // 2382 - 400 = 1982, середина полиці 1973: 1974,5…2398,5; 1800 - 2 = 1798, двоє по (1798 - 3) / 2
+    const s = preset('wardrobe', { ...PLINTH, topZone: { height: 400, door: true } });
+    expect(doorBoxes(s)).toEqual([
+      [1, 1974.5, 897.5, 424],
+      [901.5, 1974.5, 897.5, 424],
+    ]);
+  });
+
+  it('дуже низькі двері — попередження', () => {
+    const sections = [
+      {
+        width: 'auto',
+        zones: [
+          { type: 'empty', height: 150, door: 'own' },
+          { type: 'empty', height: 'auto' },
+        ],
+      },
+    ];
+    const { L } = build(preset('wardrobe', { ...PLINTH, W: 600, sections }));
+    // від середини полиці (2223) + 1,5 до 2398,5 = 174
+    expect(L.warns).toContainEqual({ key: 'check.doorLow', params: { name: expect.anything(), h: 174 } });
   });
 });

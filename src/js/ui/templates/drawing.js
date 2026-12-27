@@ -5,6 +5,10 @@ import { END_SIDES } from '../../core/drawings.js';
 // Кольори — класами (scss/components/_drawing.scss).
 
 const PLATE = { w: 600, h: 320, minW: 220, minH: 150 };
+// Великі отвори (чашки петель) малюються в масштабі, а пласть — вища: інакше чашка накриває свої шурупи
+const BIG_HOLE = 20; // мм
+const TALL_H = 1000;
+const SMALL_R = 1.5; // решта отворів поряд із великими
 const STRIP = 30; // товщина торця на кресленні (не в масштабі)
 const GAP = 12;
 const LABEL_GAP = 12; // найменша відстань між розмірними підписами
@@ -84,10 +88,11 @@ export function viewSvg(d, index) {
   const { panel, t: thick } = d;
   const { a, b, edges } = panel;
   const { face, mirrored } = d.views[index];
-  const scale = Math.min(PLATE.w / a, PLATE.h / b);
+  const faceHoles = d.holes.filter(e => e.side === face);
+  const big = faceHoles.some(e => e.d > BIG_HOLE);
+  const scale = Math.min(PLATE.w / a, (big ? TALL_H : PLATE.h) / b);
   const w = Math.max(a * scale, PLATE.minW);
   const h = Math.max(b * scale, PLATE.minH);
-  const faceHoles = d.holes.filter(e => e.side === face);
   const ends = index ? [] : END_SIDES.filter(side => d.holes.some(e => e.side === side));
   // який торець з якого боку креслення
   const place = { a1: 'top', a2: 'bottom', b1: mirrored ? 'left' : 'right', b2: mirrored ? 'right' : 'left' };
@@ -127,7 +132,12 @@ export function viewSvg(d, index) {
     }
   });
 
-  const marks = faceHoles.map(e => ({ n: e.n, through: e.through, x: sx(e.x), y: sy(e.y), r: radius(e.d) }));
+  // мінус половина обводки: зовнішній край кола — справжній розмір отвору
+  const holeRadius = diameter => {
+    if (!big) return radius(diameter);
+    return diameter > BIG_HOLE ? (diameter / 2) * Math.min(w / a, h / b) - 0.5 : SMALL_R;
+  };
+  const marks = faceHoles.map(e => ({ n: e.n, through: e.through, x: sx(e.x), y: sy(e.y), r: holeRadius(e.d) }));
 
   // торці: смуга поряд із пластю; бік, ближчий до пласті, — пласть цього виду
   ends.forEach(side => {
@@ -194,6 +204,6 @@ export function viewSvg(d, index) {
   const title = t('details.view', { n: face === 'f1' ? 1 : 2 });
   return `<figure class="drawing__view">
     <figcaption class="drawing__caption">${title}</figcaption>
-    <div class="drawing__scroll"><svg class="drawing__svg" width="${r1(width)}" height="${r1(height)}" viewBox="0 0 ${r1(width)} ${r1(height)}" role="img" aria-label="${title}">${out.join('')}</svg></div>
+    <div class="drawing__scroll"><svg class="drawing__svg${big ? ' drawing__svg--tall' : ''}" width="${r1(width)}" height="${r1(height)}" viewBox="0 0 ${r1(width)} ${r1(height)}" role="img" aria-label="${title}">${out.join('')}</svg></div>
   </figure>`;
 }

@@ -5,7 +5,7 @@ import { DIMS, setupMarkup, mainMarkup } from './templates.js';
 import { topSection } from './top-settings.js';
 import { doorSection } from './door-settings.js';
 import { initTopZone } from './top-zone.js';
-import { openRodSettings } from './rod-settings.js';
+import { rodFields } from './rod-settings.js';
 
 // Форма шафи: габарити, секції й зони; цоколь, кришка й двері — розділи попапу «Налаштування». Контракт форми — див. ui/forms.js.
 
@@ -13,8 +13,8 @@ const SECTION_KINDS = {
   zoneTypes: ZONE_TYPES,
   countable: COUNTABLE_ZONES,
   zoneSettings: {
-    rod: { titleKey: 'zone.rodSettings', open: openRodSettings },
-    pulloutRod: { titleKey: 'zone.rodSettings', open: openRodSettings },
+    rod: { titleKey: 'zone.rodSettings', fields: rodFields },
+    pulloutRod: { titleKey: 'zone.rodSettings', fields: rodFields },
   },
 };
 
@@ -49,7 +49,10 @@ export function createWardrobeForm({ setup, main }, app) {
     },
 
     // Оновлює лише розраховані значення, не чіпаючи поля вводу (щоб не губився фокус).
-    refresh: L => sections.refresh(L),
+    refresh(L) {
+      topZone.refresh();
+      sections.refresh(L);
+    },
 
     settingsSections: () => [plinthSection(app), topSection(app), doorSection(app)],
   };

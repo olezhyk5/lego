@@ -304,8 +304,12 @@ describe('computeLayout — розсувні двері', () => {
     expect(D_OF('sliding')).toBe(500);
   });
 
-  it.each([undefined, 'none', 'hinged'])('doors = %s — на всю глибину корпусу', doors => {
+  it.each([undefined, 'none'])('doors = %s — на всю глибину корпусу', doors => {
     expect(D_OF(doors)).toBe(600);
+  });
+
+  it('розпашні двері: 600 - 18 - 3', () => {
+    expect(D_OF('hinged')).toBe(579);
   });
 
   it('шухляди — від втопленої глибини: 400 - 100 - 50 = 250 (ряд) — норма; 280 - 100 - 50 = 130 → 100 < 250', () => {

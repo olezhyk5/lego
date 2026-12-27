@@ -56,7 +56,8 @@
       "required": ["height"],
       "additionalProperties": false,
       "properties": {
-        "height": { "$ref": "#/$defs/mm" }
+        "height": { "$ref": "#/$defs/mm" },
+        "door": { "type": "boolean", "description": "Розпашні двері верхньої зони, коли doors не задано." }
       }
     },
     "sections": {
@@ -95,6 +96,10 @@
           "maxItems": 20,
           "items": { "enum": ["support", "minifix"] },
           "description": "Кріплення полиць знизу вгору: полицетримачі або мініфікси зі шкантами. Немає — через одну, нижня на тримачах."
+        },
+        "door": {
+          "enum": ["own", "up"],
+          "description": "Розпашні двері зони: own — власні, up — одні двері разом із зоною вище. Немає — без дверей; у зоні drawers не враховується."
         },
         "rodColor": {
           "enum": ["white", "black", "chrome"],

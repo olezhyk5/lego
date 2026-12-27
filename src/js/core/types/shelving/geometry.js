@@ -1,5 +1,6 @@
 import { geometryBuilder } from '../../common/geometry-builder.js';
 import { addCarcassGeometry, addCarcassLegs } from '../../common/carcass.js';
+import { addDoorGeometry } from '../../common/doors.js';
 import { addSideFeetGeometry } from '../../common/side-feet.js';
 import { addZoneGeometry, addDividersGeometry, addDrawerBackGeometry } from '../../common/sections.js';
 
@@ -7,11 +8,12 @@ import { addZoneGeometry, addDividersGeometry, addDrawerBackGeometry } from '../
 export function modelGeometry(s, L) {
   const G = geometryBuilder();
   const D = L.inD;
-  addCarcassGeometry(G, s, L.carcass);
-  addSideFeetGeometry(G, s, L.carcass);
-  if (L.legs.length) addCarcassLegs(G, s, L.carcass, L.legs);
+  addCarcassGeometry(G, L.shell, L.carcass);
+  addSideFeetGeometry(G, L.shell, L.carcass);
+  if (L.legs.length) addCarcassLegs(G, L.shell, L.carcass, L.legs);
   addDividersGeometry(G, L, D);
-  L.secs.forEach(c => c.zones.forEach(z => addZoneGeometry(G, c, z, D)));
+  L.secs.forEach(c => c.zones.forEach(z => addZoneGeometry(G, c, z, D, s.D)));
   addDrawerBackGeometry(G, L);
+  addDoorGeometry(G, L.doors, s.D);
   return G.result();
 }

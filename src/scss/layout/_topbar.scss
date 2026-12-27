@@ -44,5 +44,9 @@
     margin-right: 4px;
     font-size: 13px;
     color: color(muted);
+
+    &[hidden] {
+      display: none;
+    }
   }
 }

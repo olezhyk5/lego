@@ -1,7 +1,8 @@
 import { TOP_MOUNTS, TOP_OVERHANG_SIDES } from '../../../config/constants.js';
-import { DOOR_TYPES, HINGED_STYLES, DEFAULT_HINGED_STYLE } from '../../../core/types/wardrobe/constants.js';
+import { DOOR_TYPES } from '../../../core/types/wardrobe/constants.js';
 import { t } from '../../../i18n/index.js';
 import { round } from '../../../utils/helpers.js';
+import { hingedStyleField } from '../../hinged-style.js';
 import { dimField } from '../../templates.js';
 
 // HTML-шаблони форми шафи. Класи — для стилів, data-атрибути — для JS, тексти — лише через t().
@@ -29,6 +30,10 @@ export const mainMarkup = () => `<section class="card">
       <label class="field" data-ref="topZoneField">
         <span>${t('sidebar.topZoneHeight')}</span>
         <input class="input" data-ref="topZoneHeight" type="number" inputmode="numeric" min="1" max="3000" step="any">
+      </label>
+      <label class="check" data-ref="topZoneDoorBox">
+        <input class="check__input" type="checkbox" data-ref="topZoneDoor">
+        <span>${t('sidebar.topZoneDoor')}</span>
       </label>
     </div>
     <div data-ref="sections"></div>
@@ -84,8 +89,8 @@ const doorIcon = k =>
   `<svg class="choice__icon" viewBox="0 0 48 48" width="48" height="48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${DOOR_ICONS[k]}</svg>`;
 
 // Вміст розділу «Двері» в налаштуваннях. doors — тип дверей проєкту (немає поля → none);
-// hingedStyle — тип розпашних (немає поля → DEFAULT_HINGED_STYLE), список видно лише для розпашних
-export function doorSettingsForm(doors = 'none', hingedStyle = DEFAULT_HINGED_STYLE) {
+// hingedStyle — тип розпашних, список видно для розпашних і для дверей на окремих зонах (zoneDoors)
+export function doorSettingsForm(doors = 'none', hingedStyle = undefined, zoneDoors = false) {
   const opts = DOOR_TYPES.map(
     k => `<label class="choice__option">
       <input class="choice__input" type="radio" name="doors" data-field="doors" value="${k}"${k === doors ? ' checked' : ''}>
@@ -93,16 +98,12 @@ export function doorSettingsForm(doors = 'none', hingedStyle = DEFAULT_HINGED_ST
       <span>${t('doorType.' + k)}</span>
     </label>`,
   ).join('');
-  const styles = HINGED_STYLES.map(
-    k => `<option value="${k}"${k === hingedStyle ? ' selected' : ''}>${t('hingedStyle.' + k)}</option>`,
-  ).join('');
   return `<fieldset class="choice choice--icons">
     <legend class="choice__legend">${t('doorSettings.type')}</legend>
     <div class="choice__options">${opts}</div>
   </fieldset>
-  <div data-hinged${doors === 'hinged' ? '' : ' hidden'}>
-    <label class="field">${t('doorSettings.hingedStyle')}
-      <select class="select" data-field="hingedStyle">${styles}</select>
-    </label>
-  </div>`;
+  <div data-hinged${doors === 'hinged' || (doors === 'none' && zoneDoors) ? '' : ' hidden'}>
+    ${hingedStyleField(hingedStyle)}
+  </div>
+  <p class="hint">${t('doorSettings.zonesHint')}</p>`;
 }

@@ -21,9 +21,9 @@ test('пресети стелажа заповнюють габарити й с�
     await expectPlinth(page, p.plinth);
     await expect(sections(page)).toHaveCount(p.sections);
     await expect(page.locator(`[data-preset="shelving.${key}"]`)).toHaveAttribute('aria-pressed', 'true');
-    // розділів кришки й дверей шафи в налаштуваннях немає
+    // розділу кришки шафи в налаштуваннях немає
     await page.click(ref('settings'));
-    await expect(page.locator('[data-settings-tab="top"], [data-settings-tab="doors"]')).toHaveCount(0);
+    await expect(page.locator('[data-settings-tab="top"]')).toHaveCount(0);
     await page.locator('button[data-modal-close]').first().click();
   }
 });
@@ -92,4 +92,17 @@ test('PNG стелажа', async ({ page }) => {
   await preset(page, 'drawers');
   const png = await download(page, ref('png'));
   expect(png.name).toBe('stelazh-1200x1500x400.png');
+});
+
+test('двері на зону: вмикаються шестернею, потрапляють у 3D і проєкт', async ({ page }, info) => {
+  await preset(page, 'open');
+  await expect(page.locator(ref('doorsToggle'))).toBeHidden();
+  await page.click(sec(0, '[data-zone="0"] [data-act="zSettings"]'));
+  await page.selectOption('[data-field="zoneDoor"]', 'own');
+  await page.click(ref('modalSubmit'));
+  await expect(page.locator(ref('doorsToggle'))).toBeVisible();
+
+  const json = await download(page, ref('saveJson'));
+  expect(JSON.parse(json.text).sections[0].zones[0].door).toBe('own');
+  if (info.project.name === 'desktop') expectGolden('shelving.zone-door.json', json.text);
 });

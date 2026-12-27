@@ -83,18 +83,26 @@ const EDGE_MARK_MATERIALS = { visible: 'edgeVisible', hidden: 'edgeHidden' };
 // edgeMarks — смужки підсвітки кромки (немає — підсвітка вимкнена), holeMarks — циліндри отворів присадки.
 // Viewer не знає типів: матеріал — за роллю look, підписи — готові дані.
 // Повертає {model, dims, drawers}; dims — підгрупа з розмірами (вмикається окремо),
-// drawers — підгрупи рухомих груп геометрії (шухляд), userData.move = { dir: Vector3, travel, follow? }
+// drawers — підгрупи рухомих груп геометрії, userData.move = { dir: Vector3, travel, follow? } (шухляди)
+// або { pivot: Vector3, angle } (двері, angle — радіани)
 // (follow — індекс провідної групи, див. GeometryMove).
-export function buildModel({ geometry, annotations, bounds, edgeMarks = [], holeMarks = [] }, { showDims, M }) {
+export function buildModel(
+  { geometry, annotations, bounds, edgeMarks = [], holeMarks = [] },
+  { showDims, showDoors = true, M },
+) {
   const model = new THREE.Group();
   const dims = new THREE.Group();
   dims.visible = showDims;
   model.add(dims);
   model.position.set(-bounds.W / 2, 0, -bounds.D / 2);
 
-  const drawers = (geometry.moves || []).map(({ dir, travel, follow }) => {
+  const drawers = (geometry.moves || []).map(({ dir, travel, follow, swing }) => {
     const g = new THREE.Group();
-    g.userData.move = { dir: vec(dir), travel, follow };
+    if (swing) {
+      const angle = THREE.MathUtils.degToRad(swing.angle);
+      g.userData.move = { pivot: new THREE.Vector3(swing.x, 0, swing.z), angle };
+      g.visible = showDoors;
+    } else g.userData.move = { dir: vec(dir), travel, follow };
     model.add(g);
     return g;
   });

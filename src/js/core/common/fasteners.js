@@ -12,6 +12,7 @@ export const FASTENERS = [
   'part.drawerConfirmat',
   'part.drawerBottomScrew',
   'part.drawerFrontScrew',
+  'part.hingeScrew',
 ];
 
 /**
