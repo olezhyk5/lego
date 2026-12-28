@@ -1,6 +1,6 @@
 import { t } from '../../i18n/index.js';
 import { isAuto, round } from '../../utils/helpers.js';
-import { COPY_ICON, iconBtn, zoneSettingsBtn, calcMm } from '../templates.js';
+import { COPY_ICON, iconBtn, zoneSettingsBtn, calcMm, GEAR_ICON } from '../templates.js';
 
 // Картки секцій із зонами (шафа, стелаж): спільна розмітка для форм типів. Обробники — ui/sections.js.
 
@@ -38,6 +38,7 @@ export function sectionCard(c, i, lc, { selected, collapsed, total, uid }, kinds
         <b class="section__name">${t('section.name', { n: i + 1 })}</b>
         <span class="calc section__summary" data-calc="sum-${i}">${sectionSummary(lc)}</span>
       </button>
+      ${iconBtn('secSettings', 'section.settingsTitle', GEAR_ICON.replace('option-btn__icon', 'btn__svg'))}
       ${iconBtn('secLeft', 'section.left', '←', i === 0)}
       ${iconBtn('secRight', 'section.right', '→', i === total - 1)}
       ${iconBtn('secDup', 'section.duplicate', COPY_ICON)}

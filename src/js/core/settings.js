@@ -12,7 +12,7 @@ import { OPENINGS, DEFAULT_OPENING } from './common/opening.js';
 // замість мініфіксів (core/common/joints.js; боковину позначає тип — GeometryBox.outer).
 // drawers — шухляди: runner — модель направляючих (RUNNERS); застосовує core/common/runners.js;
 // front — колір фасадів (FRONT_COLORS); застосовує core/common/drawer-fronts.js.
-// opening — спосіб відкривання фасадів: type — ручки чи push-to-open (OPENINGS, core/common/opening.js).
+// opening — спосіб відкривання дверей: type — ручки чи push-to-open (OPENINGS, core/common/opening.js).
 // Немає поля (або розділу) → значення за замовчуванням, тобто як без налаштувань.
 
 /**

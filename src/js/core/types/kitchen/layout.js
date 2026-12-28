@@ -136,7 +136,7 @@ export function computeLayout(s) {
                 freeR: i === run.modules.length - 1 && !nextCorner,
               });
       x += out.w;
-      return hangDoors(out, { name: msg('module.name', { n: no }), warns });
+      return hangDoors(out, { name: msg('module.name', { n: no }), warns, hinge: m.hinge });
     });
     const corner = nextCorner
       ? layoutCorner(s, nextCorner, {
@@ -167,9 +167,10 @@ export function computeLayout(s) {
       errs,
       warns,
     });
-    uppers.forEach((m, i) =>
-      hangDoors(m, { name: msg('module.upperName', { n: state.uppers - uppers.length + i + 1 }), warns }),
-    );
+    uppers.forEach((m, i) => {
+      const name = msg('module.upperName', { n: state.uppers - uppers.length + i + 1 });
+      hangDoors(m, { name, warns, hinge: run.uppers[i].hinge });
+    });
     const wall = { k, modules, corner, uppers, worktops, plinths: plinthsOf(parts, s), start, end };
     return { ...wall, extent: extentOf(wall) };
   });

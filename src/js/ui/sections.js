@@ -1,6 +1,7 @@
 import { clone } from '../utils/helpers.js';
 import { shelvesFields } from './shelves-settings.js';
 import { openZoneSettings } from './zone-settings.js';
+import { openSectionSettings } from './section-settings.js';
 import { calcMm } from './templates.js';
 import { sectionCard, sectionSummary } from './templates/sections.js';
 
@@ -77,6 +78,8 @@ export function initSections(app, kinds) {
   const zoneSettings = { ...SHARED_SETTINGS, ...kinds.zoneSettings };
   const box = ref('sections');
   const calc = key => box.querySelector(`[data-calc="${key}"]`);
+  // останній розрахунок: попапу секції треба знати, чи є в неї одинарні двері
+  let layout;
 
   box.addEventListener('click', e => {
     const { secEl, i, j } = position(e.target);
@@ -95,6 +98,10 @@ export function initSections(app, kinds) {
     }
     if (!b) return;
     // попап не змінює проєкт: сайдбар не перемальовуємо, щоб фокус повернувся на кнопку
+    if (act === 'secSettings') {
+      if (reselected) update(false);
+      return openSectionSettings(app, store.state.sections[i], Boolean(layout.secs[i].hingeSide), i);
+    }
     if (act === 'zSettings') {
       if (reselected) update(false);
       const { zones } = store.state.sections[i];
@@ -135,6 +142,7 @@ export function initSections(app, kinds) {
 
   return {
     render(L) {
+      layout = L;
       const S = store.state.sections;
       if (store.ui.sel >= S.length) store.ui.sel = S.length - 1;
       box.innerHTML = S.map((c, i) =>
@@ -150,6 +158,7 @@ export function initSections(app, kinds) {
 
     // Оновлює лише розраховані значення, не чіпаючи поля вводу (щоб не губився фокус).
     refresh(L) {
+      layout = L;
       L.secs.forEach((c, i) => {
         const s = calc(`s-${i}`);
         if (s) s.textContent = calcMm(c.w);

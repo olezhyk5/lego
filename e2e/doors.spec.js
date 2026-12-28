@@ -22,10 +22,12 @@ test('еталонні: розпашні двері й push-to-open', async ({ p
         .filter({ hasText: text }),
     ).not.toHaveCount(0);
 
-  await enable(page, 'opening', () => page.selectOption('[data-field="openingType"]', 'push'));
+  await enable(page, 'doors', () => page.selectOption('[data-field="openingType"]', 'push'));
   await expect(page.locator(ref('tI'))).toContainText('TIP-ON');
   await expect(page.locator(ref('tI'))).toContainText('без пружини');
-  await expect(page.locator(ref('tI'))).not.toContainText('Гвинт ручки');
+  // двері без ручок, шухляди — з ними: лишаються довгі гвинти, дверних (M4 × 22) немає
+  await expect(page.locator(ref('tI'))).toContainText('M4 × 40');
+  await expect(page.locator(ref('tI'))).not.toContainText('M4 × 22');
 
   const json = await download(page, ref('saveJson'));
   expectGolden('wardrobe-doors-push.json', json.text);

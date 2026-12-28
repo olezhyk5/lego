@@ -15,6 +15,7 @@ import {
   CORNER_COUNT,
   MAX_WALLS,
 } from './constants.js';
+import { HINGE_SIDES } from '../../common/doors.js';
 
 // Межі навмисно широкі: це перевірка формату, а не конструкції (її робить check.* у layout)
 const MAX_MM = 10000;
@@ -43,6 +44,10 @@ function normalizeZone(z, path, p, check) {
   return out;
 }
 
+function normalizeHinge(m, path, out, check, f) {
+  if (m.hinge !== undefined && check.oneOf(m.hinge, HINGE_SIDES, [...path, 'hinge'], f)) out.hinge = m.hinge;
+}
+
 /** @param {import('../../validate.js').Checker} check */
 function normalizeModule(m, path, n, check) {
   const p = { n };
@@ -59,6 +64,7 @@ function normalizeModule(m, path, n, check) {
   const range = MODULE_COUNT[m.type];
   if (range && check.integer(m.count, [...path, 'count'], field('moduleCount', p), range[0], range[1]))
     out.count = m.count;
+  normalizeHinge(m, path, out, check, field('moduleHinge', p));
   if (m.type === 'fridge')
     ['nicheH', 'nicheD'].forEach(k => {
       if (check.number(m[k], [...path, k], field(`module${k === 'nicheH' ? 'NicheH' : 'NicheD'}`, p), 1, MAX_MM))
@@ -79,6 +85,7 @@ function normalizeUpperModule(m, path, n, check) {
   const range = UPPER_COUNT[m.type];
   if (range && check.integer(m.count, [...path, 'count'], field('upperCount', p), range[0], range[1]))
     out.count = m.count;
+  normalizeHinge(m, path, out, check, field('upperHinge', p));
   return out;
 }
 

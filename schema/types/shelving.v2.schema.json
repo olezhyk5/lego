@@ -53,6 +53,10 @@
           "width": {
             "$ref": "#/$defs/autoOrMm"
           },
+          "hinge": {
+            "enum": ["left", "right"],
+            "description": "Сторона петель одинарних дверей. Немає поля → за розміщенням. На подвійні двері не діє."
+          },
           "zones": {
             "type": "array",
             "minItems": 1,

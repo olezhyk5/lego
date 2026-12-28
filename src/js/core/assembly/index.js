@@ -122,7 +122,7 @@ export function projectAssembly(s, R = projectReport(s)) {
     show: [...inSample(drawerParts), ...front],
     highlight: front,
     items: [
-      ...S.items('part.drawerFrontScrew', 'part.drawerPush'),
+      ...S.items('part.drawerFrontScrew'),
       ...(fronts.length ? S.share('part.handle', drawerHandles) : []),
       ...handleScrews(true),
     ],

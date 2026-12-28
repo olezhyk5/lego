@@ -236,3 +236,19 @@ describe('форма кухні', () => {
     expect(app.update).toHaveBeenLastCalledWith(false);
   });
 });
+
+describe('сторона петель', () => {
+  const hinge = i => mod(i, '[data-field="mHinge"]');
+
+  it('вибір лише в модулів з одинарними дверима → store, «Авто» прибирає поле', () => {
+    expect($('[data-module="0"] [data-hinge]').hidden).toBe(true); // шухляди
+    store.state.modules[2] = { width: 600, type: 'doors', count: 1 };
+    render();
+    expect($('[data-module="2"] [data-hinge]').hidden).toBe(false);
+    typeInto(hinge(2), 'right');
+    expect(store.state.modules[2].hinge).toBe('right');
+    expect(app.update).toHaveBeenLastCalledWith(false);
+    typeInto(hinge(2), '');
+    expect(store.state.modules[2]).not.toHaveProperty('hinge');
+  });
+});

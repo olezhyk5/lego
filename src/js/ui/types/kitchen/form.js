@@ -48,6 +48,10 @@ export function createKitchenForm({ setup, main }, app) {
     const wall = L.walls[wallIndex(store)];
     calc('totalW').textContent = totalWidthText(wall.end);
     calc('totalH').textContent = totalHeightText(L.top);
+    (isUpper(store) ? wall.uppers : wall.modules).forEach((m, i) => {
+      const hinge = box.querySelector(`[data-hinge="${i}"]`);
+      if (hinge) hinge.hidden = !m.hingeSide;
+    });
     if (isUpper(store)) return;
     wall.modules.forEach((m, i) => {
       if (m.type === 'fridge') {

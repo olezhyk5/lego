@@ -89,3 +89,34 @@ describe('петлі в моделі', () => {
     expect(of(G.boxes, 'part.hinge').filter(b => b.move === undefined)).toHaveLength(2);
   });
 });
+
+describe('сторона петель одинарних дверей', () => {
+  const one = { width: 600, type: 'doors', count: 1 };
+  const kitchen = (modules, uppers = []) => ({ ...kitchenPreset('line180'), modules, uppers });
+
+  it('без поля — зліва; поле модуля переносить петлі й планки', () => {
+    expect(doorsOf(kitchen([one]))[0].door.side).toBe('left');
+    const s = kitchen([{ ...one, hinge: 'right' }]);
+    expect(doorsOf(s)[0].door.side).toBe('right');
+    // планки — на внутрішній пласті правої боковини: 600 - 18
+    const G = modelGeometry(s, computeLayout(s));
+    expect([...new Set(G.bores.filter(b => b.use === 'hingePlate').map(b => b.x))]).toEqual([582]);
+  });
+
+  it('дві дверки — вибору немає', () => {
+    const s = kitchen([{ width: 900, type: 'doors', count: 2, hinge: 'right' }]);
+    expect(doorsOf(s).map(f => f.door.side)).toEqual(['left', 'right']);
+    expect(computeLayout(s).modules[0].hingeSide).toBeUndefined();
+  });
+
+  it('верхній модуль', () => {
+    const L = computeLayout(kitchen([one], [{ ...one, hinge: 'right' }]));
+    expect(L.walls[0].uppers[0].hingeSide).toBe('right');
+  });
+
+  it('проєкт зберігає поле hinge', () => {
+    const { ok, project } = validateKitchen(kitchen([{ ...one, hinge: 'right' }], [{ ...one, hinge: 'left' }]));
+    expect(ok).toBe(true);
+    expect([project.modules[0].hinge, project.uppers[0].hinge]).toEqual(['right', 'left']);
+  });
+});

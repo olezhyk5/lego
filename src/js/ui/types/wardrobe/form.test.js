@@ -363,3 +363,39 @@ describe('двері зони у формі шафи', () => {
     expect(store.state.sections[0].zones[0]).not.toHaveProperty('door');
   });
 });
+
+describe('налаштування секції', () => {
+  const open = i => click(sec(i, '[data-act="secSettings"]'));
+  const hinge = () => ref('modalBody').querySelector('[data-field="secHinge"]');
+  const save = () => click(ref('modalSubmit'));
+
+  beforeEach(() => {
+    // 2 секції по (1000 - 3 * 18) / 2 = 473: двері вужчі за 600 — одинарні
+    Object.assign(store.state, { W: 1000, doors: 'hinged' });
+    render();
+  });
+
+  it('шестерня в кожній секції; вибір потрапляє в проєкт, «Авто» прибирає поле', () => {
+    expect($$('[data-act="secSettings"]')).toHaveLength(store.state.sections.length);
+    open(0);
+    hinge().value = 'right';
+    save();
+    expect(store.state.sections[0].hinge).toBe('right');
+    expect(app.update).toHaveBeenLastCalledWith(false);
+    open(0);
+    expect(hinge().value).toBe('right');
+    hinge().value = '';
+    save();
+    expect(store.state.sections[0]).not.toHaveProperty('hinge');
+  });
+
+  it('без одинарних дверей поле вимкнене, збережена сторона не губиться', () => {
+    store.state.doors = 'none';
+    store.state.sections[0].hinge = 'right';
+    render();
+    open(0);
+    expect(hinge().disabled).toBe(true);
+    save();
+    expect(store.state.sections[0].hinge).toBe('right');
+  });
+});

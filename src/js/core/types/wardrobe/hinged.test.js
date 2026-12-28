@@ -301,3 +301,45 @@ describe('двері на окремі зони', () => {
     expect(L.warns).toContainEqual({ key: 'check.doorLow', params: { name: expect.anything(), h: 174 } });
   });
 });
+
+describe('сторона петель одинарних дверей', () => {
+  // секції 564 | 600 | 564: у крайніх двері 577,5 (одні), у середній 600 + 18 - 3 = 615 > 600 — двоє
+  const sides = s => computeLayout(s).doors.map(d => d.side);
+  const withHinge = (...list) => {
+    const s = hidden();
+    s.sections.forEach((c, i) => list[i] && (c.hinge = list[i]));
+    return s;
+  };
+
+  it('без поля — зліва, у крайній правій секції справа', () => {
+    expect([...new Set(sides(hidden()))]).toEqual(['left', 'right']);
+    expect(computeLayout(hidden()).secs.map(c => c.hingeSide)).toEqual(['left', undefined, 'right']);
+  });
+
+  it('поле секції задає сторону всіх її одинарних дверей', () => {
+    const L = computeLayout(withHinge('right', undefined, 'left'));
+    expect(L.secs.map(c => c.hingeSide)).toEqual(['right', undefined, 'left']);
+    const { G, P } = build(withHinge('right', undefined, 'left'));
+    expectGeometryMatchesParts(G, P);
+  });
+
+  it('у подвійних дверей сторони не змінюються, вибору немає', () => {
+    const s = hidden({
+      W: 700,
+      sections: [{ width: 'auto', hinge: 'right', zones: [{ type: 'empty', height: 'auto' }] }],
+    });
+    expect(sides(s)).toEqual(['left', 'right']);
+    expect(computeLayout(s).secs[0].hingeSide).toBeUndefined();
+  });
+
+  it('одинарні двері верхньої зони', () => {
+    const s = hidden({
+      W: 500,
+      topZone: { height: 300, door: true, hinge: 'right' },
+      sections: [{ width: 'auto', zones: [{ type: 'empty', height: 'auto' }] }],
+    });
+    const L = computeLayout(s);
+    expect(L.topZone.hingeSide).toBe('right');
+    expect(L.doors.at(-1).side).toBe('right');
+  });
+});

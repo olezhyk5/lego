@@ -98,6 +98,10 @@ function onModuleInput(el, m, j, upper) {
     const [min, max] = (upper ? UPPER_COUNT : MODULE_COUNT)[m.type];
     m.count = Math.max(min, Math.min(max, isNaN(v) ? min : v));
   }
+  if (f === 'mHinge') {
+    if (el.value) m.hinge = el.value;
+    else delete m.hinge;
+  }
   if (f === 'fNicheH') m.nicheH = v > 0 ? v : DEFAULT_FRIDGE.nicheH;
   if (f === 'fNicheD') m.nicheD = v > 0 ? v : DEFAULT_FRIDGE.nicheD;
   if (f === 'zHeight') m.zones[j].height = el.value.trim() === '' ? 'auto' : v > 0 ? v : 1;
@@ -135,7 +139,7 @@ export function bindModules(app) {
 
   box.addEventListener('input', e => {
     const f = e.target.dataset.field;
-    if (!['mWidth', 'mCount', 'fNicheH', 'fNicheD', 'zCount', 'zHeight'].includes(f)) return;
+    if (!['mWidth', 'mCount', 'fNicheH', 'fNicheD', 'zCount', 'zHeight', 'mHinge'].includes(f)) return;
     const { i, j } = position(e.target);
     onModuleInput(e.target, rowOf(store)[i], j, isUpper(store));
     update(false);

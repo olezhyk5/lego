@@ -82,6 +82,15 @@
     align-items: center;
     margin-bottom: 8px;
     font-size: 13px;
+
+    // display: flex перебиває атрибут hidden
+    &[hidden] {
+      display: none;
+    }
+  }
+
+  &__hinge {
+    width: auto;
   }
 
   &__width {

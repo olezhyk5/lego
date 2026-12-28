@@ -51,16 +51,16 @@ describe('спосіб відкривання', () => {
       expectNoClashes(R);
     });
 
-    it('push-to-open: без отворів під ручки; ручки лишаються тільки в техніки', () => {
+    it('push-to-open: двері без ручок; шухляди й техніка — з ручками', () => {
       const p = withPush(s);
       const R = projectReport(p);
       const appliances = getType(p.type)
         .geometry(p, getType(p.type).layout(p))
         .boxes.filter(b => ['part.dishwasherFront', 'part.fridgeFront', 'part.freezerFront'].includes(b.key)).length;
-      expect(count(R, 'part.handle')).toBe(appliances);
-      const fronts = R.P.panels.filter(x => x.key === 'part.drawerFront').reduce((n, x) => n + x.q, 0);
-      expect(count(R, 'part.drawerPush')).toBe(fronts);
-      expect(handleHoles(R).reduce((n, h) => n + h.q, 0)).toBe(2 * appliances);
+      const drawers = R.P.panels.filter(x => x.key === 'part.drawerFront').reduce((n, x) => n + x.q, 0);
+      expect(count(R, 'part.handle')).toBe(appliances + drawers);
+      // по 2 отвори в фасаді, у шухляди — ще 2 у стінці корпусу
+      expect(handleHoles(R).reduce((n, h) => n + h.q, 0)).toBe(2 * appliances + 4 * drawers);
       expectNoClashes(R);
     });
   });
@@ -77,8 +77,10 @@ describe('push-to-open — двері', () => {
     R.P.items.filter(i => i.key === 'part.hinge').forEach(i => expect(i.size.key).toMatch(/Push$/));
   });
 
-  it('у моделі немає ручок', () => {
-    const G = projectGeometry(withPush(s), R.L);
-    expect(keys(G.boxes)).not.toContain('part.handle');
+  it('у моделі ручки тільки на шухлядах', () => {
+    const boxes = keys(projectGeometry(withPush(s), R.L).boxes);
+    const total = key => boxes.filter(k => k === key).length;
+    expect(total('part.door')).toBeGreaterThan(0);
+    expect(total('part.handle')).toBe(total('part.drawerFront'));
   });
 });

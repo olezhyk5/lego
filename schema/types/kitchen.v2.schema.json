@@ -108,6 +108,10 @@
           "$ref": "#/$defs/mm",
           "description": "Ширина модуля; для dishwasher і fridge — ширина ніші."
         },
+        "hinge": {
+          "enum": ["left", "right"],
+          "description": "Сторона петель одинарних дверей. Немає поля → за розміщенням. На подвійні двері не діє."
+        },
         "type": {
           "enum": ["doors", "drawers", "sink", "dishwasher", "open", "tall", "fridge"]
         },
@@ -333,6 +337,10 @@
       "required": ["width", "type"],
       "additionalProperties": false,
       "properties": {
+        "hinge": {
+          "enum": ["left", "right"],
+          "description": "Сторона петель одинарних дверей. Немає поля → за розміщенням. На подвійні двері не діє."
+        },
         "width": {
           "$ref": "#/$defs/mm"
         },

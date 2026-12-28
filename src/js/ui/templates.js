@@ -1,3 +1,4 @@
+import { HINGE_SIDES } from '../core/common/doors.js';
 import { presetIds, presetType, presetTypes } from '../core/presets.js';
 import { t } from '../i18n/index.js';
 import { round } from '../utils/helpers.js';
@@ -42,6 +43,12 @@ export const zoneSettingsBtn = (titleKey = 'zone.shelvesSettings') =>
 // disabled — дія зараз неможлива (напр. зсунути крайню секцію)
 export const iconBtn = (act, titleKey, icon, disabled = false) =>
   `<button class="btn btn--icon" data-act="${act}" title="${t(titleKey)}" aria-label="${t(titleKey)}"${disabled ? ' disabled' : ''}>${icon}</button>`;
+
+// Сторона петель одинарних дверей: value — поле проєкту (немає → «Авто»)
+export const hingeOptions = value =>
+  ['', ...HINGE_SIDES]
+    .map(v => `<option value="${v}"${v === (value ?? '') ? ' selected' : ''}>${t(`hingeSide.${v || 'auto'}`)}</option>`)
+    .join('');
 
 export const calcMm = v => t('common.calcMm', { value: round(v) });
 

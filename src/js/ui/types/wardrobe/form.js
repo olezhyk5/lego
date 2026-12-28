@@ -44,13 +44,13 @@ export function createWardrobeForm({ setup, main }, app) {
     },
 
     render(L) {
-      topZone.render();
+      topZone.render(L);
       sections.render(L);
     },
 
     // Оновлює лише розраховані значення, не чіпаючи поля вводу (щоб не губився фокус).
     refresh(L) {
-      topZone.refresh();
+      topZone.refresh(L);
       sections.refresh(L);
     },
 

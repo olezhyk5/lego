@@ -24,16 +24,15 @@ const HANGING = ['a1', 'b1', 'b2']; // верхній модуль видно з
 
 const hingedOf = fronts => fronts.filter(isHinged).map(f => ({ mount: 'overlay', count: f.door.hinges.length }));
 
-// Петлі дверей, ручки (чи штовхачі й механізми) фасадів модуля
+// Петлі дверей і ручки (чи штовхачі дверей) фасадів модуля
 function addFrontHardware(P, fronts, push) {
   const hinged = hingedOf(fronts);
   if (hinged.length) addHingeParts(P, hinged, push);
   const drawers = fronts.filter(f => f.key === 'part.drawerFront').length;
-  const handled = fronts.filter(f => !push || (!isHinged(f) && f.key !== 'part.drawerFront'));
-  const long = push ? 0 : drawers;
-  if (handled.length > long) addHandleParts(P, handled.length - long);
-  if (long) addHandleParts(P, long, { drawer: true });
-  if (push && drawers) P.item('part.drawerPush', msg('itemSize.drawerPush'), drawers);
+  // push-to-open прибирає ручки лише з дверей; шухляди й техніка — завжди з ручками
+  const handled = fronts.filter(f => !push || !isHinged(f));
+  if (handled.length > drawers) addHandleParts(P, handled.length - drawers);
+  if (drawers) addHandleParts(P, drawers, { drawer: true });
 }
 
 // Г-подібний модуль: дно й полиці — заготовки з вирізом, царги й задні стінки — по обох стінах

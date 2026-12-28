@@ -29,8 +29,8 @@ function addFronts(G, m, innerW, leftX, runner, push) {
     const drawer = f.key === 'part.drawerFront';
     const add = () => {
       G.panel(f.key, 'front', f.x, f.y, m.depth, f.w, f.h, T);
-      // без ручок лишаються двері й шухляди; техніка відкривається за ручку
-      if (push && (drawer || isHinged(f))) return;
+      // без ручок лишаються тільки двері; шухляди й техніка відкриваються за ручку
+      if (push && isHinged(f)) return;
       const hw = Math.min(HANDLE_LEN, f.w - 20);
       const hy = f.handleY ?? (drawer ? f.y + f.h * 0.62 : f.y + f.h - HANDLE.fromTop);
       const cx = f.x + f.w / 2;

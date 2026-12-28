@@ -97,7 +97,7 @@ export const drawersSettings = settings => `<div class="field-grid">
     </label>
   </div>`;
 
-// Розділ «Відкривання»: ручки чи push-to-open для всіх фасадів
+// Відкривання в розділі «Двері»: ручки чи push-to-open для всіх дверей
 export const openingSettings = settings => `<div class="field-grid">
     <label class="field">${t('settings.openingType')}
       <select class="select" data-field="openingType">${OPENINGS.map(

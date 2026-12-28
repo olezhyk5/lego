@@ -14,7 +14,7 @@ import {
 } from '../../../core/types/kitchen/constants.js';
 import { t } from '../../../i18n/index.js';
 import { isAuto, round } from '../../../utils/helpers.js';
-import { COPY_ICON, GEAR_ICON, iconBtn, zoneSettingsBtn, calcMm, dimField } from '../../templates.js';
+import { COPY_ICON, GEAR_ICON, iconBtn, zoneSettingsBtn, calcMm, dimField, hingeOptions } from '../../templates.js';
 
 // HTML-шаблони форми кухні. Класи — для стилів (картки модулів повторюють вигляд секцій шафи),
 // data-атрибути — для JS, тексти — лише через t().
@@ -204,6 +204,7 @@ export function moduleCard(m, i, lm, { selected, total, min, tier, no }) {
   return `<div class="section${selected ? ' is-selected' : ''}" data-module="${i}">
     ${moduleHead(name, i, total, min)}
     ${typeRow(options, count, width, !!range)}
+    <label class="section__row" data-hinge="${i}"${lm.hingeSide ? '' : ' hidden'}>${t('section.hinge')} <select class="select section__hinge" data-field="mHinge">${hingeOptions(m.hinge)}</select></label>
     ${body}
   </div>`;
 }

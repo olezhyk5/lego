@@ -78,6 +78,7 @@ export function computeLayout(s) {
           mode,
           topZone,
           topDoor: Boolean(s.topZone?.door),
+          topHinge: s.topZone?.hinge,
         },
         warns,
       )

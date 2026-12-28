@@ -49,12 +49,32 @@ export const SECTIONS = [
     }),
   },
   {
-    id: 'opening',
-    titleKey: 'settings.opening',
+    // тип меблів може мати свій розділ «Двері» — тоді відкривання показується в ньому (withTypeSections)
+    id: 'doors',
+    titleKey: 'settings.doors',
     body: openingSettings,
     read: body => ({ opening: { type: fieldOf(body, 'openingType').value } }),
   },
 ];
+
+// Розділи попапу: спільні, далі — типу меблів. Розділ типу з id спільного зливається з ним в один на місці
+// типового: спочатку опції типу (пише save), під ними спільні (читає read).
+function withTypeSections(common, typed) {
+  const merged = typed.map(own => {
+    const base = common.find(s => s.id === own.id);
+    if (!base) return own;
+    return {
+      ...base,
+      ...own,
+      body: (settings, view) => own.body(settings, view) + base.body(settings, view),
+      onOpen: body => {
+        own.onOpen?.(body);
+        base.onOpen?.(body);
+      },
+    };
+  });
+  return [...common.filter(s => !typed.some(own => own.id === s.id)), ...merged];
+}
 
 // Показати розділ id: вкладка вибрана, її панель видима, решта схована
 function selectSection(body, id, focus = false) {
@@ -116,7 +136,7 @@ export function initSettings(
   }
 
   ref('settings').addEventListener('click', () => {
-    sections = [...common, ...typeSections()];
+    sections = withTypeSections(common, typeSections());
     // розділу вже може не бути (інший тип чи пресет)
     if (!sections.some(s => s.id === active)) active = sections[0].id;
     openModal({

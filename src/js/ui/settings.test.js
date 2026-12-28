@@ -144,7 +144,7 @@ describe('розділи', () => {
       'Задня стінка',
       'Боковини',
       'Шухляди',
-      'Відкривання',
+      'Двері',
     ]);
     expect(tab('edges').getAttribute('aria-selected')).toBe('true');
     expect(panel('edges').hidden).toBe(false);
@@ -168,7 +168,7 @@ describe('розділи', () => {
     key('ArrowDown');
     expect(panel('drawers').hidden).toBe(false);
     key('ArrowDown');
-    expect(panel('opening').hidden).toBe(false);
+    expect(panel('doors').hidden).toBe(false);
     key('ArrowDown');
     expect(panel('edges').hidden).toBe(false);
   });
@@ -191,6 +191,33 @@ describe('розділи', () => {
     click($('button[data-modal-close]'));
     open();
     expect(panel('back').hidden).toBe(false);
+  });
+});
+
+describe('розділ типу з id спільного', () => {
+  const own = {
+    id: 'doors',
+    titleKey: 'settings.doors',
+    body: () => '<input data-field="own">',
+    save: body => (app.store.state.doors = body.querySelector('[data-field="own"]').value),
+  };
+
+  it('одна вкладка: опції типу й відкривання, зберігаються обидва', () => {
+    setupDom();
+    app = createTestApp();
+    app.store.setProject(presetProject('wardrobe.komod'), 'wardrobe.komod');
+    initSettings(app, SECTIONS, () => [own]);
+    open();
+    expect($$('[data-settings-tab="doors"]')).toHaveLength(1);
+    expect($$('[data-settings-panel="doors"] [data-field]').map(el => el.dataset.field)).toEqual([
+      'own',
+      'openingType',
+    ]);
+    typeInto($('[data-field="own"]'), 'hinged');
+    typeInto($('[data-field="openingType"]'), 'push', 'change');
+    save();
+    expect(app.store.state.doors).toBe('hinged');
+    expect(app.store.state.settings.opening).toEqual({ type: 'push' });
   });
 });
 

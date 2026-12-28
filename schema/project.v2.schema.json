@@ -100,7 +100,7 @@
           }
         },
         "opening": {
-          "description": "Спосіб відкривання фасадів (двері й шухляди): handle — ручки (за замовчуванням), push — push-to-open (без ручок). Техніка завжди з ручкою.",
+          "description": "Спосіб відкривання дверей: handle — ручки (за замовчуванням), push — push-to-open (без ручок). Шухляди й техніка завжди з ручками.",
           "type": "object",
           "required": ["type"],
           "additionalProperties": false,

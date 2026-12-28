@@ -29,17 +29,26 @@ export function initTopZone({ store, ref, update }) {
     update(false);
   });
 
+  ref('topZoneHinge').addEventListener('change', e => {
+    if (e.target.value) store.state.topZone.hinge = e.target.value;
+    else delete store.state.topZone.hinge;
+    update(false);
+  });
+
   // двері, задані для всього виробу, перекривають двері верхньої зони
-  const refresh = () => {
+  const refresh = L => {
     const { topZone, doors = 'none' } = store.state;
     ref('topZoneDoorBox').hidden = !topZone || doors !== 'none';
     ref('topZoneDoor').checked = !!topZone?.door;
+    // вибір петель — лише для одинарних дверей
+    ref('topZoneHingeBox').hidden = !L.topZone?.hingeSide;
+    ref('topZoneHinge').value = topZone?.hinge ?? '';
   };
 
   return {
     refresh,
-    render() {
-      refresh();
+    render(L) {
+      refresh(L);
       const { topZone, sections } = store.state;
       // з однією секцією об'єднувати нічого; увімкнену зону не ховаємо, щоб її можна було вимкнути
       ref('topZoneBox').hidden = sections.length < 2 && !topZone;

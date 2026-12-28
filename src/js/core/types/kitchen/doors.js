@@ -11,16 +11,18 @@ export const KITCHEN_CUP = 4;
 export const isHinged = f => f.key === 'part.door';
 
 /**
- * Записує в кожні двері модуля m поле door: { side, hinges }.
+ * Записує в кожні двері модуля m поле door: { side, hinges }; модуль з одинарними дверима отримує hingeSide.
  * @param {any} m модуль у координатах стіни
- * @param {{ name: import('../../types.js').Msg, warns: any[] }} ctx
+ * @param {{ name: import('../../types.js').Msg, warns: any[], hinge?: 'left' | 'right' }} ctx hinge — сторона петель
+ *   одинарних дверей; немає → зліва
  */
-export function hangDoors(m, { name, warns }) {
+export function hangDoors(m, { name, warns, hinge = 'left' }) {
   const spans = [...m.shelves, ...(m.removableShelves ?? []), ...(m.dividers ?? [])].map(y => [y, y + T]);
   const doors = m.fronts.filter(isHinged);
   doors.forEach(f => {
     const pair = doors.filter(o => Math.abs(o.y - f.y) < 1);
-    const side = pair.length > 1 && f.x > Math.min(...pair.map(o => o.x)) ? 'right' : 'left';
+    if (pair.length === 1) m.hingeSide = hinge;
+    const side = pair.length === 1 ? hinge : f.x > Math.min(...pair.map(o => o.x)) ? 'right' : 'left';
     const { ys, blocked } = hingeLevels(f, spans, []);
     if (blocked) warns.push(msg('check.hingeBlocked', { name }));
     f.door = { side, hinges: ys };

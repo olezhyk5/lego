@@ -25,6 +25,9 @@ export const HINGED_RECESS = T + GAP;
 // Значення поля зони door: власні двері / одні двері разом із зоною вище
 export const ZONE_DOORS = ['own', 'up'];
 
+// Сторона петель одинарних дверей (поле hinge секції, верхньої зони чи модуля кухні); немає поля → за розміщенням
+export const HINGE_SIDES = ['left', 'right'];
+
 /**
  * Чи є в проєкті двері й які: 'all' — на весь виріб, 'zones' — на окремі зони, null — без розпашних.
  * @param {any} s проєкт
@@ -168,15 +171,16 @@ function leaves(x0, x1, y0, y1, hinge, mount) {
  * корпуси шухляд (boxY, boxH) лишаються на місці.
  * @param {any[]} secs секції з layoutSections
  * @param {{ W: number, bottomY: number, topY: number, framed: boolean,
- *   inD: number, sideFront: number, mode: 'all' | 'zones', topZone?: { bottom: number } | null,
- *   topDoor?: boolean }} o bottomY — низ дна, topY — верх дверей;
+ *   inD: number, sideFront: number, mode: 'all' | 'zones', topZone?: { bottom: number, hingeSide?: string } | null,
+ *   topDoor?: boolean, topHinge?: 'left' | 'right' }} o bottomY — низ дна, topY — верх дверей;
  *   framed — двері всередині боковин; inD, sideFront — передні краї перегородок і боковин (z);
- *   mode — doorMode(s), topDoor — двері спільної верхньої зони в режимі 'zones'
+ *   mode — doorMode(s), topDoor — двері спільної верхньої зони в режимі 'zones', topHinge — сторона її петель.
+ *   Секції й topZone з одинарними дверима отримують hingeSide — сторону їх петель
  * @param {any[]} warns
  * @returns {Door[]}
  */
 export function hingedDoors(secs, o, warns) {
-  const { W, bottomY, topY, framed, inD, sideFront, mode, topZone = null, topDoor = false } = o;
+  const { W, bottomY, topY, framed, inD, sideFront, mode, topZone = null, topDoor = false, topHinge } = o;
   const edge = framed ? T + GAP : OVERLAY_EDGE; // від зовнішньої площини боковини
   const onSide = framed ? 'inset' : 'overlay';
   const lo = bottomY + GAP / 2;
@@ -205,7 +209,7 @@ export function hingedDoors(secs, o, warns) {
   secs.forEach((c, i) => {
     const x0 = i === 0 ? edge : c.x - T / 2 + GAP / 2;
     const x1 = i === last ? W - edge : c.x + c.w + T / 2 - GAP / 2;
-    const hinge = i === last && i > 0 ? 'right' : 'left';
+    const hinge = c.hinge ?? (i === last && i > 0 ? 'right' : 'left');
     const mount = side => ((side === 'left' ? i === 0 : i === last) ? onSide : 'half');
     const name = msg('section.name', { n: i + 1 });
     const add = (top, bottom) => {
@@ -214,6 +218,7 @@ export function hingedDoors(secs, o, warns) {
       if (added[0].h < DOOR_MIN_H) warns.push(msg('check.doorLow', { name, h: round(added[0].h) }));
       if (added[0].h > DOOR_MAX_H) warns.push(msg('check.doorTall', { name, h: round(added[0].h) }));
       if (added[0].w > DOOR_MAX_W) warns.push(msg('check.sectionDoorWide', { name, w: round(added[0].w) }));
+      if (added.length === 1) c.hingeSide = hinge;
       added.forEach(d => {
         d.wall = wallOf(i, d.side);
         place(d, i, shelfSpans(c), name);
@@ -244,7 +249,9 @@ export function hingedDoors(secs, o, warns) {
   // верхня зона без перегородок: петлі — лише на боковинах, тож дверей не більше двох
   if (topZone && (mode === 'all' || topDoor)) {
     const y0 = topZone.bottom - T / 2 + GAP / 2;
-    const added = leaves(edge, W - edge, y0, topY, 'left', () => onSide);
+    const hinge = topHinge ?? 'left';
+    const added = leaves(edge, W - edge, y0, topY, hinge, () => onSide);
+    if (added.length === 1) topZone.hingeSide = hinge;
     if (added[0].w > DOOR_MAX_W) warns.push(msg('check.topDoorWide', { w: round(added[0].w) }));
     added.forEach(d => {
       d.wall = { x: d.side === 'left' ? T : W - T, front: sideFront };

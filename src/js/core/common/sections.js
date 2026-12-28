@@ -20,8 +20,8 @@ import {
   addRemovableShelfParts,
   addRemovableShelfGeometry,
 } from './removable-shelves.js';
-import { ZONE_DOORS } from './doors.js';
-import { isPush, addHandleParts, addHandleBores, HANDLE_LEN } from './opening.js';
+import { ZONE_DOORS, HINGE_SIDES } from './doors.js';
+import { addHandleParts, addHandleBores, HANDLE_LEN } from './opening.js';
 
 // Секції зліва направо із зонами зверху вниз (шафа, стелаж). Спільні види зон — порожня, полиці, шухляди;
 // інші види (штанга тощо) тип додає сам через параметри-обробники. Поля проєкту: W, sections.
@@ -107,7 +107,7 @@ export function layoutSections(s, { y0, secTop, inD, drawerD = inD, zoneWarnings
         const gap = (h - cnt * T) / (cnt + 1);
         if (gap < 150) warns.push(msg('check.shelvesTight', { name: zn, gap: round(gap) }));
       }
-      const runner = z.type === 'drawers' ? { runner: runnerOf(s), push: isPush(s) } : {};
+      const runner = z.type === 'drawers' ? { runner: runnerOf(s) } : {};
       // фасади шухляд між боковинами / перегородками; накладні замість них ставить core/common/doors.js.
       // boxY, boxH — за ними стоїть корпус шухляди
       const fronts =
@@ -121,7 +121,7 @@ export function layoutSections(s, { y0, secTop, inD, drawerD = inD, zoneWarnings
           : {};
       return Object.assign({}, z, { h, top, bottom, cnt, shelfBelow, front, gapBottom }, runner, fronts);
     });
-    const out = { i, x, w, zones };
+    const out = { i, x, w, zones, hinge: c.hinge };
     x += w + T;
     return out;
   });
@@ -156,9 +156,7 @@ export function addZoneParts(P, c, z, inD, drawerD = inD) {
       P.drilledPanel('part.drawerFront', f.w, f.h, 1, drawerFrontHoles(f.w, box, shift));
     });
     addDrawerParts(P, box, z.cnt);
-    // по одній ручці чи механізму на фасад
-    if (z.push) P.item('part.drawerPush', msg('itemSize.drawerPush'), z.cnt);
-    else addHandleParts(P, z.cnt, { drawer: true });
+    addHandleParts(P, z.cnt, { drawer: true });
   }
 }
 
@@ -184,7 +182,6 @@ export function addZoneGeometry(G, c, z, D, drawerD = D) {
       const frontZ = drawerD - frontT;
       addDrawerGeometry(G, box, c.x, f.boxY, frontZ, () => {
         G.panel('part.drawerFront', 'front', f.x, f.y, frontZ, f.w, f.h, frontT);
-        if (z.push) return;
         const hx = f.x + f.w / 2 - hw / 2;
         const hy = f.y + f.h * 0.62;
         G.hardware('part.handle', 'handle', hx, hy, drawerD, hw, HANDLE_H, HANDLE_D);
@@ -340,6 +337,8 @@ function normalizeSection(c, i, check, kinds) {
   if (!check.object(c, path, field('section', p))) return null;
   const out = {};
   if (check.autoOrNumber(c.width, [...path, 'width'], field('sectionWidth', p), 1, MAX_MM)) out.width = c.width;
+  if (c.hinge !== undefined && check.oneOf(c.hinge, HINGE_SIDES, [...path, 'hinge'], field('sectionHinge', p)))
+    out.hinge = c.hinge;
   if (check.array(c.zones, [...path, 'zones'], field('zones', p), 1, MAX_ITEMS))
     out.zones = c.zones.map((z, j) => normalizeZone(z, i, j, check, kinds));
   return out;
