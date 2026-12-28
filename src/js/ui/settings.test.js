@@ -41,6 +41,7 @@ describe('попап налаштувань', () => {
       back: { enabled: true, color: 'white' },
       sides: { left: true, right: true },
       drawers: { runner: 'quadroV6', front: 'carcass' },
+      opening: { type: 'handle' },
     });
     expect(app.update).toHaveBeenCalledWith(false);
     expect(ref('modal').open).toBe(false);
@@ -80,6 +81,7 @@ describe('попап налаштувань', () => {
       back: { enabled: false, color: 'carcass' },
       sides: { left: true, right: true },
       drawers: { runner: 'quadroV6', front: 'carcass' },
+      opening: { type: 'handle' },
     });
   });
 
@@ -110,6 +112,7 @@ describe('попап налаштувань', () => {
       back: { enabled: true, color: 'white' },
       sides: { left: false, right: true },
       drawers: { runner: 'quadroV6', front: 'carcass' },
+      opening: { type: 'handle' },
     });
   });
 
@@ -141,6 +144,7 @@ describe('розділи', () => {
       'Задня стінка',
       'Боковини',
       'Шухляди',
+      'Відкривання',
     ]);
     expect(tab('edges').getAttribute('aria-selected')).toBe('true');
     expect(panel('edges').hidden).toBe(false);
@@ -164,6 +168,8 @@ describe('розділи', () => {
     key('ArrowDown');
     expect(panel('drawers').hidden).toBe(false);
     key('ArrowDown');
+    expect(panel('opening').hidden).toBe(false);
+    key('ArrowDown');
     expect(panel('edges').hidden).toBe(false);
   });
 
@@ -176,6 +182,7 @@ describe('розділи', () => {
       back: { enabled: true, color: 'white' },
       sides: { left: true, right: true },
       drawers: { runner: 'quadroV6', front: 'carcass' },
+      opening: { type: 'handle' },
     });
   });
 

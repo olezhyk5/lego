@@ -10,6 +10,7 @@ import {
   UPPER_FIELDS,
   TALL_ZONE_TYPES,
   TALL_ZONE_COUNT,
+  TALL_ZONE_DOORS,
   CORNER_TYPES,
   CORNER_COUNT,
   MAX_WALLS,
@@ -33,6 +34,10 @@ function normalizeZone(z, path, p, check) {
   const range = TALL_ZONE_COUNT[z.type];
   if (range && check.integer(z.count, [...path, 'count'], field('moduleZoneCount', p), range[0], range[1]))
     out.count = z.count;
+  const doorable = z.type === 'shelves' || z.type === 'empty';
+  if (doorable && z.door !== undefined) {
+    if (check.oneOf(z.door, TALL_ZONE_DOORS, [...path, 'door'], field('moduleZoneDoor', p))) out.door = z.door;
+  }
   const mounts = normalizeMounts(z.mounts, [...path, 'mounts'], check, field('moduleZoneMounts', p), MAX_MOUNTS);
   if (mounts) out.mounts = mounts;
   return out;

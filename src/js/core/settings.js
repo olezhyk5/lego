@@ -3,6 +3,7 @@ import { deepEqual } from '../utils/helpers.js';
 import { BACK_COLORS } from './common/back.js';
 import { RUNNERS, DEFAULT_RUNNER } from './common/runners.js';
 import { FRONT_COLORS, DEFAULT_FRONT_COLOR } from './common/drawer-fronts.js';
+import { OPENINGS, DEFAULT_OPENING } from './common/opening.js';
 
 // Налаштування проєкту (поле settings, спільне для всіх типів): впливають на специфікацію, а згодом і на ціну.
 // edges — товщина кромки на видимих і невидимих торцях ДСП, мм; 0 — без кромки.
@@ -11,10 +12,11 @@ import { FRONT_COLORS, DEFAULT_FRONT_COLOR } from './common/drawer-fronts.js';
 // замість мініфіксів (core/common/joints.js; боковину позначає тип — GeometryBox.outer).
 // drawers — шухляди: runner — модель направляючих (RUNNERS); застосовує core/common/runners.js;
 // front — колір фасадів (FRONT_COLORS); застосовує core/common/drawer-fronts.js.
+// opening — спосіб відкривання фасадів: type — ручки чи push-to-open (OPENINGS, core/common/opening.js).
 // Немає поля (або розділу) → значення за замовчуванням, тобто як без налаштувань.
 
 /**
- * @typedef {{ edges: { visible: number, hidden: number }, back: import('./common/back.js').BackSettings, sides: { left: boolean, right: boolean }, drawers: { runner: string, front: string } }} Settings
+ * @typedef {{ edges: { visible: number, hidden: number }, back: import('./common/back.js').BackSettings, sides: { left: boolean, right: boolean }, drawers: { runner: string, front: string }, opening: { type: string } }} Settings
  */
 
 // Товщини на вибір: без кромки + товщини з EDGES, за зростанням
@@ -26,6 +28,7 @@ export const DEFAULT_SETTINGS = {
   back: { enabled: true, color: 'white' },
   sides: { left: true, right: true },
   drawers: { runner: DEFAULT_RUNNER, front: DEFAULT_FRONT_COLOR },
+  opening: { type: DEFAULT_OPENING },
 };
 
 /**
@@ -38,6 +41,7 @@ export const settingsOf = s => ({
   back: { ...DEFAULT_SETTINGS.back, ...s.settings?.back },
   sides: { ...DEFAULT_SETTINGS.sides, ...s.settings?.sides },
   drawers: { ...DEFAULT_SETTINGS.drawers, ...s.settings?.drawers },
+  opening: { ...DEFAULT_SETTINGS.opening, ...s.settings?.opening },
 });
 
 /**
@@ -86,11 +90,19 @@ function normalizeDrawers(v, path, check) {
   return runner && front ? { runner: value, ...(hasFront ? { front: v.front } : {}) } : null;
 }
 
+// Розділ opening: { type } або null, якщо з помилкою
+function normalizeOpening(v, path, check) {
+  if (!check.object(v, path, { key: 'validate.field.settingsOpening' })) return null;
+  const type = check.oneOf(v.type, OPENINGS, [...path, 'type'], { key: 'validate.field.openingType' });
+  return type ? { type: v.type } : null;
+}
+
 const SECTION_NORMALIZERS = {
   edges: normalizeEdges,
   back: normalizeBack,
   sides: normalizeSides,
   drawers: normalizeDrawers,
+  opening: normalizeOpening,
 };
 
 /**

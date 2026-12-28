@@ -44,7 +44,8 @@ describe('верхні модулі', () => {
 
   it('фасад дверей: 600 - 2*3, 720 - 2*3; ручка внизу', () => {
     const [m] = computeLayout(kitchen([doors()], { uppers: [doors()] })).uppers;
-    expect(m.fronts).toEqual([{ key: 'part.door', x: 3, y: 1411, w: 594, h: 714, handleY: 1456 }]); // 1408 + 48
+    const door = { side: 'left', hinges: [1511, 2025] }; // 1411 + 100, 1411 + 714 - 100
+    expect(m.fronts).toEqual([{ key: 'part.door', x: 3, y: 1411, w: 594, h: 714, handleY: 1456, door }]); // 1408 + 48
   });
 
   it('специфікація: корпус, двері, навіси; геометрія збігається', () => {

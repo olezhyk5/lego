@@ -31,7 +31,22 @@ function zoneHeights(zones, avail, name, errs) {
   return z => (isAuto(z.height) ? autoH : +z.height || 0);
 }
 
-// Фасади однієї зони в межах по висоті lo…hi
+// Зони, які можна закрити дверима
+const hasDoor = z => (z.type === 'shelves' || z.type === 'empty') && z.door !== 'none';
+
+// Зони кожних дверей [перша, остання]; 'up' — разом із дверима зони вище, інакше власні
+function doorGroups(zones) {
+  const groups = [];
+  zones.forEach((z, j) => {
+    if (!hasDoor(z)) return;
+    const prev = groups.at(-1);
+    if (z.door === 'up' && prev?.[1] === j - 1) prev[1] = j;
+    else groups.push([j, j]);
+  });
+  return groups;
+}
+
+// Фасади шухляд зони або дверей у межах по висоті lo…hi
 function zoneFronts(z, { x, w, lo, hi, name, warns }) {
   if (z.type === 'drawers') {
     const fh = drawerFront(hi - lo + 2 * GAP, z.cnt);
@@ -44,7 +59,6 @@ function zoneFronts(z, { x, w, lo, hi, name, warns }) {
       h: fh,
     }));
   }
-  if (z.type !== 'shelves' && z.type !== 'empty') return [];
   const n = w - 2 * GAP > DOOR_MAX_W ? 2 : 1;
   const dw = (w - 2 * GAP - (n - 1) * GAP) / n;
   const handleY = Math.max(lo + 20, Math.min(hi - 60, HANDLE_Y));
@@ -84,8 +98,9 @@ export function layoutTall(s, m, { x, no, y0, top, errs, warns }) {
     // фасад закриває зону до середини полиць між зонами; крайні — до краю корпусу
     const hi = j === 0 ? y0 + h - GAP : z.top + T / 2 - GAP / 2;
     const lo = j === m.zones.length - 1 ? y0 + GAP : z.bottom - T / 2 + GAP / 2;
-    fronts.push(...zoneFronts(z, { x, w, lo, hi, name: zn, warns }));
+    Object.assign(z, { lo, hi, door: src.door });
     if (z.type === 'drawers') {
+      fronts.push(...zoneFronts(z, { x, w, lo, hi, name: zn, warns }));
       warns.push(...drawerWarnings({ name: zn, frontW: w - 2 * GAP, depth: drawerDepth(s.D), runner: runnerOf(s) }));
       if (z.top > DRAWERS_MAX_TOP) warns.push(msg('check.drawersHigh', { name: zn, top: round(z.top) }));
     }
@@ -114,6 +129,11 @@ export function layoutTall(s, m, { x, no, y0, top, errs, warns }) {
         );
     }
     return z;
+  });
+  doorGroups(zones).forEach(([from, to]) => {
+    const lo = zones[to].lo;
+    const hi = zones[from].hi;
+    fronts.push(...zoneFronts(zones[from], { x, w, lo, hi, name, warns }));
   });
   const dividers = zones.slice(0, -1).map(z => z.bottom - T);
   const legs = s.legs > 0 ? legColumns(x, w) : [];

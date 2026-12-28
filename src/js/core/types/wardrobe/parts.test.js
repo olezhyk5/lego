@@ -69,6 +69,7 @@ describe('partsList — пресет «Шафа 3 секції» на цокол
       { key: 'part.drawerBottomScrew', size: { key: 'itemSize.drawerBottomScrew' }, q: 69 },
       { key: 'part.drawerFrontScrew', size: { key: 'itemSize.drawerFrontScrew' }, q: 12 }, // 4 на фасад × 3
       { key: 'part.handle', size: { key: 'itemSize.handle' }, q: 3 }, // по ручці на фасад
+      { key: 'part.handleScrew', size: { key: 'itemSize.handleScrewLong' }, q: 6 }, // 2 на ручку × 3
       { key: 'part.sideFoot', size: { key: 'itemSize.sideFoot', params: { h: 25 } }, q: 6 }, // W 1800 ≥ 1400 → по 3 на боковину
       { key: 'part.backScrew', size: { key: 'itemSize.backScrew' }, q: 65 }, // 2 × (1800 + 2400) / 130 = 64,6 → 65
     ]);

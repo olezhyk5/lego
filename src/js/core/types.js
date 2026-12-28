@@ -40,7 +40,7 @@
  * Це не GeometryBox.holes (вирізи для вигляду): ці отвори — для виробництва.
  * @typedef {'cam' | 'bolt' | 'boltScrew' | 'dowel' | 'confirmat' | 'confirmatThread' | 'shelfSupport' | 'rodHolder' | 'runner' |
  *   'runnerLock' | 'runnerHook' | 'frontScrew' | 'frontScrewPilot' | 'leg' | 'plinthClip' | 'sideFoot' |
- *   'hingeCup' | 'hingeScrew' | 'hingePlate'} HoleUse
+ *   'hingeCup' | 'hingeScrew' | 'hingePlate' | 'handle'} HoleUse
  * @typedef {{ side: HoleSide, x: number, y: number, z?: number, d: number, depth: number, use?: HoleUse }} Hole
  */
 

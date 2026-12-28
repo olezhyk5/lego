@@ -21,6 +21,7 @@ import {
   addRemovableShelfGeometry,
 } from './removable-shelves.js';
 import { ZONE_DOORS } from './doors.js';
+import { isPush, addHandleParts, addHandleBores, HANDLE_LEN } from './opening.js';
 
 // Секції зліва направо із зонами зверху вниз (шафа, стелаж). Спільні види зон — порожня, полиці, шухляди;
 // інші види (штанга тощо) тип додає сам через параметри-обробники. Поля проєкту: W, sections.
@@ -32,8 +33,6 @@ export const SECTION_COUNTABLE = ['shelves', 'drawers'];
 // Розміри, потрібні лише для моделі (у специфікації їх немає), мм
 const HANDLE_H = 12;
 const HANDLE_D = 18; // виліт ручки від фасаду
-const HANDLE_MAX_W = 180;
-const HANDLE_W_RATIO = 0.35; // ширина ручки від ширини секції
 
 // Висота фасаду шухляди в зоні h: edges — зазори зверху й знизу зони разом, між фасадами — GAP
 export function drawerFront(h, cnt, edges = 2 * GAP) {
@@ -108,7 +107,7 @@ export function layoutSections(s, { y0, secTop, inD, drawerD = inD, zoneWarnings
         const gap = (h - cnt * T) / (cnt + 1);
         if (gap < 150) warns.push(msg('check.shelvesTight', { name: zn, gap: round(gap) }));
       }
-      const runner = z.type === 'drawers' ? { runner: runnerOf(s) } : {};
+      const runner = z.type === 'drawers' ? { runner: runnerOf(s), push: isPush(s) } : {};
       // фасади шухляд між боковинами / перегородками; накладні замість них ставить core/common/doors.js.
       // boxY, boxH — за ними стоїть корпус шухляди
       const fronts =
@@ -157,7 +156,9 @@ export function addZoneParts(P, c, z, inD, drawerD = inD) {
       P.drilledPanel('part.drawerFront', f.w, f.h, 1, drawerFrontHoles(f.w, box, shift));
     });
     addDrawerParts(P, box, z.cnt);
-    P.item('part.handle', msg('itemSize.handle'), z.cnt); // по одній на фасад
+    // по одній ручці чи механізму на фасад
+    if (z.push) P.item('part.drawerPush', msg('itemSize.drawerPush'), z.cnt);
+    else addHandleParts(P, z.cnt, { drawer: true });
   }
 }
 
@@ -177,14 +178,20 @@ export function addZoneGeometry(G, c, z, D, drawerD = D) {
   }
   if (z.type === 'drawers') {
     const frontT = thickness(); // фасад з ДСП, як у специфікації
-    const hw = Math.min(c.w * HANDLE_W_RATIO, HANDLE_MAX_W);
+    const hw = Math.min(HANDLE_LEN, c.w - 20);
     z.fronts.forEach(f => {
       const box = drawerBox(c.w, f.boxH, drawerD, z.runner);
       const frontZ = drawerD - frontT;
       addDrawerGeometry(G, box, c.x, f.boxY, frontZ, () => {
         G.panel('part.drawerFront', 'front', f.x, f.y, frontZ, f.w, f.h, frontT);
+        if (z.push) return;
         const hx = f.x + f.w / 2 - hw / 2;
-        G.hardware('part.handle', 'handle', hx, f.y + f.h * 0.62, drawerD, hw, HANDLE_H, HANDLE_D);
+        const hy = f.y + f.h * 0.62;
+        G.hardware('part.handle', 'handle', hx, hy, drawerD, hw, HANDLE_H, HANDLE_D);
+        // гвинти — крізь фасад і передню стінку корпусу шухляди
+        const cx = f.x + f.w / 2;
+        addHandleBores(G, cx, hy + HANDLE_H / 2, frontZ);
+        addHandleBores(G, cx, hy + HANDLE_H / 2, frontZ - T);
       });
     });
   }

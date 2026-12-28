@@ -8,7 +8,7 @@ import {
   DEFAULT_ZONE_COUNT,
   APPLIANCE_NICHE,
 } from '../../../core/types/kitchen/constants.js';
-import { openShelvesSettings } from '../../shelves-settings.js';
+import { openTallZoneSettings } from './zone-settings.js';
 import { clone } from '../../../utils/helpers.js';
 import { runOf, isUpper, rowOf, minCount } from './row.js';
 
@@ -126,7 +126,7 @@ export function bindModules(app) {
     // попап не змінює проєкт: сайдбар не перемальовуємо, щоб фокус повернувся на кнопку
     if (act === 'zSettings') {
       if (reselected) update(false);
-      return openShelvesSettings(app, rowOf(store)[i].zones[j]);
+      return openTallZoneSettings(app, rowOf(store)[i].zones, j);
     }
     if (act.startsWith('z')) onZoneAction(act, rowOf(store)[i], j);
     else onModuleAction(store, act, i);
@@ -155,6 +155,7 @@ export function bindModules(app) {
     } else {
       const z = rowOf(store)[i].zones[j];
       z.type = e.target.value;
+      delete z.door;
       resetZone(z);
       update(true);
     }

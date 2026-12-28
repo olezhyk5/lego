@@ -1,0 +1,82 @@
+{
+  "version": 2,
+  "type": "wardrobe",
+  "W": 1800,
+  "H": 2400,
+  "D": 600,
+  "plinth": 100,
+  "base": "legs",
+  "sections": [
+    {
+      "width": "auto",
+      "zones": [
+        {
+          "type": "empty",
+          "height": 400
+        },
+        {
+          "type": "rod",
+          "height": "auto"
+        },
+        {
+          "type": "rod",
+          "height": "auto"
+        }
+      ]
+    },
+    {
+      "width": 600,
+      "zones": [
+        {
+          "type": "empty",
+          "height": 400
+        },
+        {
+          "type": "shelves",
+          "count": 3,
+          "height": "auto"
+        },
+        {
+          "type": "drawers",
+          "count": 3,
+          "height": 600
+        }
+      ]
+    },
+    {
+      "width": "auto",
+      "zones": [
+        {
+          "type": "empty",
+          "height": 400
+        },
+        {
+          "type": "rod",
+          "height": "auto"
+        }
+      ]
+    }
+  ],
+  "doors": "hinged",
+  "settings": {
+    "edges": {
+      "visible": 1,
+      "hidden": 0
+    },
+    "back": {
+      "enabled": true,
+      "color": "white"
+    },
+    "sides": {
+      "left": true,
+      "right": true
+    },
+    "drawers": {
+      "runner": "quadroV6",
+      "front": "carcass"
+    },
+    "opening": {
+      "type": "push"
+    }
+  }
+}

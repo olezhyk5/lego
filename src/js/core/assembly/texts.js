@@ -63,3 +63,13 @@ export const TWO_PLINTH_STEPS = {
   clips: [msg('assembly.clips.title'), msg('assembly.clips.screwBoth')],
   plinth: [msg('assembly.plinth.titleBoth'), msg('assembly.plinth.clipBoth')],
 };
+
+// Замість STEPS, коли фасади без ручок (push-to-open)
+export const PUSH_STEPS = {
+  drawerFronts: [
+    msg('assembly.drawerFronts.titlePush'),
+    msg('assembly.drawerFronts.gap'),
+    msg('assembly.drawerFronts.screwPush'),
+  ],
+  doors: [msg('assembly.doors.title'), msg('assembly.doors.hingesPush'), msg('assembly.doors.adjust')],
+};

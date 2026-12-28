@@ -1,6 +1,7 @@
 import { geometryBuilder } from '../../common/geometry-builder.js';
 import { addCarcassGeometry, addCarcassLegs } from '../../common/carcass.js';
 import { addDoorGeometry } from '../../common/doors.js';
+import { isPush } from '../../common/opening.js';
 import { addSideFeetGeometry } from '../../common/side-feet.js';
 import { addZoneGeometry, addDividersGeometry, addDrawerBackGeometry } from '../../common/sections.js';
 
@@ -14,6 +15,6 @@ export function modelGeometry(s, L) {
   addDividersGeometry(G, L, D);
   L.secs.forEach(c => c.zones.forEach(z => addZoneGeometry(G, c, z, D, s.D)));
   addDrawerBackGeometry(G, L);
-  addDoorGeometry(G, L.doors, s.D);
+  addDoorGeometry(G, L.doors, s.D, isPush(s));
   return G.result();
 }

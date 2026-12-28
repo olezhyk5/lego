@@ -69,8 +69,13 @@ describe('partsList — пресет «Кухня 1,8 м»', () => {
       // дно 538 × 500: 2 × (538 + 500) / 100 = 20,76 → 21 на шухляду × 4
       { key: 'part.drawerBottomScrew', size: { key: 'itemSize.drawerBottomScrew' }, q: 84 },
       { key: 'part.drawerFrontScrew', size: { key: 'itemSize.drawerFrontScrew' }, q: 16 }, // 4 на фасад × 4
+      // ручки й гвинти по 2 на ручку: шухляди — довші; двері — по 2 накладні петлі з планкою й 4 шурупами
       { key: 'part.handle', size: { key: 'itemSize.handle' }, q: 8 }, // 4 шухляди + 4 двері
-      { key: 'part.hinge', size: { key: 'itemSize.hinge' }, q: 8 }, // по 2 на двері
+      { key: 'part.handleScrew', size: { key: 'itemSize.handleScrewLong' }, q: 8 },
+      { key: 'part.hinge', size: { key: 'itemSize.hingeOverlay' }, q: 8 },
+      { key: 'part.hingePlate', size: { key: 'itemSize.hingePlate' }, q: 8 },
+      { key: 'part.hingeScrew', size: { key: 'itemSize.hingeScrew' }, q: 32 },
+      { key: 'part.handleScrew', size: { key: 'itemSize.handleScrew' }, q: 8 },
       { key: 'part.sink', size: { key: 'itemSize.sink', params: { w: 600 } }, q: 1 },
       { key: 'part.leg', size: { key: 'itemSize.leg', params: { h: 100 } }, q: 12 }, // модулі по 600: 2 ряди × 2 ніжки × 3 модулі
       { key: 'part.legScrew', size: { key: 'itemSize.legScrew' }, q: 48 }, // 4 × 12
@@ -125,6 +130,7 @@ describe('посудомийка (пресети її не містять)', () 
   it('фурнітура: ручка й техніка без петель; ніжки лише під відкритим модулем', () => {
     expect(P.items).toEqual([
       { key: 'part.handle', size: { key: 'itemSize.handle' }, q: 1 },
+      { key: 'part.handleScrew', size: { key: 'itemSize.handleScrew' }, q: 2 },
       { key: 'part.dishwasher', size: { key: 'itemSize.dishwasher', params: { w: 450 } }, q: 1 },
       { key: 'part.leg', size: { key: 'itemSize.leg', params: { h: 100 } }, q: 4 }, // 2 ряди × 2 ніжки
       { key: 'part.legScrew', size: { key: 'itemSize.legScrew' }, q: 16 }, // 4 × 4

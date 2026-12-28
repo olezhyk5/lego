@@ -44,7 +44,7 @@ describe('renderReport', () => {
       .slice(1)
       .map(tr => [tr.querySelector('td:nth-child(2)')?.textContent, tr.querySelector('td:last-child').textContent]);
     expect(holes).toContainEqual(['Боковина шухляди', '6']); // 2 конфірмати × 2 стінки + 2 у дно (довжина 364)
-    expect(holes).toContainEqual(['Передня стінка шухляди', '8']); // 4 конфірмати + 4 шурупи фасаду
+    expect(holes).toContainEqual(['Передня стінка шухляди', '10']); // 4 конфірмати + 4 шурупи фасаду + 2 гвинти ручки
     expect(holes).toContainEqual(['Дно шухляди', '8']); // 2 конфірмати × 2 торці + 2 фіксатори × 2 шурупи
     expect(holes).toContainEqual(['Задня стінка шухляди', '6']); // 4 конфірмати + 2 під гачки напрямних
     // кришка й дно на мініфіксах: по 2 мініфікси + 2 шканти на стик; у боковині — 2 × 4 отворів + 2 під ніжки + 2 шканти цоколя,

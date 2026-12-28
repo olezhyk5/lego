@@ -1,6 +1,13 @@
 import { settingsOf, compactSettings } from '../core/settings.js';
 import { t } from '../i18n/index.js';
-import { settingsDialog, edgesSettings, backSettings, sidesSettings, drawersSettings } from './templates/settings.js';
+import {
+  settingsDialog,
+  edgesSettings,
+  backSettings,
+  sidesSettings,
+  drawersSettings,
+  openingSettings,
+} from './templates/settings.js';
 
 // Попап «Налаштування конфігуратора» (кнопка в тулбарі): ліворуч розділи, праворуч опції розділу.
 // Налаштування — частина проєкту (поле settings, core/settings.js): зберігаються з ним у файл і сховище.
@@ -40,6 +47,12 @@ export const SECTIONS = [
     read: body => ({
       drawers: { runner: fieldOf(body, 'runner').value, front: fieldOf(body, 'frontColor').value },
     }),
+  },
+  {
+    id: 'opening',
+    titleKey: 'settings.opening',
+    body: openingSettings,
+    read: body => ({ opening: { type: fieldOf(body, 'openingType').value } }),
   },
 ];
 

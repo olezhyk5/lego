@@ -49,3 +49,6 @@ export const DEFAULT_CORNER = {
   lShape: { type: 'lShape', a: 900, b: 900, count: 1 },
 };
 export const MAX_WALLS = 3; // Пряма, Г- і П-подібна кухня
+
+// Двері зони пенала («Полиці», «Порожньо»): разом із зоною вище або без дверей; немає поля — власні двері
+export const TALL_ZONE_DOORS = ['up', 'none'];

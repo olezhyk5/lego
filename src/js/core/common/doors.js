@@ -1,6 +1,7 @@
 import { T, GAP } from '../../config/constants.js';
 import { round } from '../../utils/helpers.js';
 import { msg } from './msg.js';
+import { addHandleParts, addHandleBores, HANDLE_LEN } from './opening.js';
 
 // Розпашні двері секцій (core/common/sections.js) і накладні фасади шухляд поруч із ними. Двері або на весь
 // виріб (doors: 'hinged' — двері кожної секції стоять над і під її рядами шухляд), або на окремі зони
@@ -54,6 +55,12 @@ export const hingesFor = h => (h <= 1000 ? 2 : h <= 1600 ? 3 : h <= 2200 ? 4 : 5
 // Спосіб встановлення петлі: двері поверх боковини, ділять перегородку із сусідніми, всередині боковин.
 // Значення — ключ розміру фурнітури part.hinge у словнику (itemSize.*)
 const HINGE_SIZES = { overlay: 'itemSize.hingeOverlay', half: 'itemSize.hingeHalf', inset: 'itemSize.hingeInset' };
+// push-to-open: петлі без пружини (двері відштовхує штовхач)
+const PUSH_HINGE_SIZES = {
+  overlay: 'itemSize.hingeOverlayPush',
+  half: 'itemSize.hingeHalfPush',
+  inset: 'itemSize.hingeInsetPush',
+};
 
 // Від боковини до накладних дверей: за TB = 6 планка 0 мм дає накладання 17 (18 - 17), напівнакладна — 7,5
 const OVERLAY_EDGE = 1;
@@ -68,6 +75,15 @@ const PLATE_STEP = 32;
 const INSET_PLATE_BACK = T + 1.5;
 export const HINGE_SCREWS = 4; // 2 у чашку й 2 у планку
 
+// Розміри петлі, потрібні лише для моделі, мм: фланець чашки (радіус і товщина), планка, плече й ланка на дверях
+const HINGE_MODEL = {
+  flange: 20,
+  t: 2,
+  plate: { w: 6, h: 44, d: 24 },
+  arm: { w: 8, h: 14 },
+  link: { w: 14, h: 14, d: 10 },
+};
+
 const HINGE_FROM_END = 100; // крайні петлі від верху й низу дверей
 const HINGE_CLEAR = 40; // від осі петлі до полиці чи осі петлі сусідніх дверей на тій самій перегородці
 const HINGE_NUDGE = 8;
@@ -75,8 +91,9 @@ const HINGE_MAX_NUDGE = 96;
 
 /**
  * @typedef {{ x: number, y: number, w: number, h: number, side: 'left' | 'right',
- *   mount: keyof typeof HINGE_SIZES, hinges: number[], wall?: { x: number, front: number } }} Door
- * hinges — висоти петель; wall — площина боковини чи перегородки під планки та її передній край (z)
+ *   mount: keyof typeof HINGE_SIZES, hinges: number[], wall?: { x: number, front: number }, cup?: number }} Door
+ * hinges — висоти петель; wall — площина боковини чи перегородки під планки та її передній край (z);
+ * cup — відстань від краю дверей до чашки (TB), якщо не типова для способу встановлення
  */
 
 // Низ і верх кожної полиці секції, об які вперлася б петля
@@ -100,7 +117,7 @@ function shelfSpans(c) {
  * @param {number[]} taken
  * @returns {{ ys: number[], blocked: boolean }}
  */
-function hingeLevels({ y, h }, spans, taken) {
+export function hingeLevels({ y, h }, spans, taken) {
   const n = hingesFor(h);
   const end = Math.min(HINGE_FROM_END, h / 4);
   const free = q =>
@@ -239,47 +256,110 @@ export function hingedDoors(secs, o, warns) {
 }
 
 /**
- * Двері, петлі (за способом встановлення), планки, шурупи петель і ручки в специфікацію
+ * Петлі (за способом встановлення), планки й шурупи петель
  * @param {import('./parts-builder.js').PartsBuilder} P
- * @param {Door[]} doors
+ * @param {{ mount: Door['mount'], count: number }[]} hinged петлі кожних дверей
+ * @param {boolean} [push] push-to-open: петлі без пружини й штовхач на кожні двері
  */
-export function addDoorParts(P, doors) {
-  doors.forEach(d => P.panel('part.door', d.w, d.h, 1));
-  doors.forEach(d => P.item('part.hinge', msg(HINGE_SIZES[d.mount]), d.hinges.length));
-  const hinges = doors.reduce((n, d) => n + d.hinges.length, 0);
+export function addHingeParts(P, hinged, push = false) {
+  const sizes = push ? PUSH_HINGE_SIZES : HINGE_SIZES;
+  hinged.forEach(h => P.item('part.hinge', msg(sizes[h.mount]), h.count));
+  const hinges = hinged.reduce((n, h) => n + h.count, 0);
   P.item('part.hingePlate', msg('itemSize.hingePlate'), hinges);
   P.item('part.hingeScrew', msg('itemSize.hingeScrew'), hinges * HINGE_SCREWS);
-  P.item('part.handle', msg('itemSize.handle'), doors.length);
+  if (push) P.item('part.pushLatch', msg('itemSize.pushLatch'), hinged.length);
+}
+
+/**
+ * Двері, петлі й ручки (чи штовхачі) в специфікацію
+ * @param {import('./parts-builder.js').PartsBuilder} P
+ * @param {Door[]} doors
+ * @param {boolean} [push]
+ */
+export function addDoorParts(P, doors, push = false) {
+  doors.forEach(d => P.panel('part.door', d.w, d.h, 1));
+  addHingeParts(
+    P,
+    doors.map(d => ({ mount: d.mount, count: d.hinges.length })),
+    push,
+  );
+  if (!push) addHandleParts(P, doors.length);
 }
 
 // Кут відчинення дверей у моделі, градуси (клік відчиняє на 90% — viewer/moves.js)
-const OPEN_ANGLE = 100;
+export const OPEN_ANGLE = 100;
 // Розміри ручки дверей, потрібні лише для моделі, мм
-const HANDLE = { w: 12, h: 160, d: 18, inset: 40, y: 1050, edge: 100 };
+const HANDLE = { w: 12, h: HANDLE_LEN, d: 18, inset: 40, y: 1050, edge: 100 };
 
 /**
  * Двері з ручками в модель
  * @param {import('./geometry-builder.js').GeometryBuilder} G
  * @param {Door[]} doors
  * @param {number} front передня площина дверей
+ * @param {boolean} [push] без ручок
  */
-export function addDoorGeometry(G, doors, front) {
+export function addDoorGeometry(G, doors, front, push = false) {
   doors.forEach(d => {
     // петлі — по передньому краю дверей з боку side
     const left = d.side === 'left';
     const swing = { x: left ? d.x : d.x + d.w, z: front, angle: left ? -OPEN_ANGLE : OPEN_ANGLE };
-    G.swinging(swing, () => addDoor(G, d, front));
+    G.swinging(swing, () => {
+      addDoor(G, d, front, push);
+      addHingeCups(G, d, front);
+    });
+    addHingeArms(G, d, front);
     addHingeBores(G, d, front);
   });
 }
 
-/** @type {(G: import('./geometry-builder.js').GeometryBuilder, d: Door, front: number) => void} */
-function addDoor(G, d, front) {
+/** @type {(G: import('./geometry-builder.js').GeometryBuilder, d: Door, front: number, push: boolean) => void} */
+function addDoor(G, d, front, push) {
   G.panel('part.door', 'wood', d.x, d.y, front - T, d.w, d.h, T);
+  if (push) return;
   // ручка — з боку, протилежного петлям, на зручній висоті в межах дверей
   const x = d.side === 'left' ? d.x + d.w - HANDLE.inset - HANDLE.w : d.x + HANDLE.inset;
   const mid = Math.min(Math.max(HANDLE.y, d.y + HANDLE.edge), d.y + d.h - HANDLE.edge);
   G.hardware('part.handle', 'handle', x, mid - HANDLE.h / 2, front, HANDLE.w, HANDLE.h, HANDLE.d);
+  addHandleBores(G, x + HANDLE.w / 2, mid, front - T, true);
+}
+
+// Де стоїть петля дверей: inward — від петель усередину (±1), cupX — вісь чашки, plateZ — вісь шурупів планки
+/** @param {Door} d */
+function hingePlace(d) {
+  const inward = d.side === 'left' ? 1 : -1;
+  const edge = d.side === 'left' ? d.x : d.x + d.w;
+  const cupX = edge + inward * ((d.cup ?? BORE_DISTANCE[d.mount]) + CUP.d / 2);
+  const wall = /** @type {NonNullable<Door['wall']>} */ (d.wall);
+  const plateZ = wall.front - PLATE_FROM_FRONT - (d.mount === 'inset' ? INSET_PLATE_BACK : 0);
+  return { inward, cupX, wall, plateZ };
+}
+
+// Чашка на внутрішній пласті дверей і початок важеля — відчиняються разом з дверима
+/** @type {(G: import('./geometry-builder.js').GeometryBuilder, d: Door, front: number) => void} */
+export function addHingeCups(G, d, front) {
+  const { inward, cupX } = hingePlace(d);
+  const inner = front - T;
+  const { flange, t, link } = HINGE_MODEL;
+  d.hinges.forEach(y => {
+    G.rod('part.hinge', 'steel', cupX, y, inner - t, t, flange, 'z');
+    const x = inward > 0 ? cupX - link.w : cupX;
+    G.hardware('part.hinge', 'steel', x, y - link.h / 2, inner - link.d, link.w, link.h, link.d - t);
+  });
+}
+
+// Монтажна планка на боковині чи перегородці й плече петлі від неї до дверей — нерухомі
+/** @type {(G: import('./geometry-builder.js').GeometryBuilder, d: Door, front: number) => void} */
+export function addHingeArms(G, d, front) {
+  const { inward, wall, plateZ } = hingePlace(d);
+  const { plate, arm } = HINGE_MODEL;
+  // деталь на відстані from від пласті стінки, товщиною w, убік inward
+  const x = (from, w) => (inward > 0 ? wall.x + from : wall.x - from - w);
+  d.hinges.forEach(y => {
+    const at = plateZ - plate.d / 2;
+    G.hardware('part.hingePlate', 'steel', x(0, plate.w), y - plate.h / 2, at, plate.w, plate.h, plate.d);
+    const len = front - T - HINGE_MODEL.t - plateZ;
+    G.hardware('part.hinge', 'steel', x(plate.w, arm.w), y - arm.h / 2, plateZ, arm.w, arm.h, len);
+  });
 }
 
 /**
@@ -287,12 +367,8 @@ function addDoor(G, d, front) {
  * чи перегородці
  * @type {(G: import('./geometry-builder.js').GeometryBuilder, d: Door, front: number) => void}
  */
-function addHingeBores(G, d, front) {
-  const inward = d.side === 'left' ? 1 : -1;
-  const edge = d.side === 'left' ? d.x : d.x + d.w;
-  const cupX = edge + inward * (BORE_DISTANCE[d.mount] + CUP.d / 2);
-  const wall = /** @type {NonNullable<Door['wall']>} */ (d.wall);
-  const plateZ = wall.front - PLATE_FROM_FRONT - (d.mount === 'inset' ? INSET_PLATE_BACK : 0);
+export function addHingeBores(G, d, front) {
+  const { inward, cupX, wall, plateZ } = hingePlace(d);
   const onDoor = { z: front - T, axis: /** @type {const} */ ('z'), dir: /** @type {const} */ (1) };
   d.hinges.forEach(y => {
     G.bore({ ...onDoor, x: cupX, y, ...CUP, use: 'hingeCup' });

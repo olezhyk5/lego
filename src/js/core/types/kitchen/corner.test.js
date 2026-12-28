@@ -70,7 +70,7 @@ describe('розміщення стін', () => {
     // кожна шухляда — група на 500 і група середніх частин напрямних на 250 за нею
     const all = modelGeometry(kitchenPreset('cornerL'), computeLayout(kitchenPreset('cornerL'))).moves;
     expect(all.filter(m => m.follow !== undefined).map(m => m.travel)).toEqual(Array(6).fill(250));
-    const moves = all.filter(m => m.follow === undefined);
+    const moves = all.filter(m => m.follow === undefined && !m.swing);
     expect(moves.map(m => m.travel)).toEqual(Array(6).fill(500));
     expect(moves.map(m => m.dir.map(v => v + 0))).toEqual([...Array(3).fill([0, 0, 1]), ...Array(3).fill([-1, 0, 0])]);
   });
@@ -90,7 +90,9 @@ describe('глухий кут', () => {
   });
 
   it('двері 1100 - 560 - 18 - 70 - 2*3 = 446', () => {
-    expect(a.corner.fronts).toEqual([{ key: 'part.door', x: 603, y: 103, w: 446, h: 714 }]);
+    // петлі — на 100 від низу й верху дверей: 103 + 100, 103 + 714 - 100
+    const door = { side: 'left', hinges: [203, 717] };
+    expect(a.corner.fronts).toEqual([{ key: 'part.door', x: 603, y: 103, w: 446, h: 714, door }]);
     expect(L.errs).toEqual([]);
   });
 
@@ -170,7 +172,7 @@ describe('Г-подібний кут', () => {
     const only = withCorner(lShape, []);
     const P = partsList(only, computeLayout(only));
     expect(P.items.find(i => i.key === 'part.handle').q).toBe(2); // модуль першої стіни + кут
-    expect(P.items.find(i => i.key === 'part.hinge').q).toBe(6); // 2 + 2*2
+    expect(P.items.filter(i => i.key === 'part.hinge').map(i => i.q)).toEqual([2, 4]); // модуль + кут 2*2
     expect(P.items.find(i => i.key === 'part.leg').q).toBe(10); // 4 + 6
   });
 

@@ -93,6 +93,11 @@ export function placedBuilder(G, p) {
       };
       G.bore(place(b), alt && place({ ...b, ...alt }));
     },
+    /** @param {{ x: number, z: number, angle: number }} swing @param {() => void} fn */
+    swinging(swing, fn) {
+      const [x, , z] = placePoint(p, [swing.x, 0, swing.z]);
+      G.swinging({ x, z, angle: swing.angle }, fn);
+    },
     /** @param {[number, number, number]} dir @param {number} travel @param {() => void} fn @param {number} [follow] */
     moving(dir, travel, fn, follow) {
       return G.moving(placeDir(p, dir), travel, fn, follow);

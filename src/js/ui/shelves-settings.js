@@ -30,21 +30,3 @@ export function shelvesFields(zone) {
     },
   };
 }
-
-/**
- * Окремий попап кріплень — для зон без дверей зони (пенал кухні)
- * @param {import('./app.js').App} app
- * @param {{ count?: number, mounts?: string[] }} zone зона проєкту
- */
-export function openShelvesSettings({ openModal, update }, zone) {
-  const fields = shelvesFields(zone);
-  openModal({
-    title: t('zone.shelvesSettings'),
-    body: fields.body,
-    onSave: body => {
-      fields.save(body);
-      // структура сайдбару не змінюється; update перераховує звіт і 3D та зберігає проєкт
-      update(false);
-    },
-  });
-}

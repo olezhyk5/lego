@@ -4,6 +4,7 @@ import { addCarcassGeometry, addCarcassLegs } from '../../common/carcass.js';
 import { addSideFeetGeometry } from '../../common/side-feet.js';
 import { addZoneGeometry, addDividersGeometry, addDrawerBackGeometry } from '../../common/sections.js';
 import { addDoorGeometry } from '../../common/doors.js';
+import { isPush } from '../../common/opening.js';
 import { addPulloutRodGeometry } from './pullout-rod.js';
 import { addRodGeometry, rodDepths } from './rod.js';
 
@@ -31,7 +32,7 @@ export function modelGeometry(s, L) {
     }),
   );
   addDrawerBackGeometry(G, L);
-  addDoorGeometry(G, L.doors, s.D);
+  addDoorGeometry(G, L.doors, s.D, isPush(s));
 
   return G.result();
 }

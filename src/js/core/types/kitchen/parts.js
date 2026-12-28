@@ -9,6 +9,9 @@ import { isNiche, isTall, hingesFor } from './base-module.js';
 import { RAIL_W } from './constants.js';
 import { L_SHAPE_LEGS } from './corner-geometry.js';
 import { wallClips } from './clips.js';
+import { addHingeParts } from '../../common/doors.js';
+import { isPush, addHandleParts } from '../../common/opening.js';
+import { isHinged } from './doors.js';
 import { addRemovableShelfParts } from '../../common/removable-shelves.js';
 
 const HANGERS = 2; // навіси на верхній модуль
@@ -19,7 +22,19 @@ const UNDER_WORKTOP = ['a1']; // верх закриває стільниця
 /** @type {import('../../common/edges.js').EdgeSide[]} */
 const HANGING = ['a1', 'b1', 'b2']; // верхній модуль видно знизу
 
-const doorsHinges = fronts => fronts.filter(f => f.key === 'part.door').reduce((n, f) => n + hingesFor(f.h), 0);
+const hingedOf = fronts => fronts.filter(isHinged).map(f => ({ mount: 'overlay', count: f.door.hinges.length }));
+
+// Петлі дверей, ручки (чи штовхачі й механізми) фасадів модуля
+function addFrontHardware(P, fronts, push) {
+  const hinged = hingedOf(fronts);
+  if (hinged.length) addHingeParts(P, hinged, push);
+  const drawers = fronts.filter(f => f.key === 'part.drawerFront').length;
+  const handled = fronts.filter(f => !push || (!isHinged(f) && f.key !== 'part.drawerFront'));
+  const long = push ? 0 : drawers;
+  if (handled.length > long) addHandleParts(P, handled.length - long);
+  if (long) addHandleParts(P, long, { drawer: true });
+  if (push && drawers) P.item('part.drawerPush', msg('itemSize.drawerPush'), drawers);
+}
 
 // Г-подібний модуль: дно й полиці — заготовки з вирізом, царги й задні стінки — по обох стінах
 // Видимі торці дна й полиць — у вирізі, вздовж обох стін: кромку записано на торці заготовки, тож метраж із запасом.
@@ -109,8 +124,7 @@ export function partsList(s, L) {
   L.uppers.forEach(m => addUpperParts(P, m, L.upper));
 
   withFronts.forEach(m => {
-    P.item('part.handle', msg('itemSize.handle'), m.fronts.length);
-    P.item('part.hinge', msg('itemSize.hinge'), doorsHinges(m.fronts));
+    addFrontHardware(P, m.fronts, isPush(s));
     if (m.type === 'sink') P.item('part.sink', msg('itemSize.sink', { w: round(m.w) }), 1);
     if (m.type === 'dishwasher') P.item('part.dishwasher', msg('itemSize.dishwasher', { w: round(m.niche.w) }), 1);
     if (m.type === 'fridge')
@@ -124,12 +138,13 @@ export function partsList(s, L) {
     );
   });
   lShapes.forEach(c => {
-    P.item('part.handle', msg('itemSize.handle'), 1); // дві дверки-книжка — одна ручка
+    // дві дверки-книжка — одна ручка чи штовхач
+    if (isPush(s)) P.item('part.pushLatch', msg('itemSize.pushLatch'), 1);
+    else addHandleParts(P, 1);
     P.item('part.hinge', msg('itemSize.hinge'), 2 * hingesFor(c.doorH));
   });
   L.uppers.forEach(m => {
-    P.item('part.handle', msg('itemSize.handle'), m.fronts.length);
-    P.item('part.hinge', msg('itemSize.hinge'), doorsHinges(m.fronts));
+    addFrontHardware(P, m.fronts, isPush(s));
     if (m.type !== 'gap') P.item('part.hanger', msg('itemSize.hanger'), HANGERS);
   });
   const legs = withFronts.reduce((n, m) => n + legCount(m.legs), 0) + (s.legs > 0 ? lShapes.length * L_SHAPE_LEGS : 0);

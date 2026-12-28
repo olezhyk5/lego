@@ -25,6 +25,7 @@ describe('налаштування проєкту', () => {
       back: { enabled: true, color: 'white' },
       sides: { left: true, right: true },
       drawers: { runner: 'quadroV6', front: 'carcass' },
+      opening: { type: 'handle' },
     });
     expect(settingsOf(presetProject('komod'))).toEqual(DEFAULT_SETTINGS);
   });
@@ -32,12 +33,14 @@ describe('налаштування проєкту', () => {
     const back = { enabled: true, color: 'white' };
     const sides = { left: true, right: true };
     const drawers = { runner: 'quadroV6', front: 'carcass' };
-    expect(compactSettings({ edges: { visible: 1, hidden: 0 }, back, sides, drawers })).toBeUndefined();
-    expect(compactSettings({ edges: { visible: 1, hidden: 0.4 }, back, sides, drawers })).toEqual({
+    const opening = { type: 'handle' };
+    expect(compactSettings({ edges: { visible: 1, hidden: 0 }, back, sides, drawers, opening })).toBeUndefined();
+    expect(compactSettings({ edges: { visible: 1, hidden: 0.4 }, back, sides, drawers, opening })).toEqual({
       edges: { visible: 1, hidden: 0.4 },
       back,
       sides,
       drawers,
+      opening,
     });
   });
   it('settingsOf: розділу немає → значення за замовчуванням, інші розділи не чіпає', () => {
@@ -47,6 +50,7 @@ describe('налаштування проєкту', () => {
       back: { enabled: false, color: 'carcass' },
       sides: { left: true, right: true },
       drawers: { runner: 'quadroV6', front: 'carcass' },
+      opening: { type: 'handle' },
     });
   });
   it.each(['modernSlide3d', 'blum560f'])('прибрана модель напрямних %s читається як Hettich Quadro V6', runner => {

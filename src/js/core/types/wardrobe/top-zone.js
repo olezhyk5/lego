@@ -65,11 +65,12 @@ export function enableTopZone(s, L) {
 }
 
 /**
- * Вимикає зону (змінює s): кожна секція отримує зверху порожню зону тієї ж висоти.
+ * Вимикає зону (змінює s): кожна секція отримує зверху порожню зону тієї ж висоти; двері спільної зони
+ * переходять у ці зони (власні двері кожної).
  * @param {import('../../types.js').Project} s
  */
 export function disableTopZone(s) {
-  const { height } = s.topZone;
+  const { height, door } = s.topZone;
   delete s.topZone;
-  s.sections.forEach(c => c.zones.unshift({ type: 'empty', height }));
+  s.sections.forEach(c => c.zones.unshift(door ? { type: 'empty', height, door: 'own' } : { type: 'empty', height }));
 }

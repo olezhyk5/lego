@@ -1,0 +1,27 @@
+{
+  "version": 2,
+  "type": "wardrobe",
+  "W": 1000,
+  "H": 2000,
+  "D": 600,
+  "plinth": 80,
+  "topZone": {
+    "height": 300
+  },
+  "sections": [
+    {
+      "width": "auto",
+      "zones": [
+        {
+          "type": "empty",
+          "height": "auto"
+        }
+      ]
+    }
+  ],
+  "settings": {
+    "opening": {
+      "type": "magnet"
+    }
+  }
+}

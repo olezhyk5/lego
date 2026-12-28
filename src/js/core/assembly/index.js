@@ -5,7 +5,8 @@ import { projectReport } from '../export.js';
 import { assemblyFrames } from './frames.js';
 import { carcassUnits, carcassOrder } from './units.js';
 import { stepList } from './step-list.js';
-import { STEPS, TWO_PLINTH_STEPS } from './texts.js';
+import { STEPS, TWO_PLINTH_STEPS, PUSH_STEPS } from './texts.js';
+import { isPush } from '../common/opening.js';
 
 // Покрокова інструкція збирання проєкту (docs/assembly-guide.md). Чиста функція: ключі, числа й індекси рядків
 // специфікації та боксів геометрії.
@@ -29,6 +30,9 @@ export function projectAssembly(s, R = projectReport(s)) {
   const under = RUNNER_SPECS[settingsOf(s).drawers.runner].under;
   const S = stepList(G, R.P, rowOf);
   const all = key => S.items(key).reduce((n, i) => n + i.q, 0);
+  // гвинти ручок шухляд довші (крізь фасад і стінку корпусу) — окремий рядок
+  const handleScrews = long =>
+    S.items('part.handleScrew').filter(i => (R.P.items[i.row].size?.key === 'itemSize.handleScrewLong') === long);
   const units = carcassUnits(boxes, joints);
   // дві цокольні планки: спереду задню закриває передня, тож кроки з планками малюються знизу
   const twoPlinths = R.L.carcass?.plinthQ > 1;
@@ -117,7 +121,11 @@ export function projectAssembly(s, R = projectReport(s)) {
   stage('drawerFronts', fronts, {
     show: [...inSample(drawerParts), ...front],
     highlight: front,
-    items: [...S.items('part.drawerFrontScrew'), ...(fronts.length ? S.share('part.handle', drawerHandles) : [])],
+    items: [
+      ...S.items('part.drawerFrontScrew', 'part.drawerPush'),
+      ...(fronts.length ? S.share('part.handle', drawerHandles) : []),
+      ...handleScrews(true),
+    ],
   });
 
   // штанги — фурнітура: на малюнку їх бокси й циліндри виділені всередині корпусу без задньої стінки
@@ -137,8 +145,9 @@ export function projectAssembly(s, R = projectReport(s)) {
   stage('doors', doors, {
     ...(swung.length ? { show: [...whole, ...swung] } : {}),
     items: [
-      ...S.items('part.hinge', 'part.hingePlate', 'part.hingeScrew'),
+      ...S.items('part.hinge', 'part.hingePlate', 'part.hingeScrew', 'part.pushLatch'),
       ...(doorHandles > 0 ? S.share('part.handle', doorHandles) : []),
+      ...handleScrews(false),
     ],
   });
   S.addLeftovers();
@@ -173,7 +182,7 @@ export function projectAssembly(s, R = projectReport(s)) {
   const noScrews = R.P.panels.some(p => p.key === 'part.back') && !R.P.items.some(i => i.key === 'part.backScrew');
   const warnings = [...(noDoors ? [msg('assembly.noDoors')] : []), ...(noScrews ? [msg('assembly.noBackScrews')] : [])];
 
-  const texts = twoPlinths ? { ...STEPS, ...TWO_PLINTH_STEPS } : STEPS;
+  const texts = { ...STEPS, ...(twoPlinths ? TWO_PLINTH_STEPS : {}), ...(isPush(s) ? PUSH_STEPS : {}) };
 
   return {
     size: { W, H, D },

@@ -10,28 +10,52 @@ import { addLShapeGeometry } from './corner-geometry.js';
 import { wallClips } from './clips.js';
 import { placedBuilder } from './walls.js';
 import { RAIL_W, PLINTH_SETBACK } from './constants.js';
+import { addHingeBores, addHingeCups, addHingeArms, OPEN_ANGLE } from '../../common/doors.js';
+import { isPush, addHandleBores, HANDLE_LEN } from '../../common/opening.js';
+import { isHinged, KITCHEN_CUP } from './doors.js';
 
 // Розміри, потрібні лише для моделі (у специфікації їх немає), мм
 const BACK_INSET = 2;
-const HANDLE = { w: 128, h: 12, d: 18, fromTop: 60 };
+const HANDLE = { h: 12, d: 18, fromTop: 60 };
 const DISHWASHER_CLEARANCE = 2; // техніка вужча за нішу з кожного боку
 const FRIDGE_CLEARANCE = 2;
 const APPLIANCE_INSET = 20; // техніка не доходить до задньої стінки
 const APPLIANCE_GLASS = { side: 40, y: 0.15, h: 0.6 }; // скло дверцят техніки: відступ збоку, частки висоти
 
-// Накладні фасади перед корпусом і ручки; шухляди — з корпусом і напрямними
-function addFronts(G, m, innerW, leftX, runner) {
+// Накладні фасади перед корпусом і ручки з отворами під гвинти; двері відчиняються й мають присадку петель,
+// шухляди — з корпусом і напрямними
+function addFronts(G, m, innerW, leftX, runner, push) {
   m.fronts.forEach(f => {
     const drawer = f.key === 'part.drawerFront';
     const add = () => {
       G.panel(f.key, 'front', f.x, f.y, m.depth, f.w, f.h, T);
-      const hw = Math.min(HANDLE.w, f.w * 0.6);
+      // без ручок лишаються двері й шухляди; техніка відкривається за ручку
+      if (push && (drawer || isHinged(f))) return;
+      const hw = Math.min(HANDLE_LEN, f.w - 20);
       const hy = f.handleY ?? (drawer ? f.y + f.h * 0.62 : f.y + f.h - HANDLE.fromTop);
-      G.hardware('part.handle', 'handle', f.x + f.w / 2 - hw / 2, hy, m.depth + T, hw, HANDLE.h, HANDLE.d);
+      const cx = f.x + f.w / 2;
+      G.hardware('part.handle', 'handle', cx - hw / 2, hy, m.depth + T, hw, HANDLE.h, HANDLE.d);
+      addHandleBores(G, cx, hy + HANDLE.h / 2, m.depth);
+      if (drawer) addHandleBores(G, cx, hy + HANDLE.h / 2, m.depth - T);
     };
     if (drawer) addDrawerGeometry(G, drawerBox(innerW, f.h, m.depth, runner), leftX, f.y, m.depth, add);
+    else if (f.door) addKitchenDoor(G, m, f, add);
     else add();
   });
+}
+
+// Двері: відчиняються навколо петель; планки — на боковині власного модуля з того ж боку
+function addKitchenDoor(G, m, f, add) {
+  const left = f.door.side === 'left';
+  const front = m.depth + T;
+  const wall = { x: left ? m.x + T : m.x + m.w - T, front: m.depth };
+  const door = { ...f, ...f.door, mount: 'overlay', cup: KITCHEN_CUP, wall };
+  G.swinging({ x: left ? f.x : f.x + f.w, z: front, angle: left ? -OPEN_ANGLE : OPEN_ANGLE }, () => {
+    add();
+    addHingeCups(G, door, front);
+  });
+  addHingeArms(G, door, front);
+  addHingeBores(G, door, front);
 }
 
 function addBack(G, m) {
@@ -98,12 +122,12 @@ function addModule(G, s, L, m, holes) {
   m.removableShelves?.forEach(y =>
     addRemovableShelfGeometry(G, { x: m.x + T, y, w: inner, depth: m.depth - SHELF_SETBACK }),
   );
-  addFronts(G, m, inner, m.x + T, runnerOf(s));
+  addFronts(G, m, inner, m.x + T, runnerOf(s), isPush(s));
   if (m.legs.length) addLegs(G, s, m);
   if (m.type === 'sink') holes.push(addSinkGeometry(G, { x: m.x, w: m.w, y: yTop + L.worktopSpec.t, D: s.D, H: s.H }));
 }
 
-function addUpper(G, L, m) {
+function addUpper(G, s, L, m) {
   if (m.type === 'gap') return;
   const { H, D } = L.upper;
   const { x, y0 } = m;
@@ -113,7 +137,7 @@ function addUpper(G, L, m) {
   G.panel('part.bottom', 'wood', x + T, y0, 0, inner, T, D);
   G.panel('part.top', 'wood', x + T, y0 + H - T, 0, inner, T, D);
   m.shelves.forEach(y => G.panel('part.shelf', 'shelf', x + T, y, 0, inner, T, D - SHELF_SETBACK));
-  addFronts(G, m, inner, x + T);
+  addFronts(G, m, inner, x + T, runnerOf(s), isPush(s));
   addBack(G, m);
 }
 
@@ -122,7 +146,7 @@ function addCorner(G, s, c) {
   addCabinet(G, s, c);
   const inner = c.w - 2 * T;
   c.shelves.forEach(y => G.panel('part.shelf', 'shelf', c.x + T, y, 0, inner, T, s.D - SHELF_SETBACK));
-  addFronts(G, c, inner, c.x + T, runnerOf(s));
+  addFronts(G, c, inner, c.x + T, runnerOf(s), isPush(s));
   if (c.legs.length) addLegs(G, s, c);
   c.fillers.forEach(f => G.panel('part.filler', 'front', f.x, c.y0, f.z, f.w, s.H, f.d));
 }
@@ -136,7 +160,7 @@ export function modelGeometry(s, L) {
     const holes = []; // вирізи під мийки в стільниці
     wall.modules.forEach(m => addModule(G, s, L, m, holes));
     if (wall.corner) addCorner(G, s, wall.corner);
-    wall.uppers.forEach(m => addUpper(G, L, m));
+    wall.uppers.forEach(m => addUpper(G, s, L, m));
     if (s.legs > 0) {
       const back = depth => depth - PLINTH_SETBACK - T; // задня площина планки
       // вісь передніх ніжок: в усіх модулів вони на однаковій відстані від боків

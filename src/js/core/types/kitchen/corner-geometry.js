@@ -2,9 +2,10 @@ import { T, GAP, SHELF_SETBACK } from '../../../config/constants.js';
 import { thickness } from '../../common/geometry-builder.js';
 import { LEG, legDepths, addLeg } from '../../common/legs.js';
 import { RAIL_W, PLINTH_SETBACK } from './constants.js';
+import { isPush, HANDLE_LEN, HANDLE_SPACING, HANDLE_HOLE_D } from '../../common/opening.js';
 
 const BACK_INSET = 2;
-const HANDLE = { len: 128, h: 12, d: 18, fromTop: 60 };
+const HANDLE = { h: 12, d: 18, fromTop: 60 };
 
 export const L_SHAPE_LEGS = 6;
 
@@ -55,18 +56,19 @@ export function addLShapeGeometry(G, s, c) {
   G.panel('part.back', 'back', x + BACK_INSET, y0 + BACK_INSET, -backT, a - 4, s.H - 4, backT, 'hardboard');
   G.panel('part.back', 'back', end, y0 + BACK_INSET, BACK_INSET, backT, s.H - 4, b - 4, 'hardboard');
   c.doors.forEach(d => G.panel('part.door', 'front', d.x, y0 + GAP, d.z, d.w, c.doorH, d.d));
-  // одна ручка — на другій дверці, біля вільного краю
-  const [, door] = c.doors;
-  const len = Math.min(HANDLE.len, door.d * 0.6);
-  G.hardware(
-    'part.handle',
-    'handle',
-    door.x - HANDLE.d,
-    y0 + GAP + c.doorH - HANDLE.fromTop,
-    door.z + door.d - len - 20,
-    HANDLE.d,
-    HANDLE.h,
-    len,
-  );
+  if (!isPush(s)) addCornerHandle(G, c);
   if (s.legs > 0) lShapeLegs(s, c).forEach(([lx, lz]) => addLeg(G, lx, lz, s.legs));
+}
+
+// Одна ручка на двері-книжку — на другій дверці, біля вільного краю; гвинти — вздовж x
+function addCornerHandle(G, c) {
+  const door = c.doors[1];
+  const len = Math.min(HANDLE_LEN, door.d * 0.6);
+  const y = c.y0 + GAP + c.doorH - HANDLE.fromTop;
+  const z = door.z + door.d - len - 20;
+  G.hardware('part.handle', 'handle', door.x - HANDLE.d, y, z, HANDLE.d, HANDLE.h, len);
+  [-HANDLE_SPACING / 2, HANDLE_SPACING / 2].forEach(k => {
+    const at = { x: door.x + T, y: y + HANDLE.h / 2, z: z + len / 2 + k };
+    G.bore({ ...at, axis: 'x', dir: -1, d: HANDLE_HOLE_D, depth: T, use: 'handle' });
+  });
 }

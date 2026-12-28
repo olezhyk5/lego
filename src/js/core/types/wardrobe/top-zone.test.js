@@ -129,6 +129,13 @@ describe('enableTopZone / disableTopZone', () => {
     expect(types(s)).toEqual([['empty'], ['empty', 'drawers']]);
   });
 
+  it('вимкнення переносить двері спільної зони в порожні зони секцій', () => {
+    const s = withZone();
+    s.topZone.door = 'own';
+    disableTopZone(s);
+    expect(s.sections.map(c => c.zones[0])).toEqual(Array(2).fill({ type: 'empty', height: 400, door: 'own' }));
+  });
+
   it('вимкнення повертає порожні зони', () => {
     const s = presetProject('wardrobe2'); // порожні 350 в обох секціях
     const before = structuredClone(s);

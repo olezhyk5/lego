@@ -4,6 +4,7 @@ import { EDGE_THICKNESSES } from '../../core/settings.js';
 import { BACK_COLORS } from '../../core/common/back.js';
 import { RUNNERS } from '../../core/common/runners.js';
 import { FRONT_COLORS } from '../../core/common/drawer-fronts.js';
+import { OPENINGS } from '../../core/common/opening.js';
 
 // Розмітка попапу «Налаштування конфігуратора»: ліворуч розділи (вкладки), праворуч опції вибраного розділу.
 // Панелі всіх розділів рендеряться одразу, невибрані — hidden: зміни в кількох розділах зберігаються разом.
@@ -95,6 +96,17 @@ export const drawersSettings = settings => `<div class="field-grid">
       ).join('')}</select>
     </label>
   </div>`;
+
+// Розділ «Відкривання»: ручки чи push-to-open для всіх фасадів
+export const openingSettings = settings => `<div class="field-grid">
+    <label class="field">${t('settings.openingType')}
+      <select class="select" data-field="openingType">${OPENINGS.map(
+        id =>
+          `<option value="${id}"${id === settings.opening.type ? ' selected' : ''}>${t(`openingType.${id}`)}</option>`,
+      ).join('')}</select>
+    </label>
+  </div>
+  <p class="hint">${t('settings.openingHint')}</p>`;
 
 // Розділ «Цоколь» (ui/plinth-settings.js): висота основи, втоплення планки й регульовані опори
 export const plinthSettingsForm = ({ height, setback, legs }, max, legsRange) => `<div class="field-grid">

@@ -4,6 +4,7 @@ import { partsBuilder } from '../../common/parts-builder.js';
 import { addCarcassPanels, addBackParts } from '../../common/carcass.js';
 import { msg } from '../../common/msg.js';
 import { addDoorParts } from '../../common/doors.js';
+import { isPush } from '../../common/opening.js';
 import { legCount, addLegParts } from '../../common/legs.js';
 import { addSideFeetParts } from '../../common/side-feet.js';
 import {
@@ -38,7 +39,7 @@ export function partsList(s, L) {
   if (L.legs.length) addLegParts(P, s.plinth, legCount(L.legs), L.legs.length * L.carcass.plinthQ);
   addBackParts(P, s, L.carcass);
   addDrawerBackParts(P, L); // лише без задньої стінки — core/common/back.js
-  addDoorParts(P, L.doors);
+  addDoorParts(P, L.doors, isPush(s));
   return P.result();
 }
 

@@ -68,8 +68,8 @@ describe('modelGeometry — пресет «Шафа 3 секції» на цок
     const handles = byKey(G, 'part.handle');
     expect(handles).toHaveLength(3);
     expect(handles[0].kind).toBe('hardware');
-    // ширина min(600*0.35, 180) = 180, по центру секції: 600 + 300 - 90
-    expect(handles[0]).toMatchObject({ x: 810, z: 600, w: 180, h: 12, d: 18 });
+    // довжина скоби 160 (міжцентрова 128), по центру секції: 600 + 300 - 80
+    expect(handles[0]).toMatchObject({ x: 820, z: 600, w: 160, h: 12, d: 18 });
     expect(handles[0].y).toBeCloseTo(222.52); // 101 + 196*0.62
   });
 

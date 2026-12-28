@@ -10,6 +10,7 @@ import { layoutFridge } from './fridge.js';
 import { layoutUppers, upperOf } from './upper.js';
 import { layoutCorner, cornerPass } from './corner.js';
 import { runsOf, placements, placeRect } from './walls.js';
+import { hangDoors } from './doors.js';
 
 export { drawerFront, moduleCount, legColumns, isNiche, isTall } from './base-module.js';
 export { upperOf } from './upper.js';
@@ -135,7 +136,7 @@ export function computeLayout(s) {
                 freeR: i === run.modules.length - 1 && !nextCorner,
               });
       x += out.w;
-      return out;
+      return hangDoors(out, { name: msg('module.name', { n: no }), warns });
     });
     const corner = nextCorner
       ? layoutCorner(s, nextCorner, {
@@ -147,6 +148,8 @@ export function computeLayout(s) {
           warns,
         })
       : null;
+    // двері-книжка Г-подібного кута fronts не мають
+    if (corner?.type === 'blind') hangDoors(corner, { name: msg('corner.name', { n: corners }), warns });
     const end = corner ? x + corner.len : x;
     const parts = { modules, corner, start, end, prevCorner, first: k === 0, last: k === runs.length - 1 };
     const worktops = worktopsOf(parts, wt);
@@ -164,6 +167,9 @@ export function computeLayout(s) {
       errs,
       warns,
     });
+    uppers.forEach((m, i) =>
+      hangDoors(m, { name: msg('module.upperName', { n: state.uppers - uppers.length + i + 1 }), warns }),
+    );
     const wall = { k, modules, corner, uppers, worktops, plinths: plinthsOf(parts, s), start, end };
     return { ...wall, extent: extentOf(wall) };
   });
