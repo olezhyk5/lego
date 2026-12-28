@@ -13,7 +13,7 @@ export function modelGeometry(s, L) {
   addSideFeetGeometry(G, L.shell, L.carcass);
   if (L.legs.length) addCarcassLegs(G, L.shell, L.carcass, L.legs);
   addDividersGeometry(G, L, D);
-  L.secs.forEach(c => c.zones.forEach(z => addZoneGeometry(G, c, z, D, s.D)));
+  L.secs.forEach(c => c.zones.forEach(z => addZoneGeometry(G, c, z, D)));
   addDrawerBackGeometry(G, L);
   addDoorGeometry(G, L.doors, s.D, isPush(s));
   return G.result();

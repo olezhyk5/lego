@@ -100,6 +100,10 @@
       "required": ["type", "height"],
       "additionalProperties": false,
       "properties": {
+        "overlay": {
+          "type": "boolean",
+          "description": "Накладні фасади шухляд (як двері); немає — вкладні. Діє в зоні drawers, коли doors не задано."
+        },
         "door": {
           "enum": ["own", "up"],
           "description": "Розпашні двері зони: own — власні, up — одні двері разом із зоною вище. Немає — без дверей; у зоні drawers не враховується."

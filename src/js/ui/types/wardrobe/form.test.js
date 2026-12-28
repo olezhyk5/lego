@@ -79,9 +79,9 @@ describe('форма шафи', () => {
     expect(zone.rodColor).toBeUndefined();
   });
 
-  it('шестерня є в усіх зонах, крім шухляд, перед «Вище», і відкриває попап', () => {
+  it('шестерня є в усіх зонах, перед «Вище», і відкриває попап', () => {
     const zones = store.state.sections.flatMap(s => s.zones);
-    expect($$('[data-act="zSettings"]')).toHaveLength(zones.filter(z => z.type !== 'drawers').length);
+    expect($$('[data-act="zSettings"]')).toHaveLength(zones.length);
     const btn = $$('[title="Налаштування полиць"]')[0];
     expect(btn.nextElementSibling.dataset.act).toBe('zUp');
 
@@ -361,6 +361,23 @@ describe('двері зони у формі шафи', () => {
     typeInto(door(), '', 'change');
     click(ref('modalSubmit'));
     expect(store.state.sections[0].zones[0]).not.toHaveProperty('door');
+  });
+});
+
+describe('фасади шухляд у формі шафи', () => {
+  it('«накладні» пише overlay зони, «вкладні» прибирає', () => {
+    store.state.sections[0].zones[0] = { type: 'drawers', count: 2, height: 'auto' };
+    render();
+    const open = () => click($$('[data-section="0"] [data-zone="0"] [data-act="zSettings"]')[0]);
+    const select = () => ref('modalBody').querySelector('[data-field="zoneFront"]');
+    open();
+    typeInto(select(), 'overlay', 'change');
+    click(ref('modalSubmit'));
+    expect(store.state.sections[0].zones[0].overlay).toBe(true);
+    open();
+    typeInto(select(), 'inset', 'change');
+    click(ref('modalSubmit'));
+    expect(store.state.sections[0].zones[0]).not.toHaveProperty('overlay');
   });
 });
 

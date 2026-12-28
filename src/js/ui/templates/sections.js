@@ -12,14 +12,14 @@ function zoneRow(z, i, j, lz, total, { zoneTypes, countable, zoneSettings }) {
     .map(k => `<option value="${k}"${k === z.type ? ' selected' : ''}>${t('zoneType.' + k)}</option>`)
     .join('');
   const hasCnt = countable.includes(z.type);
-  // шестерня: налаштування виду зони та її двері; у зони шухляд власних дверей немає
-  const gear = zoneSettings[z.type]?.titleKey ?? (z.type === 'drawers' ? null : 'zone.doorSettings');
+  // шестерня: налаштування виду зони та її двері (у шухляд — фасади)
+  const gear = zoneSettings[z.type]?.titleKey ?? 'zone.doorSettings';
   return `<div class="zone" data-zone="${j}">
     <select class="select zone__type" data-field="zType">${opts}</select>
     <input class="input zone__count" data-field="zCount" type="number" min="1" max="20" value="${hasCnt ? z.count || 1 : ''}" ${hasCnt ? '' : 'disabled'} title="${t('zone.countTitle')}">
     <input class="input" data-field="zHeight" inputmode="numeric" placeholder="${t('common.auto')}" value="${isAuto(z.height) ? '' : z.height}" title="${t('zone.heightTitle')}">
     <div class="zone__btns">
-      ${gear ? zoneSettingsBtn(gear) : ''}
+      ${zoneSettingsBtn(gear)}
       ${iconBtn('zUp', 'zone.up', '↑', j === 0)}
       ${iconBtn('zDown', 'zone.down', '↓', j === total - 1)}
       ${iconBtn('zDel', 'zone.delete', '✕', total === 1)}

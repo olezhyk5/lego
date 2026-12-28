@@ -1,5 +1,6 @@
 import { clone } from '../utils/helpers.js';
 import { shelvesFields } from './shelves-settings.js';
+import { drawersFields } from './drawers-settings.js';
 import { openZoneSettings } from './zone-settings.js';
 import { openSectionSettings } from './section-settings.js';
 import { calcMm } from './templates.js';
@@ -64,7 +65,10 @@ function position(el) {
 }
 
 // Налаштування зон спільних видів у попапі (кнопка-шестерня в рядку зони, ui/zone-settings.js)
-const SHARED_SETTINGS = { shelves: { titleKey: 'zone.shelvesSettings', fields: shelvesFields } };
+const SHARED_SETTINGS = {
+  shelves: { titleKey: 'zone.shelvesSettings', fields: shelvesFields },
+  drawers: { titleKey: 'zone.drawersSettings', fields: drawersFields },
+};
 
 /**
  * Підключає секції до форми. kinds — { zoneTypes, countable, zoneSettings? }: види зон типу, ті, що мають кількість,

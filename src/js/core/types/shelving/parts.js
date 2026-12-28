@@ -13,7 +13,7 @@ export function partsList(s, L) {
   const P = partsBuilder();
   addCarcassPanels(P, L.shell, L.carcass);
   P.panel('part.divider', L.secH, L.inD, L.secs.length - 1);
-  L.secs.forEach(c => c.zones.forEach(z => addZoneParts(P, c, z, L.inD, s.D)));
+  L.secs.forEach(c => c.zones.forEach(z => addZoneParts(P, c, z, L.inD)));
   addSideFeetParts(P, s.W);
   if (L.legs.length) addLegParts(P, s.plinth, legCount(L.legs), L.legs.length * L.carcass.plinthQ);
   addBackParts(P, s, L.carcass);

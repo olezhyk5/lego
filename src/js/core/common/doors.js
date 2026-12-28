@@ -1,11 +1,14 @@
 import { T, GAP } from '../../config/constants.js';
 import { round } from '../../utils/helpers.js';
 import { msg } from './msg.js';
+import { frontBounds, covered, OVERLAY_REVEAL } from './overlay-fronts.js';
+export { OVERLAY_REVEAL };
 import { addHandleParts, addHandleBores, HANDLE_LEN } from './opening.js';
 
-// Розпашні двері секцій (core/common/sections.js) і накладні фасади шухляд поруч із ними. Двері або на весь
-// виріб (doors: 'hinged' — двері кожної секції стоять над і під її рядами шухляд), або на окремі зони
-// (поле зони door); сусідні ділять перегородку чи полицю навпіл, між ними — GAP.
+// Розпашні двері секцій (core/common/sections.js) і накладні фасади шухляд. Двері або на весь
+// виріб (doors: 'hinged' — двері кожної секції стоять над і під її рядами шухляд, фасади шухляд накладні), або на
+// окремі зони (поле зони door; фасади шухляд накладні лише в зонах з overlay: true, краї тих і тих —
+// core/common/overlay-fronts.js). Сусідні фасади ділять перегородку чи полицю навпіл, між ними — GAP.
 //
 // Петлі — Blum CLIP top BLUMOTION 110° (71B3550 / 71B3650 / 71B3750) на хрестоподібній планці 0 мм (175H7100).
 // Чашка й шурупи чашки та відстань TB — за технічним листом Blum TD-032. Розміри планки (37 мм від переднього краю,
@@ -36,7 +39,7 @@ export const HINGE_SIDES = ['left', 'right'];
 export function doorMode(s) {
   if (s.doors === 'hinged') return 'all';
   if (s.doors === 'sliding') return null;
-  const zoned = s.sections.some(c => c.zones.some(z => z.door && z.type !== 'drawers'));
+  const zoned = s.sections.some(c => c.zones.some(z => (z.type === 'drawers' ? z.overlay : z.door)));
   return zoned || s.topZone?.door ? 'zones' : null;
 }
 
@@ -65,10 +68,9 @@ const PUSH_HINGE_SIZES = {
   inset: 'itemSize.hingeInsetPush',
 };
 
-// Від боковини до накладних дверей: за TB = 6 планка 0 мм дає накладання 17 (18 - 17), напівнакладна — 7,5
-const OVERLAY_EDGE = 1;
 // Відстань від краю дверей до чашки (TB) за способом встановлення, мм
-const BORE_DISTANCE = { overlay: 6, half: 6, inset: 4 };
+// накладна: за TB = 5 планка 0 мм дає накладання 16 (18 - OVERLAY_REVEAL)
+const BORE_DISTANCE = { overlay: 5, half: 6, inset: 4 };
 const CUP = { d: 35, depth: 13 };
 const CUP_SCREWS = { step: 45, offset: 9.5 }; // крок по висоті й зсув від центра чашки вглиб дверей
 const PILOT = { d: 2.5, depth: 12 };
@@ -167,8 +169,8 @@ function leaves(x0, x1, y0, y1, hinge, mount) {
 }
 
 /**
- * Двері секцій і спільної верхньої зони. Фасади зон шухляд (z.fronts, z.front) замінює на накладні: їхні
- * корпуси шухляд (boxY, boxH) лишаються на місці.
+ * Двері секцій і спільної верхньої зони. Фасади накладних зон шухляд (z.fronts, z.front; усіх — за mode 'all',
+ * інакше з overlay) замінює на накладні: їхні корпуси шухляд (boxY, boxH) лишаються на місці.
  * @param {any[]} secs секції з layoutSections
  * @param {{ W: number, bottomY: number, topY: number, framed: boolean,
  *   inD: number, sideFront: number, mode: 'all' | 'zones', topZone?: { bottom: number, hingeSide?: string } | null,
@@ -181,9 +183,9 @@ function leaves(x0, x1, y0, y1, hinge, mount) {
  */
 export function hingedDoors(secs, o, warns) {
   const { W, bottomY, topY, framed, inD, sideFront, mode, topZone = null, topDoor = false, topHinge } = o;
-  const edge = framed ? T + GAP : OVERLAY_EDGE; // від зовнішньої площини боковини
+  const edge = framed ? T + GAP : OVERLAY_REVEAL; // від зовнішньої площини боковини
   const onSide = framed ? 'inset' : 'overlay';
-  const lo = bottomY + GAP / 2;
+  const lo = bottomY + OVERLAY_REVEAL;
   // верх дверей секцій: під спільною верхньою зоною — половина її полиці
   const hi = topZone ? topZone.bottom - T / 2 - GAP / 2 : topY;
   const last = secs.length - 1;
@@ -206,15 +208,21 @@ export function hingedDoors(secs, o, warns) {
     door.hinges = ys;
   };
 
+  const bounds = { W, edge, framed, hi, bottomY, topZone, topDoor };
+
   secs.forEach((c, i) => {
     const x0 = i === 0 ? edge : c.x - T / 2 + GAP / 2;
     const x1 = i === last ? W - edge : c.x + c.w + T / 2 - GAP / 2;
     const hinge = c.hinge ?? (i === last && i > 0 ? 'right' : 'left');
-    const mount = side => ((side === 'left' ? i === 0 : i === last) ? onSide : 'half');
     const name = msg('section.name', { n: i + 1 });
-    const add = (top, bottom) => {
+    // двері на ширину left…right; shared — боки, де перегородку ділять із сусідніми дверима (петля напівнакладна)
+    const add = (top, bottom, { left = x0, right = x1, sharedLeft = true, sharedRight = true } = {}) => {
       if (top - bottom < 1) return;
-      const added = leaves(x0, x1, bottom, top, hinge, mount);
+      const mount = side => {
+        if (side === 'left' ? i === 0 : i === last) return onSide;
+        return (side === 'left' ? sharedLeft : sharedRight) ? 'half' : 'overlay';
+      };
+      const added = leaves(left, right, bottom, top, hinge, mount);
       if (added[0].h < DOOR_MIN_H) warns.push(msg('check.doorLow', { name, h: round(added[0].h) }));
       if (added[0].h > DOOR_MAX_H) warns.push(msg('check.doorTall', { name, h: round(added[0].h) }));
       if (added[0].w > DOOR_MAX_W) warns.push(msg('check.sectionDoorWide', { name, w: round(added[0].w) }));
@@ -226,29 +234,35 @@ export function hingedDoors(secs, o, warns) {
       doors.push(...added);
     };
 
-    // верх і низ фасаду, що починається чи закінчується зоною j: до середини полиці або до кришки / дна
+    // верх і низ фасаду накладних шухляд за дверима на весь виріб: до середини полиці або до кришки / дна
     const topOf = j => (j === 0 ? hi : c.zones[j].top + (c.zones[j - 1].shelfBelow ? T / 2 : 0) - GAP / 2);
     const bottomOf = j =>
       j === c.zones.length - 1 ? lo : c.zones[j].bottom - (c.zones[j].shelfBelow ? T / 2 : 0) + GAP / 2;
 
     let cursor = hi;
     c.zones.forEach((z, j) => {
-      if (z.type !== 'drawers') return;
-      const top = topOf(j);
-      const bottom = bottomOf(j);
-      if (mode === 'all') add(cursor, top + GAP);
-      cursor = bottom - GAP;
-      const h = (top - bottom - (z.cnt - 1) * GAP) / z.cnt;
-      z.fronts = z.fronts.map((f, k) => ({ ...f, x: x0, w: x1 - x0, y: bottom + (h + GAP) * k, h }));
+      if (z.type !== 'drawers' || (mode !== 'all' && !z.overlay)) return;
+      // на весь виріб сусідні всюди двері, тож фасад — у їхніх межах
+      const b = mode === 'all' ? { x0, x1, top: topOf(j), bottom: bottomOf(j) } : frontBounds(secs, i, j, j, bounds);
+      if (mode === 'all') add(cursor, b.top + GAP);
+      cursor = b.bottom - GAP;
+      const h = (b.top - b.bottom - (z.cnt - 1) * GAP) / z.cnt;
+      z.fronts = z.fronts.map((f, k) => ({ ...f, x: b.x0, w: b.x1 - b.x0, y: b.bottom + (h + GAP) * k, h }));
       z.front = h;
     });
     if (mode === 'all') add(cursor, lo);
-    else doorGroups(c.zones).forEach(([from, to]) => add(topOf(from), bottomOf(to)));
+    else
+      doorGroups(c.zones).forEach(([from, to]) => {
+        const b = frontBounds(secs, i, from, to, bounds);
+        add(b.top, b.bottom, { ...b, left: b.x0, right: b.x1 });
+      });
   });
 
   // верхня зона без перегородок: петлі — лише на боковинах, тож дверей не більше двох
   if (topZone && (mode === 'all' || topDoor)) {
-    const y0 = topZone.bottom - T / 2 + GAP / 2;
+    // під верхніми дверима жодних фасадів — вони перекривають полицю повністю, крім OVERLAY_REVEAL
+    const shared = mode === 'all' || secs.some(c => covered(c.zones[0]));
+    const y0 = shared ? topZone.bottom - T / 2 + GAP / 2 : topZone.bottom - T + OVERLAY_REVEAL;
     const hinge = topHinge ?? 'left';
     const added = leaves(edge, W - edge, y0, topY, hinge, () => onSide);
     if (added.length === 1) topZone.hingeSide = hinge;

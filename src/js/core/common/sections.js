@@ -47,13 +47,16 @@ export function hasShelfBelow(zones, j) {
 /**
  * Ширини секцій і висоти зон + помилки/попередження (у errs / warns).
  * y0 — низ простору секцій (верх дна), secTop — верх (низ кришки або полиці над секціями),
- * inD — глибина наповнення, drawerD — передня площина фасадів шухляд. zoneWarnings({ z, name, h, w, inD }) — перевірки видів зон типу (напр. штанга).
+ * inD — глибина наповнення, drawerD — передня площина накладних фасадів шухляд, insetD — вкладних (між
+ * боковинами); зона шухляд отримує свою (z.drawerD), за overlayAll усі накладні. zoneWarnings({ z, name, h, w, inD }) — перевірки видів зон типу (напр. штанга).
  * @param {{ W: number, sections: any[] }} s
- * @param {{ y0: number, secTop: number, inD: number, drawerD?: number, zoneWarnings?: (zone: any) => any[] }} opts
+ * @param {{ y0: number, secTop: number, inD: number, drawerD?: number, insetD?: number, overlayAll?: boolean,
+ *   zoneWarnings?: (zone: any) => any[] }} opts
  * @param {any[]} errs
  * @param {any[]} warns
  */
-export function layoutSections(s, { y0, secTop, inD, drawerD = inD, zoneWarnings = () => [] }, errs, warns) {
+export function layoutSections(s, opts, errs, warns) {
+  const { y0, secTop, inD, drawerD = inD, insetD = drawerD, overlayAll = false, zoneWarnings = () => [] } = opts;
   const n = s.sections.length;
   const innerW = s.W - 2 * T - Math.max(0, n - 1) * T;
   let fW = 0,
@@ -94,20 +97,21 @@ export function layoutSections(s, { y0, secTop, inD, drawerD = inD, zoneWarnings
       const gapTop = j > 0 && !hasShelfBelow(c.zones, j - 1) ? GAP / 2 : GAP;
       const gapBottom = j < c.zones.length - 1 && !shelfBelow ? GAP / 2 : GAP;
       const front = z.type === 'drawers' ? drawerFront(h, cnt, gapTop + gapBottom) : 0;
+      const zoneD = overlayAll || z.overlay ? drawerD : insetD;
       warns.push(...zoneWarnings({ z, name: zn, h, w, inD }));
       if (z.type === 'drawers') {
         if (front < 100) warns.push(msg('check.drawerSmall', { name: zn, h: round(front) }));
         if (front > 350) warns.push(msg('check.drawerLarge', { name: zn, h: round(front) }));
         if (top > 1300) warns.push(msg('check.drawersHigh', { name: zn, top: round(top) }));
         warns.push(
-          ...drawerWarnings({ name: zn, frontW: w - 2 * GAP, depth: drawerDepth(drawerD), runner: runnerOf(s) }),
+          ...drawerWarnings({ name: zn, frontW: w - 2 * GAP, depth: drawerDepth(zoneD), runner: runnerOf(s) }),
         );
       }
       if (z.type === 'shelves') {
         const gap = (h - cnt * T) / (cnt + 1);
         if (gap < 150) warns.push(msg('check.shelvesTight', { name: zn, gap: round(gap) }));
       }
-      const runner = z.type === 'drawers' ? { runner: runnerOf(s) } : {};
+      const runner = z.type === 'drawers' ? { runner: runnerOf(s), drawerD: zoneD } : {};
       // фасади шухляд між боковинами / перегородками; накладні замість них ставить core/common/doors.js.
       // boxY, boxH — за ними стоїть корпус шухляди
       const fronts =
@@ -141,7 +145,7 @@ export function sectionLegRows(W, secs) {
  * Плити й фурнітура однієї зони спільних видів (і полиця під зоною).
  * @param {import('./parts-builder.js').PartsBuilder} P
  */
-export function addZoneParts(P, c, z, inD, drawerD = inD) {
+export function addZoneParts(P, c, z, inD) {
   if (z.shelfBelow) P.panel('part.zoneShelf', c.w, inD - SHELF_SETBACK, 1);
   if (z.type === 'shelves') {
     const removable = removableCount(z.cnt, z.mounts);
@@ -149,7 +153,7 @@ export function addZoneParts(P, c, z, inD, drawerD = inD) {
     addRemovableShelfParts(P, c.w, inD - SHELF_SETBACK, removable);
   }
   if (z.type === 'drawers') {
-    const box = drawerBox(c.w, z.fronts[0].boxH, drawerD, z.runner);
+    const box = drawerBox(c.w, z.fronts[0].boxH, z.drawerD, z.runner);
     z.fronts.forEach(f => {
       // корпус шухляди не завжди посередині накладного фасаду
       const shift = { x: c.x + c.w / 2 - (f.x + f.w / 2), y: f.boxY - f.y };
@@ -161,10 +165,10 @@ export function addZoneParts(P, c, z, inD, drawerD = inD) {
 }
 
 /**
- * Геометрія однієї зони спільних видів (і полиця під зоною); наповнення — від z = 0 до D, фасади шухляд — до drawerD.
+ * Геометрія однієї зони спільних видів (і полиця під зоною); наповнення — від z = 0 до D, фасади шухляд — до z.drawerD.
  * @param {import('./geometry-builder.js').GeometryBuilder} G
  */
-export function addZoneGeometry(G, c, z, D, drawerD = D) {
+export function addZoneGeometry(G, c, z, D) {
   if (z.shelfBelow) G.panel('part.zoneShelf', 'shelf', c.x, z.bottom - T, 0, c.w, T, D - SHELF_SETBACK);
   if (z.type === 'shelves') {
     const gap = (z.h - z.cnt * T) / (z.cnt + 1);
@@ -178,13 +182,13 @@ export function addZoneGeometry(G, c, z, D, drawerD = D) {
     const frontT = thickness(); // фасад з ДСП, як у специфікації
     const hw = Math.min(HANDLE_LEN, c.w - 20);
     z.fronts.forEach(f => {
-      const box = drawerBox(c.w, f.boxH, drawerD, z.runner);
-      const frontZ = drawerD - frontT;
+      const box = drawerBox(c.w, f.boxH, z.drawerD, z.runner);
+      const frontZ = z.drawerD - frontT;
       addDrawerGeometry(G, box, c.x, f.boxY, frontZ, () => {
         G.panel('part.drawerFront', 'front', f.x, f.y, frontZ, f.w, f.h, frontT);
         const hx = f.x + f.w / 2 - hw / 2;
         const hy = f.y + f.h * 0.62;
-        G.hardware('part.handle', 'handle', hx, hy, drawerD, hw, HANDLE_H, HANDLE_D);
+        G.hardware('part.handle', 'handle', hx, hy, z.drawerD, hw, HANDLE_H, HANDLE_D);
         // гвинти — крізь фасад і передню стінку корпусу шухляди
         const cx = f.x + f.w / 2;
         addHandleBores(G, cx, hy + HANDLE_H / 2, frontZ);
@@ -323,6 +327,9 @@ function normalizeZone(z, i, j, check, { zoneTypes, countable, extraFields }) {
   // кріплення полиць, як і кількість, лишається при зміні виду зони
   const mounts = normalizeMounts(z.mounts, [...path, 'mounts'], check, field('zoneMounts', p), MAX_COUNT);
   if (mounts) out.mounts = mounts;
+  // накладний фасад зони шухляд так само не губиться при зміні виду
+  if (z.overlay !== undefined && check.boolean(z.overlay, [...path, 'overlay'], field('zoneOverlay', p)))
+    out.overlay = z.overlay;
   // двері зони, як і кріплення, лишаються при зміні її виду
   if (z.door !== undefined && check.oneOf(z.door, ZONE_DOORS, [...path, 'door'], field('zoneDoor', p)))
     out.door = z.door;

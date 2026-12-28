@@ -1,7 +1,7 @@
 import { T, GAP } from '../../../config/constants.js';
 import { carcass, plinthZ, rearPlinthFace } from '../../common/carcass.js';
 import { msg } from '../../common/msg.js';
-import { hingedDoors, doorMode, HINGED_RECESS, DEFAULT_HINGED_STYLE } from '../../common/doors.js';
+import { hingedDoors, doorMode, HINGED_RECESS, OVERLAY_REVEAL, DEFAULT_HINGED_STYLE } from '../../common/doors.js';
 import { layoutSections, sectionLegRows } from '../../common/sections.js';
 import { legsLowWarning, legsDepthWarning } from '../../common/legs.js';
 import { SIDE_FOOT_OUT } from '../../common/side-feet.js';
@@ -24,7 +24,9 @@ export function computeLayout(s) {
   const y0 = C.bottomY + T,
     yTop = s.H - C.topT,
     Hin = yTop - y0;
-  const { secs, innerW, secH } = layoutSections(s, { y0, secTop: yTop, inD, drawerD: s.D }, errs, warns);
+  // накладні фасади шухляд — у площині D, вкладні — біля переднього краю боковин
+  const fronts = { drawerD: s.D, insetD: shell.D, overlayAll: mode === 'all' };
+  const { secs, innerW, secH } = layoutSections(s, { y0, secTop: yTop, inD, ...fronts }, errs, warns);
   const legs = C.base === 'legs' && s.plinth > 0 ? sectionLegRows(s.W, secs) : [];
   if (C.base === 'legs') {
     const low = legsLowWarning(s.plinth);
@@ -38,7 +40,7 @@ export function computeLayout(s) {
         {
           W: s.W,
           bottomY: C.bottomY,
-          topY: framed ? s.H - C.topT - GAP : s.H - GAP / 2,
+          topY: framed ? s.H - C.topT - GAP : s.H - OVERLAY_REVEAL,
           framed,
           inD,
           sideFront: shell.D,

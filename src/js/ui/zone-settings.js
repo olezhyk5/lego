@@ -1,12 +1,12 @@
 import { t } from '../i18n/index.js';
 import { ZONE_DOORS } from '../core/common/doors.js';
 
-// Попап налаштувань зони (кнопка-шестерня в рядку зони): поля виду зони (полиці, штанга) і двері зони.
-// Двері зони діють, лише коли двері не задано для всього виробу (doors). Зона шухляд власних дверей не має.
+// Попап налаштувань зони (кнопка-шестерня в рядку зони): поля виду зони (полиці, штанга, шухляди) і двері зони.
+// Двері зони діють, лише коли двері не задано для всього виробу (doors). Зона шухляд власних дверей не має (у неї — вибір фасадів).
 
 /**
  * @typedef {{ body: string, save: (root: Element) => void }} ZoneFields поля виду зони в попапі
- * @typedef {{ titleKey: string, fields: (zone: any) => ZoneFields }} ZoneSettings
+ * @typedef {{ titleKey: string, fields: (zone: any, state: any) => ZoneFields }} ZoneSettings
  */
 
 // «Разом із зоною вище» — лише коли в зоні вище є двері
@@ -32,9 +32,11 @@ function doorField(zone, prev) {
  */
 export function openZoneSettings({ store, openModal, update }, zones, j, own) {
   const zone = zones[j];
-  const fields = own?.fields(zone);
+  const fields = own?.fields(zone, store.state);
   const global = (store.state.doors ?? 'none') !== 'none';
-  const door = global ? `<p class="hint">${t('zone.doorGlobal')}</p>` : doorField(zone, zones[j - 1]);
+  let door = '';
+  if (zone.type !== 'drawers')
+    door = global ? `<p class="hint">${t('zone.doorGlobal')}</p>` : doorField(zone, zones[j - 1]);
   openModal({
     title: t(own?.titleKey ?? 'zone.doorSettings'),
     body: (fields?.body ?? '') + door,

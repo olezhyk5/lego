@@ -2,7 +2,7 @@ import { T, GAP } from '../../../config/constants.js';
 import { round } from '../../../utils/helpers.js';
 import { carcass, plinthZ, rearPlinthFace } from '../../common/carcass.js';
 import { msg } from '../../common/msg.js';
-import { hingedDoors, doorMode } from '../../common/doors.js';
+import { hingedDoors, doorMode, OVERLAY_REVEAL } from '../../common/doors.js';
 import { layoutSections, sectionLegRows, drawerFront, hasShelfBelow } from '../../common/sections.js';
 import { legsLowWarning, legsDepthWarning } from '../../common/legs.js';
 import { SIDE_FOOT_OUT } from '../../common/side-feet.js';
@@ -41,8 +41,9 @@ export function computeLayout(s) {
   // глибина наповнення від задньої площини корпусу
   const recess = s.doors === 'sliding' ? SLIDING_RECESS : hinged ? HINGED_RECESS : 0;
   const inD = s.D - recess;
-  // передня площина фасадів шухляд: за розсувними — з наповненням, інакше — край боковин
+  // передня площина фасадів шухляд: за розсувними — з наповненням; накладних — D, вкладних — край боковин
   const drawerD = s.doors === 'sliding' ? inD : s.D;
+  const insetD = s.doors === 'sliding' ? inD : shell.D;
   const y0 = C.bottomY + T,
     yTop = s.H - C.topT,
     Hin = yTop - y0;
@@ -52,7 +53,7 @@ export function computeLayout(s) {
   const secTop = topZone ? topZone.bottom - T : yTop;
   const { secs, innerW, secH } = layoutSections(
     s,
-    { y0, secTop, inD, drawerD, zoneWarnings: rodWarnings },
+    { y0, secTop, inD, drawerD, insetD, overlayAll: mode === 'all', zoneWarnings: rodWarnings },
     errs,
     warns,
   );
@@ -71,7 +72,7 @@ export function computeLayout(s) {
         {
           W: s.W,
           bottomY: C.bottomY,
-          topY: under ? s.H - C.topT - GAP : s.H - GAP / 2,
+          topY: under ? s.H - C.topT - GAP : s.H - OVERLAY_REVEAL,
           framed,
           inD,
           sideFront: shell.D,
@@ -95,7 +96,6 @@ export function computeLayout(s) {
     secH,
     topZone,
     inD,
-    drawerD,
     carcass: C,
     legs,
     bounds,
