@@ -1,5 +1,6 @@
 import { T, SHELF_SETBACK } from '../../../config/constants.js';
 import { geometryBuilder } from '../../common/geometry-builder.js';
+import { addSpacerGeometry } from '../../common/inner-drawers.js';
 import { addCarcassGeometry, addCarcassLegs } from '../../common/carcass.js';
 import { addSideFeetGeometry } from '../../common/side-feet.js';
 import { addZoneGeometry, addDividersGeometry, addDrawerBackGeometry } from '../../common/sections.js';
@@ -31,6 +32,7 @@ export function modelGeometry(s, L) {
       if (z.type === 'pulloutRod') addPulloutRodGeometry(G, c, z.top, D, z.rodColor);
     }),
   );
+  addSpacerGeometry(G, L, D);
   addDrawerBackGeometry(G, L);
   addDoorGeometry(G, L.doors, s.D, isPush(s));
 

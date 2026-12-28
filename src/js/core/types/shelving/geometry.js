@@ -1,4 +1,5 @@
 import { geometryBuilder } from '../../common/geometry-builder.js';
+import { addSpacerGeometry } from '../../common/inner-drawers.js';
 import { addCarcassGeometry, addCarcassLegs } from '../../common/carcass.js';
 import { addDoorGeometry } from '../../common/doors.js';
 import { isPush } from '../../common/opening.js';
@@ -14,6 +15,7 @@ export function modelGeometry(s, L) {
   if (L.legs.length) addCarcassLegs(G, L.shell, L.carcass, L.legs);
   addDividersGeometry(G, L, D);
   L.secs.forEach(c => c.zones.forEach(z => addZoneGeometry(G, c, z, D)));
+  addSpacerGeometry(G, L, D);
   addDrawerBackGeometry(G, L);
   addDoorGeometry(G, L.doors, s.D, isPush(s));
   return G.result();

@@ -25,6 +25,7 @@ const VISIBLE_SIDES = {
   'part.plinth': [], // між боковинами, під дном
   'part.divider': FRONT,
   'part.topZoneShelf': FRONT,
+  'part.drawerSpacer': FRONT,
   'part.zoneShelf': FRONT,
   'part.shelf': FRONT,
   'part.removableShelf': FRONT,

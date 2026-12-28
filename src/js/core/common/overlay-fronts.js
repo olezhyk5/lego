@@ -6,8 +6,14 @@ import { T, GAP } from '../../config/constants.js';
 
 export const OVERLAY_REVEAL = 2; // від зовнішнього краю плити до краю фасаду, мм
 
+// Фасади шухляд за дверима втоплені від наповнення, щоб ручка не впиралась у двері, мм
+export const INNER_DRAWER_RECESS = 35;
+
+/** Чи сховані шухляди зони за дверима: вкладні фасади й поле door */
+export const isBehindDoor = z => z.type === 'drawers' && !z.overlay && Boolean(z.door);
+
 /** Чи закриває зону накладний фасад: двері або накладні шухляди */
-export const covered = z => Boolean(z && (z.type === 'drawers' ? z.overlay : z.door));
+export const covered = z => Boolean(z && (z.door || (z.type === 'drawers' && z.overlay)));
 
 // Чи є в сусідній секції накладне на висоті bottom…top (полиця між ними й кути теж рахуються)
 export const coveredBeside = (sec, bottom, top) =>

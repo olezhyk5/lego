@@ -17,6 +17,12 @@ import { addHandleParts, addHandleBores, HANDLE_LEN } from './opening.js';
 export const DOOR_MAX_W = 600; // двері ширші — незручні: ставимо двоє, мм
 export const DOOR_MAX_H = 2400; // вищі двері з ДСП веде, мм (погодити з технологом)
 export const DOOR_MIN_H = 200; // у нижчі не стануть дві петлі, мм (погодити з технологом)
+// Межі вибору кількості дверей (поле doorCount): поза ними ставимо інакшу кількість, мм (погодити з технологом)
+export const SINGLE_DOOR_MAX_W = 900; // ширших одних дверей не робимо
+export const DOOR_LEAF_MIN_W = 250; // вужчих дверей із пари не робимо
+
+// Скільки дверей на прорізі (поле doorCount секції чи верхньої зони); немає поля → за шириною (DOOR_MAX_W)
+export const DOOR_COUNTS = [1, 2];
 
 // Тип розпашних дверей: чи видно боковини й кришку (поле проєкту hingedStyle); немає поля → DEFAULT_HINGED_STYLE
 export const HINGED_STYLES = ['visible', 'hidden'];
@@ -39,7 +45,7 @@ export const HINGE_SIDES = ['left', 'right'];
 export function doorMode(s) {
   if (s.doors === 'hinged') return 'all';
   if (s.doors === 'sliding') return null;
-  const zoned = s.sections.some(c => c.zones.some(z => (z.type === 'drawers' ? z.overlay : z.door)));
+  const zoned = s.sections.some(c => c.zones.some(covered));
   return zoned || s.topZone?.door ? 'zones' : null;
 }
 
@@ -47,7 +53,7 @@ export function doorMode(s) {
 function doorGroups(zones) {
   const groups = [];
   zones.forEach((z, j) => {
-    if (!z.door || z.type === 'drawers') return;
+    if (!z.door || (z.type === 'drawers' && z.overlay)) return;
     const prev = groups.at(-1);
     if (z.door === 'up' && prev?.[1] === j - 1) prev[1] = j;
     else groups.push([j, j]);
@@ -96,9 +102,9 @@ const HINGE_MAX_NUDGE = 96;
 
 /**
  * @typedef {{ x: number, y: number, w: number, h: number, side: 'left' | 'right',
- *   mount: keyof typeof HINGE_SIZES, hinges: number[], wall?: { x: number, front: number }, cup?: number }} Door
+ *   mount: keyof typeof HINGE_SIZES, hinges: number[], wall?: { x: number, front: number }, cup?: number, sec?: number }} Door
  * hinges — висоти петель; wall — площина боковини чи перегородки під планки та її передній край (z);
- * cup — відстань від краю дверей до чашки (TB), якщо не типова для способу встановлення
+ * cup — відстань від краю дверей до чашки (TB), якщо не типова для способу встановлення; sec — номер секції
  */
 
 // Низ і верх кожної полиці секції, об які вперлася б петля
@@ -142,7 +148,31 @@ export function hingeLevels({ y, h }, spans, taken) {
   return { ys, blocked };
 }
 
-// Одні або двоє дверей на ширину x0…x1; hinge — сторона петель одних дверей, mount(side) — спосіб їх встановлення
+// Одні або двоє дверей на ширину x0…x1: wanted — вибір користувача. Вибір поза межами не виконується
+// (refused — яка межа завадила).
+/** @returns {{ count: number, refused?: 'one' | 'two' }} */
+function leafCount(width, wanted) {
+  const auto = width > DOOR_MAX_W ? 2 : 1;
+  if (wanted === 1 && width > SINGLE_DOOR_MAX_W) return { count: 2, refused: 'one' };
+  if (wanted === 2 && (width - GAP) / 2 < DOOR_LEAF_MIN_W) return { count: 1, refused: 'two' };
+  return { count: wanted ?? auto };
+}
+
+// Попередження про вибрану кількість дверей; name — секція чи верхня зона, w — ширина дверей
+/**
+ * @param {{ refused?: 'one' | 'two' }} fit
+ * @param {number | undefined} wanted
+ * @param {any} name
+ * @param {number} w
+ */
+function countWarnings(fit, wanted, name, w) {
+  const { refused } = fit;
+  if (refused === 'one') return [msg('check.singleDoorRefused', { name, max: SINGLE_DOOR_MAX_W })];
+  if (refused === 'two') return [msg('check.doubleDoorRefused', { name, min: DOOR_LEAF_MIN_W })];
+  return wanted === 1 && w > DOOR_MAX_W ? [msg('check.singleDoorWide', { name, w: round(w) })] : [];
+}
+
+// Двері на ширину x0…x1; count — 1 або 2, hinge — сторона петель одних дверей, mount(side) — спосіб їх встановлення
 /**
  * @param {number} x0
  * @param {number} x1
@@ -150,10 +180,11 @@ export function hingeLevels({ y, h }, spans, taken) {
  * @param {number} y1
  * @param {'left' | 'right'} hinge
  * @param {(side: 'left' | 'right') => Door['mount']} mount
+ * @param {number} count
  * @returns {Door[]}
  */
-function leaves(x0, x1, y0, y1, hinge, mount) {
-  const two = x1 - x0 > DOOR_MAX_W;
+function leaves(x0, x1, y0, y1, hinge, mount, count) {
+  const two = count === 2;
   const w = two ? (x1 - x0 - GAP) / 2 : x1 - x0;
   /** @type {Door['side'][]} */
   const sides = two ? ['left', 'right'] : [hinge];
@@ -173,16 +204,18 @@ function leaves(x0, x1, y0, y1, hinge, mount) {
  * інакше з overlay) замінює на накладні: їхні корпуси шухляд (boxY, boxH) лишаються на місці.
  * @param {any[]} secs секції з layoutSections
  * @param {{ W: number, bottomY: number, topY: number, framed: boolean,
- *   inD: number, sideFront: number, mode: 'all' | 'zones', topZone?: { bottom: number, hingeSide?: string } | null,
- *   topDoor?: boolean, topHinge?: 'left' | 'right' }} o bottomY — низ дна, topY — верх дверей;
+ *   inD: number, sideFront: number, mode: 'all' | 'zones', topZone?: { bottom: number, hingeSide?: string, hasDoors?: boolean, autoSingle?: boolean } | null,
+ *   topDoor?: boolean, topHinge?: 'left' | 'right', topCount?: number }} o bottomY — низ дна, topY — верх дверей;
  *   framed — двері всередині боковин; inD, sideFront — передні краї перегородок і боковин (z);
- *   mode — doorMode(s), topDoor — двері спільної верхньої зони в режимі 'zones', topHinge — сторона її петель.
- *   Секції й topZone з одинарними дверима отримують hingeSide — сторону їх петель
+ *   mode — doorMode(s), topDoor — двері спільної верхньої зони в режимі 'zones', topHinge — сторона її петель,
+ *   topCount — вибрана кількість її дверей.
+ *   Секції й topZone з дверима отримують hasDoors і autoSingle (за «Авто» є одинарні двері), з одинарними —
+ *   hingeSide, сторону їх петель
  * @param {any[]} warns
  * @returns {Door[]}
  */
 export function hingedDoors(secs, o, warns) {
-  const { W, bottomY, topY, framed, inD, sideFront, mode, topZone = null, topDoor = false, topHinge } = o;
+  const { W, bottomY, topY, framed, inD, sideFront, mode, topZone = null, topDoor = false, topHinge, topCount } = o;
   const edge = framed ? T + GAP : OVERLAY_REVEAL; // від зовнішньої площини боковини
   const onSide = framed ? 'inset' : 'overlay';
   const lo = bottomY + OVERLAY_REVEAL;
@@ -222,12 +255,19 @@ export function hingedDoors(secs, o, warns) {
         if (side === 'left' ? i === 0 : i === last) return onSide;
         return (side === 'left' ? sharedLeft : sharedRight) ? 'half' : 'overlay';
       };
-      const added = leaves(left, right, bottom, top, hinge, mount);
+      const fit = leafCount(right - left, c.doorCount);
+      const added = leaves(left, right, bottom, top, hinge, mount, fit.count);
+      c.hasDoors = true;
+      c.autoSingle ||= right - left <= DOOR_MAX_W;
+      warns.push(...countWarnings(fit, c.doorCount, name, added[0].w));
       if (added[0].h < DOOR_MIN_H) warns.push(msg('check.doorLow', { name, h: round(added[0].h) }));
       if (added[0].h > DOOR_MAX_H) warns.push(msg('check.doorTall', { name, h: round(added[0].h) }));
-      if (added[0].w > DOOR_MAX_W) warns.push(msg('check.sectionDoorWide', { name, w: round(added[0].w) }));
+      // вибрані одні широкі двері мають своє попередження
+      if (added[0].w > DOOR_MAX_W && !(c.doorCount === 1 && added.length === 1))
+        warns.push(msg('check.sectionDoorWide', { name, w: round(added[0].w) }));
       if (added.length === 1) c.hingeSide = hinge;
       added.forEach(d => {
+        d.sec = i;
         d.wall = wallOf(i, d.side);
         place(d, i, shelfSpans(c), name);
       });
@@ -264,9 +304,14 @@ export function hingedDoors(secs, o, warns) {
     const shared = mode === 'all' || secs.some(c => covered(c.zones[0]));
     const y0 = shared ? topZone.bottom - T / 2 + GAP / 2 : topZone.bottom - T + OVERLAY_REVEAL;
     const hinge = topHinge ?? 'left';
-    const added = leaves(edge, W - edge, y0, topY, hinge, () => onSide);
+    const fit = leafCount(W - 2 * edge, topCount);
+    const added = leaves(edge, W - edge, y0, topY, hinge, () => onSide, fit.count);
+    topZone.hasDoors = true;
+    topZone.autoSingle = W - 2 * edge <= DOOR_MAX_W;
+    warns.push(...countWarnings(fit, topCount, msg('sidebar.topZone'), added[0].w));
     if (added.length === 1) topZone.hingeSide = hinge;
-    if (added[0].w > DOOR_MAX_W) warns.push(msg('check.topDoorWide', { w: round(added[0].w) }));
+    if (added[0].w > DOOR_MAX_W && !(topCount === 1 && added.length === 1))
+      warns.push(msg('check.topDoorWide', { w: round(added[0].w) }));
     added.forEach(d => {
       d.wall = { x: d.side === 'left' ? T : W - T, front: sideFront };
       d.hinges = hingeLevels(d, [], []).ys;

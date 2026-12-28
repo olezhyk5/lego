@@ -3,7 +3,7 @@ import { DOOR_TYPES } from '../../../core/types/wardrobe/constants.js';
 import { t } from '../../../i18n/index.js';
 import { round } from '../../../utils/helpers.js';
 import { hingedStyleField } from '../../hinged-style.js';
-import { dimField, hingeOptions } from '../../templates.js';
+import { dimField, hingeOptions, doorCountOptions } from '../../templates.js';
 
 // HTML-шаблони форми шафи. Класи — для стилів, data-атрибути — для JS, тексти — лише через t().
 
@@ -34,6 +34,10 @@ export const mainMarkup = () => `<section class="card">
       <label class="check" data-ref="topZoneDoorBox">
         <input class="check__input" type="checkbox" data-ref="topZoneDoor">
         <span>${t('sidebar.topZoneDoor')}</span>
+      </label>
+      <label class="field" data-ref="topZoneDoorCountBox" hidden>
+        <span>${t('section.doorCount')}</span>
+        <select class="select" data-ref="topZoneDoorCount">${doorCountOptions()}</select>
       </label>
       <label class="field" data-ref="topZoneHingeBox" hidden>
         <span>${t('section.hinge')}</span>

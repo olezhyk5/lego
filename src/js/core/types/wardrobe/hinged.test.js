@@ -272,7 +272,7 @@ describe('двері на окремі зони', () => {
   const front = r => boxes(r.G, 'part.drawerFront')[0];
 
   it('двері поруч не роблять фасади шухляд накладними: вони вкладні, біля краю боковин', () => {
-    const r = withDrawers({ door: 'own' }, { door: 'own' });
+    const r = withDrawers({ door: 'own' }, {});
     expect(boxes(r.G, 'part.door')).toHaveLength(1);
     // між боковинами: 18 + 3, ширина 600 - 2 * 18 - 2 * 3; за прихованими боковинами корпус 600 - 21
     expect(front(r)).toMatchObject({ x: 21, w: 558 });
@@ -407,5 +407,48 @@ describe('сторона петель одинарних дверей', () => {
     const L = computeLayout(s);
     expect(L.topZone.hingeSide).toBe('right');
     expect(L.doors.at(-1).side).toBe('right');
+  });
+});
+
+describe('вибір кількості дверей', () => {
+  // W 1000, одна секція, видимі боковини: двері на 1000 - 2 * (18 + 3) = 958 мм, за «Авто» двоє по (958 - 3) / 2
+  const one = (W, over = {}) =>
+    framed({ W, sections: [{ width: 'auto', zones: [{ type: 'empty', height: 'auto' }] }], ...over });
+  const withCount = (W, doorCount) => {
+    const s = one(W);
+    s.sections[0].doorCount = doorCount;
+    return build(s);
+  };
+  const widths = r => r.L.doors.map(d => d.w);
+  const keys = r => r.L.warns.map(w => w.key);
+
+  it('одні двері ширші за 600 мм — на вибір, з попередженням', () => {
+    const r = withCount(900, 1); // 900 - 42
+    expect(widths(r)).toEqual([858]);
+    expect(keys(r)).toContain('check.singleDoorWide');
+    expect(keys(r)).not.toContain('check.sectionDoorWide');
+  });
+
+  it('понад 900 мм одні двері не ставимо', () => {
+    const r = withCount(1000, 1);
+    expect(widths(r)).toEqual([477.5, 477.5]);
+    expect(keys(r)).toContain('check.singleDoorRefused');
+  });
+
+  it('двоє дверей на вузькій секції', () => {
+    expect(widths(withCount(600, 2))).toEqual([277.5, 277.5]); // (600 - 42 - 3) / 2
+  });
+
+  it('пару вужчу за 250 мм не ставимо', () => {
+    const r = withCount(500, 2); // (500 - 42 - 3) / 2 = 227,5
+    expect(widths(r)).toEqual([458]);
+    expect(keys(r)).toContain('check.doubleDoorRefused');
+  });
+
+  it('верхня зона: одні двері замість двох', () => {
+    const r = build(one(900, { topZone: { height: 300, doorCount: 1 } }));
+    const top = r.L.doors.filter(d => d.sec === undefined);
+    expect(top.map(d => d.w)).toEqual([858]);
+    expect(r.L.topZone.hingeSide).toBe('left');
   });
 });

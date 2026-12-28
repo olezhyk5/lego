@@ -104,7 +104,7 @@ export function initSections(app, kinds) {
     // попап не змінює проєкт: сайдбар не перемальовуємо, щоб фокус повернувся на кнопку
     if (act === 'secSettings') {
       if (reselected) update(false);
-      return openSectionSettings(app, store.state.sections[i], Boolean(layout.secs[i].hingeSide), i);
+      return openSectionSettings(app, store.state.sections[i], layout.secs[i], i);
     }
     if (act === 'zSettings') {
       if (reselected) update(false);

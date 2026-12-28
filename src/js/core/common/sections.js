@@ -20,8 +20,9 @@ import {
   addRemovableShelfParts,
   addRemovableShelfGeometry,
 } from './removable-shelves.js';
-import { ZONE_DOORS, HINGE_SIDES } from './doors.js';
+import { ZONE_DOORS, HINGE_SIDES, DOOR_COUNTS } from './doors.js';
 import { addHandleParts, addHandleBores, HANDLE_LEN } from './opening.js';
+import { isBehindDoor, INNER_DRAWER_RECESS } from './overlay-fronts.js';
 
 // Секції зліва направо із зонами зверху вниз (шафа, стелаж). Спільні види зон — порожня, полиці, шухляди;
 // інші види (штанга тощо) тип додає сам через параметри-обробники. Поля проєкту: W, sections.
@@ -49,7 +50,7 @@ export function hasShelfBelow(zones, j) {
  * y0 — низ простору секцій (верх дна), secTop — верх (низ кришки або полиці над секціями),
  * inD — глибина наповнення, drawerD — передня площина накладних фасадів шухляд, insetD — вкладних (між
  * боковинами); зона шухляд отримує свою (z.drawerD), за overlayAll усі накладні. zoneWarnings({ z, name, h, w, inD }) — перевірки видів зон типу (напр. штанга).
- * @param {{ W: number, sections: any[] }} s
+ * @param {{ W: number, sections: any[], doors?: string }} s
  * @param {{ y0: number, secTop: number, inD: number, drawerD?: number, insetD?: number, overlayAll?: boolean,
  *   zoneWarnings?: (zone: any) => any[] }} opts
  * @param {any[]} errs
@@ -97,15 +98,18 @@ export function layoutSections(s, opts, errs, warns) {
       const gapTop = j > 0 && !hasShelfBelow(c.zones, j - 1) ? GAP / 2 : GAP;
       const gapBottom = j < c.zones.length - 1 && !shelfBelow ? GAP / 2 : GAP;
       const front = z.type === 'drawers' ? drawerFront(h, cnt, gapTop + gapBottom) : 0;
-      const zoneD = overlayAll || z.overlay ? drawerD : insetD;
+      // за дверима: фасад утоплений від наповнення під ручку; ширину й попередження дає fitInnerDrawers
+      const behind = !overlayAll && s.doors !== 'sliding' && isBehindDoor(z);
+      const zoneD = behind ? inD - INNER_DRAWER_RECESS : overlayAll || z.overlay ? drawerD : insetD;
       warns.push(...zoneWarnings({ z, name: zn, h, w, inD }));
       if (z.type === 'drawers') {
         if (front < 100) warns.push(msg('check.drawerSmall', { name: zn, h: round(front) }));
         if (front > 350) warns.push(msg('check.drawerLarge', { name: zn, h: round(front) }));
         if (top > 1300) warns.push(msg('check.drawersHigh', { name: zn, top: round(top) }));
-        warns.push(
-          ...drawerWarnings({ name: zn, frontW: w - 2 * GAP, depth: drawerDepth(zoneD), runner: runnerOf(s) }),
-        );
+        if (!behind)
+          warns.push(
+            ...drawerWarnings({ name: zn, frontW: w - 2 * GAP, depth: drawerDepth(zoneD), runner: runnerOf(s) }),
+          );
       }
       if (z.type === 'shelves') {
         const gap = (h - cnt * T) / (cnt + 1);
@@ -125,7 +129,7 @@ export function layoutSections(s, opts, errs, warns) {
           : {};
       return Object.assign({}, z, { h, top, bottom, cnt, shelfBelow, front, gapBottom }, runner, fronts);
     });
-    const out = { i, x, w, zones, hinge: c.hinge };
+    const out = { i, x, w, zones, hinge: c.hinge, doorCount: c.doorCount };
     x += w + T;
     return out;
   });
@@ -153,10 +157,11 @@ export function addZoneParts(P, c, z, inD) {
     addRemovableShelfParts(P, c.w, inD - SHELF_SETBACK, removable);
   }
   if (z.type === 'drawers') {
-    const box = drawerBox(c.w, z.fronts[0].boxH, z.drawerD, z.runner);
+    const o = z.opening ?? c; // за дверима проріз вужчий за секцію
+    const box = drawerBox(o.w, z.fronts[0].boxH, z.drawerD, z.runner);
     z.fronts.forEach(f => {
       // корпус шухляди не завжди посередині накладного фасаду
-      const shift = { x: c.x + c.w / 2 - (f.x + f.w / 2), y: f.boxY - f.y };
+      const shift = { x: o.x + o.w / 2 - (f.x + f.w / 2), y: f.boxY - f.y };
       P.drilledPanel('part.drawerFront', f.w, f.h, 1, drawerFrontHoles(f.w, box, shift));
     });
     addDrawerParts(P, box, z.cnt);
@@ -180,11 +185,12 @@ export function addZoneGeometry(G, c, z, D) {
   }
   if (z.type === 'drawers') {
     const frontT = thickness(); // фасад з ДСП, як у специфікації
-    const hw = Math.min(HANDLE_LEN, c.w - 20);
+    const o = z.opening ?? c;
+    const hw = Math.min(HANDLE_LEN, o.w - 20);
     z.fronts.forEach(f => {
-      const box = drawerBox(c.w, f.boxH, z.drawerD, z.runner);
+      const box = drawerBox(o.w, f.boxH, z.drawerD, z.runner);
       const frontZ = z.drawerD - frontT;
-      addDrawerGeometry(G, box, c.x, f.boxY, frontZ, () => {
+      addDrawerGeometry(G, box, o.x, f.boxY, frontZ, () => {
         G.panel('part.drawerFront', 'front', f.x, f.y, frontZ, f.w, f.h, frontT);
         const hx = f.x + f.w / 2 - hw / 2;
         const hy = f.y + f.h * 0.62;
@@ -200,7 +206,7 @@ export function addZoneGeometry(G, c, z, D) {
 
 /**
  * Ряди зон шухляд секції: зони шухляд підряд без полиці між ними — один ряд. [{ top, bottom }], мм:
- * верх (низ полиці чи кришки над рядом) і низ (верх полиці чи дна під ним).
+ * верх (низ полиці чи кришки над рядом) і низ (верх полиці чи дна під ним); opening — звужений проріз за дверима.
  */
 export function drawerRuns(c) {
   const runs = [];
@@ -208,7 +214,7 @@ export function drawerRuns(c) {
     if (z.type !== 'drawers') return;
     const prev = c.zones[j - 1];
     if (prev?.type === 'drawers' && !prev.shelfBelow) runs[runs.length - 1].bottom = z.bottom;
-    else runs.push({ top: z.top, bottom: z.bottom });
+    else runs.push({ top: z.top, bottom: z.bottom, ...(z.opening ? { opening: z.opening } : {}) });
   });
   return runs;
 }
@@ -219,7 +225,7 @@ export function drawerRuns(c) {
  * @param {import('./parts-builder.js').PartsBuilder} P
  */
 export function addDrawerBackParts(P, L) {
-  L.secs.forEach(c => drawerRuns(c).forEach(r => P.panel(DRAWER_ZONE_BACK, r.top - r.bottom, c.w, 1)));
+  L.secs.forEach(c => drawerRuns(c).forEach(r => P.panel(DRAWER_ZONE_BACK, r.top - r.bottom, (r.opening ?? c).w, 1)));
 }
 
 /**
@@ -228,7 +234,10 @@ export function addDrawerBackParts(P, L) {
  */
 export function addDrawerBackGeometry(G, L) {
   L.secs.forEach(c =>
-    drawerRuns(c).forEach(r => G.panel(DRAWER_ZONE_BACK, 'wood', c.x, r.bottom, 0, c.w, r.top - r.bottom, T)),
+    drawerRuns(c).forEach(r => {
+      const o = r.opening ?? c;
+      G.panel(DRAWER_ZONE_BACK, 'wood', o.x, r.bottom, 0, o.w, r.top - r.bottom, T);
+    }),
   );
 }
 
@@ -346,6 +355,9 @@ function normalizeSection(c, i, check, kinds) {
   if (check.autoOrNumber(c.width, [...path, 'width'], field('sectionWidth', p), 1, MAX_MM)) out.width = c.width;
   if (c.hinge !== undefined && check.oneOf(c.hinge, HINGE_SIDES, [...path, 'hinge'], field('sectionHinge', p)))
     out.hinge = c.hinge;
+  const countField = field('sectionDoorCount', p);
+  if (c.doorCount !== undefined && check.oneOf(c.doorCount, DOOR_COUNTS, [...path, 'doorCount'], countField))
+    out.doorCount = c.doorCount;
   if (check.array(c.zones, [...path, 'zones'], field('zones', p), 1, MAX_ITEMS))
     out.zones = c.zones.map((z, j) => normalizeZone(z, i, j, check, kinds));
   return out;

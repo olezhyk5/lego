@@ -1,6 +1,7 @@
 import { T, GAP } from '../../../config/constants.js';
 import { carcass, plinthZ, rearPlinthFace } from '../../common/carcass.js';
 import { msg } from '../../common/msg.js';
+import { fitInnerDrawers } from '../../common/inner-drawers.js';
 import { hingedDoors, doorMode, HINGED_RECESS, OVERLAY_REVEAL, DEFAULT_HINGED_STYLE } from '../../common/doors.js';
 import { layoutSections, sectionLegRows } from '../../common/sections.js';
 import { legsLowWarning, legsDepthWarning } from '../../common/legs.js';
@@ -49,6 +50,7 @@ export function computeLayout(s) {
         warns,
       )
     : [];
+  if (mode === 'zones') fitInnerDrawers(s, secs, doors, warns);
   const bounds = { W: s.W, H: s.H, D: s.D };
   return { shell, doors, secs, innerW, Hin, y0, yTop, secH, inD, carcass: C, legs, bounds, errs, warns };
 }

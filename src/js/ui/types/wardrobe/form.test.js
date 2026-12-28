@@ -415,4 +415,23 @@ describe('налаштування секції', () => {
     save();
     expect(store.state.sections[0].hinge).toBe('right');
   });
+
+  it('кількість дверей: «Двоє» вимикає сторону петель, «Авто» прибирає поле', () => {
+    const count = () => ref('modalBody').querySelector('[data-field="secDoorCount"]');
+    open(0);
+    typeInto(count(), '2', 'change');
+    expect(hinge().disabled).toBe(true);
+    typeInto(count(), '1', 'change');
+    expect(hinge().disabled).toBe(false);
+    typeInto(count(), '2', 'change');
+    save();
+    expect(store.state.sections[0].doorCount).toBe(2);
+    render();
+    open(0);
+    expect(count().value).toBe('2');
+    typeInto(count(), '', 'change');
+    expect(hinge().disabled).toBe(false);
+    save();
+    expect(store.state.sections[0]).not.toHaveProperty('doorCount');
+  });
 });

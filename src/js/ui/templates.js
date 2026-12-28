@@ -1,4 +1,4 @@
-import { HINGE_SIDES } from '../core/common/doors.js';
+import { HINGE_SIDES, DOOR_COUNTS } from '../core/common/doors.js';
 import { presetIds, presetType, presetTypes } from '../core/presets.js';
 import { t } from '../i18n/index.js';
 import { round } from '../utils/helpers.js';
@@ -48,6 +48,12 @@ export const iconBtn = (act, titleKey, icon, disabled = false) =>
 export const hingeOptions = value =>
   ['', ...HINGE_SIDES]
     .map(v => `<option value="${v}"${v === (value ?? '') ? ' selected' : ''}>${t(`hingeSide.${v || 'auto'}`)}</option>`)
+    .join('');
+
+// Кількість дверей: value — поле проєкту (немає → «Авто»)
+export const doorCountOptions = value =>
+  ['', ...DOOR_COUNTS]
+    .map(v => `<option value="${v}"${v === (value ?? '') ? ' selected' : ''}>${t(`doorCount.${v || 'auto'}`)}</option>`)
     .join('');
 
 export const calcMm = v => t('common.calcMm', { value: round(v) });

@@ -1,0 +1,43 @@
+{
+  "version": 2,
+  "type": "wardrobe",
+  "W": 1000,
+  "H": 2000,
+  "D": 600,
+  "plinth": 80,
+  "hingedStyle": "visible",
+  "topZone": {
+    "height": 300,
+    "door": true,
+    "doorCount": 1
+  },
+  "sections": [
+    {
+      "width": "auto",
+      "zones": [
+        {
+          "type": "empty",
+          "height": 400,
+          "door": "own"
+        },
+        {
+          "type": "shelves",
+          "count": 2,
+          "height": "auto",
+          "door": "up"
+        }
+      ],
+      "hinge": "right",
+      "doorCount": 3
+    },
+    {
+      "width": "auto",
+      "zones": [
+        {
+          "type": "rod",
+          "height": "auto"
+        }
+      ]
+    }
+  ]
+}

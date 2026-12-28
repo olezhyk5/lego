@@ -29,6 +29,12 @@ export function initTopZone({ store, ref, update }) {
     update(false);
   });
 
+  ref('topZoneDoorCount').addEventListener('change', e => {
+    if (e.target.value) store.state.topZone.doorCount = Number(e.target.value);
+    else delete store.state.topZone.doorCount;
+    update(false);
+  });
+
   ref('topZoneHinge').addEventListener('change', e => {
     if (e.target.value) store.state.topZone.hinge = e.target.value;
     else delete store.state.topZone.hinge;
@@ -40,6 +46,8 @@ export function initTopZone({ store, ref, update }) {
     const { topZone, doors = 'none' } = store.state;
     ref('topZoneDoorBox').hidden = !topZone || doors !== 'none';
     ref('topZoneDoor').checked = !!topZone?.door;
+    ref('topZoneDoorCountBox').hidden = !L.topZone?.hasDoors;
+    ref('topZoneDoorCount').value = topZone?.doorCount ?? '';
     // вибір петель — лише для одинарних дверей
     ref('topZoneHingeBox').hidden = !L.topZone?.hingeSide;
     ref('topZoneHinge').value = topZone?.hinge ?? '';

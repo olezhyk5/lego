@@ -3,7 +3,7 @@ import { ZONE_TYPES, COUNTABLE_ZONES, DOOR_TYPES, HINGED_STYLES } from './consta
 import { runValidation, isPlainObject } from '../../validate.js';
 import { normalizeSections } from '../../common/sections.js';
 import { ROD_COLORS } from './rod.js';
-import { HINGE_SIDES } from '../../common/doors.js';
+import { HINGE_SIDES, DOOR_COUNTS } from '../../common/doors.js';
 
 // Межі навмисно широкі: це перевірка формату, а не конструкції (її робить check.* у layout)
 const MAX_MM = 10000;
@@ -67,6 +67,10 @@ export function normalizeWardrobe(s, check) {
     const hingeField = field('topZoneHinge');
     if (hinge !== undefined && check.oneOf(hinge, HINGE_SIDES, ['topZone', 'hinge'], hingeField) && out.topZone)
       out.topZone.hinge = hinge;
+    const { doorCount } = s.topZone;
+    const countField = field('topZoneDoorCount');
+    if (doorCount !== undefined && check.oneOf(doorCount, DOOR_COUNTS, ['topZone', 'doorCount'], countField))
+      if (out.topZone) out.topZone.doorCount = doorCount;
   }
   const sections = normalizeSections(s.sections, check, {
     zoneTypes: ZONE_TYPES,

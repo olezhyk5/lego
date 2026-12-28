@@ -1,6 +1,7 @@
 import { SHELF_SETBACK } from '../../../config/constants.js';
 import { round } from '../../../utils/helpers.js';
 import { partsBuilder } from '../../common/parts-builder.js';
+import { addSpacerParts } from '../../common/inner-drawers.js';
 import { addCarcassPanels, addBackParts } from '../../common/carcass.js';
 import { msg } from '../../common/msg.js';
 import { addDoorParts } from '../../common/doors.js';
@@ -38,6 +39,7 @@ export function partsList(s, L) {
   addSideFeetParts(P, s.W);
   if (L.legs.length) addLegParts(P, s.plinth, legCount(L.legs), L.legs.length * L.carcass.plinthQ);
   addBackParts(P, s, L.carcass);
+  addSpacerParts(P, L, L.inD);
   addDrawerBackParts(P, L); // лише без задньої стінки — core/common/back.js
   addDoorParts(P, L.doors, isPush(s));
   return P.result();
