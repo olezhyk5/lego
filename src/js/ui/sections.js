@@ -127,6 +127,8 @@ export function initSections(app, kinds) {
     if (f === 'zHeight') sec.zones[j].height = v === '' ? 'auto' : parseFloat(v) || 0;
     if (f === 'zCount') sec.zones[j].count = Math.max(1, Math.min(20, parseInt(v) || 1));
     update(false);
+    // update() зменшив ширину до межі типу (core/limits.js) — поле показує її, фокус лишається
+    if (f === 'secWidth' && parseFloat(v) > sec.width) e.target.value = sec.width;
   });
 
   box.addEventListener('change', e => {

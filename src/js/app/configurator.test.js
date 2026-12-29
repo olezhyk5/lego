@@ -260,3 +260,32 @@ describe('вбудовування в окремі блоки: presets, preset, 
     expect(ref(mount({ storage: undefined, storageKey: 'komod' }).root, 'W').value).toBe('1100');
   });
 });
+
+describe('ліміт висоти шафи', () => {
+  it('введене понад 2750 зменшується з попередженням', () => {
+    const { root, inst } = mount();
+    typeInto(ref(root, 'H'), '3000');
+    expect(inst.getProject().H).toBe(2750);
+    expect(ref(root, 'H').value).toBe('2750');
+    expect(ref(root, 'toast').textContent).toBe('Максимальна висота — 2750 мм, значення зменшено');
+  });
+
+  it('те саме для проєкту, відкритого ззовні', () => {
+    const { inst } = mount();
+    expect(inst.loadProject({ ...inst.getProject(), H: 2900 })).toEqual({ ok: true });
+    expect(inst.getProject().H).toBe(2750);
+  });
+});
+
+describe('ліміт ширини секції', () => {
+  it('введене понад 1000 зменшується з попередженням', () => {
+    const { root, inst } = mount();
+    const input = () => root.querySelector('[data-field="secWidth"]');
+    const field = input();
+    typeInto(field, '1500');
+    expect(inst.getProject().sections[0].width).toBe(1000);
+    expect(input()).toBe(field); // форма не перемальовується, фокус лишається
+    expect(field.value).toBe('1000');
+    expect(ref(root, 'toast').textContent).toContain('Максимальна ширина секції — 1000 мм');
+  });
+});

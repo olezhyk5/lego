@@ -18,7 +18,7 @@
  *   setEdgeHighlight: (on: boolean) => void,
  *   setShowHoles: (on: boolean) => void,
  *   openModal: (options: import('./modal.js').ModalOptions) => void,
- *   toast: (msg: string) => void,
+ *   toast: (msg: string, ms?: number) => void,
  *   viewer: any,
  * }} App
  *   uid — префікс id для ARIA (aria-controls тощо), унікальний для екземпляра

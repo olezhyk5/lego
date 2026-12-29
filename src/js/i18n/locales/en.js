@@ -750,6 +750,11 @@ export default {
     badFileDetails: 'File not opened: {error}',
     badFileMore: 'File not opened: {error} (and {more} more errors)',
   },
+  limit: {
+    sectionWidth:
+      'Maximum section width is {max} mm, the value was reduced. Most convenient and sag-free: {from}–{to} mm (18 mm chipboard, 400–600 mm deep)',
+    height: 'Maximum height is {max} mm, the value was reduced',
+  },
   file: {
     typeNotAllowed: 'furniture of type “{type}” can’t be opened here',
     notProject: 'The file does not look like a project',
@@ -857,7 +862,8 @@ export default {
     heightsOverflow: '{name}: fixed zone heights do not fit ({auto} mm left for “auto”).',
     heightsMismatch: '{name}: zone heights add up to {sum} mm, but {avail} mm is available. Leave one zone on “auto”.',
     narrowSection: '{name}: width {w} mm — a very narrow section.',
-    wideSection: '{name}: width {w} mm — shelves and the rail will sag; better add a divider.',
+    wideSection:
+      '{name}: width {w} mm is over the 1000 mm maximum — shelves and the rail will sag; add a section. Most convenient and sag-free: 400–800 mm (18 mm chipboard, 400–600 mm deep).',
     topZoneLow: 'Top zone is {h} mm — too low for boxes (from ~{min} mm).',
     topZoneHigh: 'Top zone is {h} mm — too high (up to ~{max} mm).',
     topZoneSag: 'The {w} mm top has no dividers under it and will sag (up to ~{max} mm).',

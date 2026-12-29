@@ -3,6 +3,7 @@ import { localStorageAdapter, memoryStorage } from '../core/storage.js';
 import { resolvePresets } from '../core/presets.js';
 import { projectReport, projectGeometry, projectEdgeMarks, projectHoleMarks } from '../core/export.js';
 import { getType, registerType } from '../core/registry.js';
+import { applyLimits } from '../core/limits.js';
 import { createViewer } from '../viewer/viewer.js';
 import { getForm, registerForm } from '../ui/forms.js';
 import { createScope } from '../ui/app.js';
@@ -16,7 +17,7 @@ import { createReport } from '../ui/report.js';
 import { createDetails } from '../ui/details.js';
 import { createInstruction } from '../ui/instruction.js';
 import { acceptProject, reportData, thumbnail, createEvents } from './instance-api.js';
-import { t, translateDom, setLocale, getLocale, LOCALES, addMessages } from '../i18n/index.js';
+import { t, tm, translateDom, setLocale, getLocale, LOCALES, addMessages } from '../i18n/index.js';
 
 /**
  * @typedef {{
@@ -46,6 +47,8 @@ import { t, translateDom, setLocale, getLocale, LOCALES, addMessages } from '../
  *   ui      — вимкнути частини інтерфейсу: { presets, export, files, locale } (усі true за замовчуванням)
  *   onLocaleChange(locale, t) — після старту й кожної зміни мови (напр. перекласти заголовок сторінки)
  */
+
+const WARNING_MS = 6000; // попередження читають довше, ніж звичайне повідомлення
 
 const UI_DEFAULTS = { presets: true, export: true, files: true, locale: true };
 
@@ -147,8 +150,15 @@ export function createConfigurator(root, options = {}) {
   // (змінилась структура), false — лише розраховані значення.
   function update(full) {
     if (destroyed) return;
+    const limited = applyLimits(store.state);
     const R = projectReport(store.state);
-    if (ensureForm() || full) form.render(R.L);
+    const fresh = ensureForm();
+    // поле вводу показує зменшене значення
+    if (limited.length) {
+      form.sync();
+      toast(limited.map(tm).join(' '), WARNING_MS);
+    }
+    if (fresh || full) form.render(R.L);
     else form.refresh(R.L);
     scheduleRebuild();
     report.render(R);

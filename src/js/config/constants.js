@@ -51,3 +51,12 @@ export const LOOKS = [
   'steel',
   'worktop',
 ];
+
+// Найбільша висота шафи й стелажа, мм: більше значення зменшується до неї з попередженням (core/limits.js)
+export const MAX_HEIGHT = 2750;
+
+// Найбільша ширина секції шафи й стелажа, мм (так само зменшується), і рекомендований діапазон без ризику
+// прогину полиць для ДСП 18 мм при глибині 400–600 мм
+export const MAX_SECTION_W = 1000;
+export const SAFE_SECTION_W = { min: 400, max: 800 };
+export const SECTION_WIDTH_LIMIT_PARAMS = { from: SAFE_SECTION_W.min, to: SAFE_SECTION_W.max };

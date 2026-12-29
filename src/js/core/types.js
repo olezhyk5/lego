@@ -139,6 +139,7 @@
  *   geometry: (project: Project, L: Layout) => Geometry,
  *   annotations: (project: Project, L: Layout, ui: { sel: number }) => Annotations,
  *   fileBase: (project: Project) => string,
+ *   limits?: Record<string, { max: number, key: string, params?: Record<string, number> }>,
  * }} FurnitureType
  */
 

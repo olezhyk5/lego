@@ -1,3 +1,4 @@
+import { MAX_HEIGHT } from '../../../config/constants.js';
 import { t } from '../../../i18n/index.js';
 import { dimField } from '../../templates.js';
 
@@ -5,7 +6,7 @@ import { dimField } from '../../templates.js';
 
 export const DIMS = [
   { id: 'W', labelKey: 'sidebar.width', min: 300, max: 5000 },
-  { id: 'H', labelKey: 'sidebar.height', min: 300, max: 3000 },
+  { id: 'H', labelKey: 'sidebar.height', min: 300, max: MAX_HEIGHT },
   { id: 'D', labelKey: 'sidebar.depth', min: 200, max: 900 },
 ];
 
