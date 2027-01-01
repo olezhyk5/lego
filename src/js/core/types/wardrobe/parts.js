@@ -6,17 +6,12 @@ import { addCarcassPanels, addBackParts } from '../../common/carcass.js';
 import { msg } from '../../common/msg.js';
 import { addConnectorParts } from '../../common/connectors.js';
 import { splitSummary } from '../../common/split.js';
-import { addDoorParts } from '../../common/doors.js';
+import { addDoorParts } from '../../common/door-build.js';
 import { isPush } from '../../common/opening.js';
 import { legCount, addLegParts } from '../../common/legs.js';
 import { addSideFeetParts } from '../../common/side-feet.js';
-import {
-  addZoneParts,
-  addDividerParts,
-  addDrawerBackParts,
-  zoneMsg as sectionZoneMsg,
-  describeSections,
-} from '../../common/sections.js';
+import { addZoneParts, addDividerParts, addDrawerBackParts } from '../../common/section-build.js';
+import { zoneMsg as sectionZoneMsg, describeSections } from '../../common/section-view.js';
 import { pulloutRodLength } from './pullout-rod.js';
 import { topZoneSpans } from './top-zone.js';
 import { addRodParts, DEFAULT_ROD_COLOR } from './rod.js';
@@ -50,7 +45,7 @@ export function partsList(s, L) {
   return P.result();
 }
 
-// Опис зони: спільні види — sections.js, штанги — тут
+// Опис зони: спільні види — section-view.js, штанги — тут
 function zoneMsg(z) {
   if (z.type === 'rod') return msg('describe.rod', { h: round(z.h) });
   if (z.type === 'pulloutRod') return msg('describe.pulloutRod', { h: round(z.h) });

@@ -1,7 +1,7 @@
 import { TOP_MOUNTS, TOP_OVERHANG_SIDES, CARCASS_BASES } from '../../../config/constants.js';
 import { ZONE_TYPES, COUNTABLE_ZONES, DOOR_TYPES, HINGED_STYLES } from './constants.js';
 import { runValidation, isPlainObject } from '../../validate.js';
-import { normalizeSections } from '../../common/sections.js';
+import { normalizeSections } from '../../common/section-format.js';
 import { ROD_COLORS } from './rod.js';
 import { HINGE_SIDES, DOOR_COUNTS } from '../../common/doors.js';
 

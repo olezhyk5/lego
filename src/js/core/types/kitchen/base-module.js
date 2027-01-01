@@ -1,7 +1,7 @@
 import { T, GAP } from '../../../config/constants.js';
 import { round } from '../../../utils/helpers.js';
 import { msg } from '../../common/msg.js';
-import { hingesFor } from '../../common/doors.js';
+import { hingesFor } from '../../common/hinges.js';
 import { drawerWarnings, drawerDepth } from '../../common/drawers.js';
 import { runnerOf } from '../../common/runners.js';
 import { LEG, legInset, legRows } from '../../common/legs.js';

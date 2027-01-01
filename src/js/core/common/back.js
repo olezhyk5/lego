@@ -10,7 +10,7 @@ export const BACK_COLORS = ['white', 'carcass'];
 
 const BACK = 'part.back';
 const BACK_SCREW = 'part.backScrew';
-// Плита ДСП, що закриває ззаду ряд зон шухляд, коли задньої стінки немає (будує core/common/sections.js)
+// Плита ДСП, що закриває ззаду ряд зон шухляд, коли задньої стінки немає (будує core/common/section-build.js)
 export const DRAWER_ZONE_BACK = 'part.drawerZoneBack';
 
 // Роль 3D задньої стінки за кольором: у колір корпусу — як плити корпусу

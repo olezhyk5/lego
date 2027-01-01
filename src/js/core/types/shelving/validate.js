@@ -1,6 +1,6 @@
 import { CARCASS_BASES } from '../../../config/constants.js';
 import { runValidation } from '../../validate.js';
-import { normalizeSections } from '../../common/sections.js';
+import { normalizeSections } from '../../common/section-format.js';
 import { HINGED_STYLES } from '../../common/doors.js';
 import { ZONE_TYPES, COUNTABLE_ZONES } from './constants.js';
 

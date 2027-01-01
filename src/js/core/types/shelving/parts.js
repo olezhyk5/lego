@@ -4,11 +4,12 @@ import { addCarcassPanels, addBackParts } from '../../common/carcass.js';
 import { msg } from '../../common/msg.js';
 import { addConnectorParts } from '../../common/connectors.js';
 import { splitSummary } from '../../common/split.js';
-import { addDoorParts } from '../../common/doors.js';
+import { addDoorParts } from '../../common/door-build.js';
 import { isPush } from '../../common/opening.js';
 import { legCount, addLegParts } from '../../common/legs.js';
 import { addSideFeetParts } from '../../common/side-feet.js';
-import { addZoneParts, addDividerParts, addDrawerBackParts, describeSections } from '../../common/sections.js';
+import { addZoneParts, addDividerParts, addDrawerBackParts } from '../../common/section-build.js';
+import { describeSections } from '../../common/section-view.js';
 
 // Специфікація без тексту: panels — плити {key, mat, a, b, q, edges}, items — фурнітура {key, size, q}.
 // Кожна плита має рівно один бокс у geometry.js (перевіряє core/registry.test.js).

@@ -1,11 +1,11 @@
 import { geometryBuilder } from '../../common/geometry-builder.js';
 import { addSpacerGeometry } from '../../common/inner-drawers.js';
 import { addCarcassGeometry, addCarcassLegs } from '../../common/carcass.js';
-import { addDoorGeometry } from '../../common/doors.js';
+import { addDoorGeometry } from '../../common/door-build.js';
 import { isPush } from '../../common/opening.js';
 import { addConnectorGeometry } from '../../common/connectors.js';
 import { addSideFeetGeometry } from '../../common/side-feet.js';
-import { addZoneGeometry, addDividersGeometry, addDrawerBackGeometry } from '../../common/sections.js';
+import { addZoneGeometry, addDividersGeometry, addDrawerBackGeometry } from '../../common/section-build.js';
 
 // Геометрія моделі без Three.js, у мм (формат і координати — Geometry у core/types.js).
 export function modelGeometry(s, L) {

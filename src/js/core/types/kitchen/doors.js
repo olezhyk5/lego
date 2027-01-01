@@ -3,7 +3,7 @@
 // боковині. Техніка (посудомийка, холодильник) і двері-книжка Г-подібного кута присадки тут не мають.
 
 import { T } from '../../../config/constants.js';
-import { hingeLevels } from '../../common/doors.js';
+import { hingeLevels } from '../../common/hinges.js';
 import { msg } from '../../common/msg.js';
 
 export const KITCHEN_CUP = 4;

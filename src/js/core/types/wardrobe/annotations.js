@@ -1,9 +1,9 @@
 import { round } from '../../../utils/helpers.js';
 import { msg } from '../../common/msg.js';
 import { topZoneSpans } from './top-zone.js';
-import { sectionsAnnotations, zoneLabelLines } from '../../common/sections.js';
+import { sectionsAnnotations, zoneLabelLines } from '../../common/section-view.js';
 
-// Підпис зони: спільні види — sections.js, штанги — тут
+// Підпис зони: спільні види — section-view.js, штанги — тут
 function labelLines(z) {
   if (z.type === 'rod') return [msg('viewer.label.rod'), `${round(z.h)}`];
   if (z.type === 'pulloutRod') return [msg('viewer.label.pulloutRod'), `${round(z.h)}`];

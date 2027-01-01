@@ -9,7 +9,7 @@ import { isNiche, isTall, hingesFor } from './base-module.js';
 import { RAIL_W } from './constants.js';
 import { L_SHAPE_LEGS } from './corner-geometry.js';
 import { wallClips } from './clips.js';
-import { addHingeParts } from '../../common/doors.js';
+import { addHingeParts } from '../../common/hinges.js';
 import { isPush, addHandleParts } from '../../common/opening.js';
 import { drawerHandleOf } from '../../common/drawer-handles.js';
 import { isHinged } from './doors.js';
