@@ -61,12 +61,12 @@ export function partDrawing(panel, number, right) {
 }
 
 /**
- * Креслення всіх деталей ДСП проєкту.
+ * Чи права трійка осей плити в моделі — від цього залежить, з якого боку пласті вісь x дзеркальна.
  * @param {import('./types.js').Project} s
- * @param {ReturnType<typeof projectReport>} [R]
- * @returns {PartDrawing[]}
+ * @param {ReturnType<typeof projectReport>} R
+ * @returns {(p: Panel) => boolean}
  */
-export function projectDrawings(s, R = projectReport(s)) {
+export function panelHands(s, R) {
   const frames = panelFrames(projectGeometry(s, R.L), R.P.panels);
   const hands = new Map();
   // однакові за ключем і розмірами плити лежать у моделі однаково; запасний варіант — за ключем
@@ -74,7 +74,16 @@ export function projectDrawings(s, R = projectReport(s)) {
     hands.set(f.p.key, rightHanded(f));
     hands.set(pieceId(f.p), rightHanded(f));
   });
-  return [...partNumbers(R.P.panels)].map(([p, n]) =>
-    partDrawing(p, n, hands.get(pieceId(p)) ?? hands.get(p.key) ?? true),
-  );
+  return p => hands.get(pieceId(p)) ?? hands.get(p.key) ?? true;
+}
+
+/**
+ * Креслення всіх деталей ДСП проєкту.
+ * @param {import('./types.js').Project} s
+ * @param {ReturnType<typeof projectReport>} [R]
+ * @returns {PartDrawing[]}
+ */
+export function projectDrawings(s, R = projectReport(s)) {
+  const right = panelHands(s, R);
+  return [...partNumbers(R.P.panels)].map(([p, n]) => partDrawing(p, n, right(p)));
 }

@@ -1,6 +1,8 @@
 import { parseProject } from '../core/store.js';
 import { presetTypes } from '../core/presets.js';
-import { fileBase } from '../core/export.js';
+import { fileBase, projectReport } from '../core/export.js';
+import { productionFiles } from '../core/production/files.js';
+import { zip } from '../utils/zip.js';
 import { download, readText } from '../utils/file.js';
 import { t, LOCALES, getLocale } from '../i18n/index.js';
 
@@ -40,10 +42,12 @@ export function createToolbar(app) {
 
   on('showDims', 'change', e => {
     store.showDims = e.target.checked;
+    store.saveView('showDims', store.showDims);
     if (viewer) viewer.setDimsVisible(store.showDims);
   });
   on('doors', 'change', e => {
     store.showDoors = e.target.checked;
+    store.saveView('showDoors', store.showDoors);
     if (viewer) viewer.setDoorsVisible(store.showDoors);
   });
   on('transparent', 'change', e => app.setTransparent(e.target.checked));
@@ -53,6 +57,12 @@ export function createToolbar(app) {
   on('png', 'click', () => {
     if (!viewer) return;
     viewer.toBlob(b => download(b, `${fileBase(store.state)}.png`));
+  });
+
+  on('production', 'click', () => {
+    const R = projectReport(store.state);
+    if (R.errs.length) return toast(t('toast.fixErrors'));
+    download(zip(productionFiles(store.state, R)), `${fileBase(store.state)}-mpr.zip`, 'application/zip');
   });
 
   on('saveJson', 'click', () => {

@@ -12,7 +12,11 @@ const TOP_SPAN_DOUBLE = 1500; // потовщена
 
 const DEFAULT_H = 400;
 
-/** @typedef {{ h: number, top: number, bottom: number, x: number, w: number }} TopZone */
+/**
+ * spans — лише в поділеному виробі (splitTopZone): частини суцільної полиці, по одній на корпус
+ * @typedef {{ h: number, top: number, bottom: number, x: number, w: number,
+ *   spans?: { x: number, w: number }[] }} TopZone
+ */
 
 /**
  * Розміри зони; bottom — верх суцільної полиці. Немає поля → null.
@@ -27,7 +31,26 @@ export function topZoneOf(s, yTop) {
 }
 
 /**
+ * Частини суцільної полиці: одна або по одній на корпус
  * @param {TopZone} zone
+ */
+export const topZoneSpans = zone => zone.spans ?? [{ x: zone.x, w: zone.w }];
+
+/**
+ * Полиця верхньої зони двох корпусів: між зовнішньою й стиковою боковиною кожного (змінює zone)
+ * @param {TopZone} zone
+ * @param {number} W
+ * @param {number} seam площина стику
+ */
+export function splitTopZone(zone, W, seam) {
+  zone.spans = [
+    { x: T, w: seam - 2 * T },
+    { x: seam + T, w: W - seam - 2 * T },
+  ];
+}
+
+/**
+ * @param {{ h: number, w: number }} zone
  * @param {{ double: boolean, sections: number }} opts double — потовщена кришка
  * @returns {import('../../types.js').Msg[]}
  */

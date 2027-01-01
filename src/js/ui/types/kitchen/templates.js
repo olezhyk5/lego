@@ -134,7 +134,7 @@ function zoneRow(z, i, j, lz, total) {
     ${count}
     <input class="input" data-field="zHeight" inputmode="numeric" placeholder="${t('common.auto')}" value="${isAuto(z.height) ? '' : z.height}">
     <div class="zone__btns">
-      ${z.type === 'shelves' || z.type === 'empty' ? zoneSettingsBtn() : ''}
+      ${z.type === 'shelves' || z.type === 'empty' || z.type === 'drawers' ? zoneSettingsBtn() : ''}
       ${iconBtn('zUp', 'zone.up', '↑', j === 0)}
       ${iconBtn('zDown', 'zone.down', '↓', j === total - 1)}
       ${iconBtn('zDel', 'zone.delete', '✕', total === 1)}

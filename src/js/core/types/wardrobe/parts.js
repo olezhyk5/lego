@@ -4,17 +4,21 @@ import { partsBuilder } from '../../common/parts-builder.js';
 import { addSpacerParts } from '../../common/inner-drawers.js';
 import { addCarcassPanels, addBackParts } from '../../common/carcass.js';
 import { msg } from '../../common/msg.js';
+import { addConnectorParts } from '../../common/connectors.js';
+import { splitSummary } from '../../common/split.js';
 import { addDoorParts } from '../../common/doors.js';
 import { isPush } from '../../common/opening.js';
 import { legCount, addLegParts } from '../../common/legs.js';
 import { addSideFeetParts } from '../../common/side-feet.js';
 import {
   addZoneParts,
+  addDividerParts,
   addDrawerBackParts,
   zoneMsg as sectionZoneMsg,
   describeSections,
 } from '../../common/sections.js';
 import { pulloutRodLength } from './pullout-rod.js';
+import { topZoneSpans } from './top-zone.js';
 import { addRodParts, DEFAULT_ROD_COLOR } from './rod.js';
 
 // Специфікація без тексту (перекладає ui/ або core/export.js):
@@ -24,8 +28,8 @@ import { addRodParts, DEFAULT_ROD_COLOR } from './rod.js';
 export function partsList(s, L) {
   const P = partsBuilder();
   addCarcassPanels(P, L.shell, L.carcass);
-  P.panel('part.divider', L.secH, L.inD, L.secs.length - 1);
-  if (L.topZone) P.panel('part.topZoneShelf', L.topZone.w, L.inD - SHELF_SETBACK, 1);
+  addDividerParts(P, L, L.inD);
+  if (L.topZone) topZoneSpans(L.topZone).forEach(p => P.panel('part.topZoneShelf', p.w, L.inD - SHELF_SETBACK, 1));
   L.secs.forEach(c =>
     c.zones.forEach(z => {
       addZoneParts(P, c, z, L.inD);
@@ -37,7 +41,8 @@ export function partsList(s, L) {
     }),
   );
   addSideFeetParts(P, s.W);
-  if (L.legs.length) addLegParts(P, s.plinth, legCount(L.legs), L.legs.length * L.carcass.plinthQ);
+  if (L.legs.length) addLegParts(P, L.shell.plinth, legCount(L.legs), L.legs.length * L.carcass.plinthQ);
+  addConnectorParts(P, L);
   addBackParts(P, s, L.carcass);
   addSpacerParts(P, L, L.inD);
   addDrawerBackParts(P, L); // лише без задньої стінки — core/common/back.js
@@ -56,7 +61,10 @@ function zoneMsg(z) {
 export function describe(s, L) {
   const sections = describeSections(L, zoneMsg);
   if (!L.topZone) return sections;
-  return [msg('describe.topZone', { w: round(L.topZone.w), h: round(L.topZone.h) }), ...sections];
+  // одна полиця — число, дві — «a + b»
+  const spans = topZoneSpans(L.topZone).map(p => round(p.w));
+  const w = spans.length === 1 ? spans[0] : spans.join(' + ');
+  return [msg('describe.topZone', { w, h: round(L.topZone.h) }), ...sections];
 }
 
 // Кришка одним повідомленням: «Над боковинами», «…, потовщена (2 плити)», + виступи, якщо є
@@ -72,8 +80,9 @@ export function summary(s, L) {
     { label: msg('export.overall'), value: `${s.W} × ${s.H} × ${s.D}` },
     {
       label: msg('export.plinth'),
-      value: L.carcass.base === 'legs' ? msg('export.plinthOnLegs', { h: s.plinth }) : s.plinth,
+      value: L.carcass.base === 'legs' ? msg('export.plinthOnLegs', { h: L.shell.plinth }) : s.plinth,
     },
     { label: msg('export.top'), value: topMsg(L.carcass) },
+    ...splitSummary(s, L),
   ];
 }

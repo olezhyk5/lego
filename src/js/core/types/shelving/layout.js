@@ -4,6 +4,7 @@ import { msg } from '../../common/msg.js';
 import { fitInnerDrawers } from '../../common/inner-drawers.js';
 import { hingedDoors, doorMode, HINGED_RECESS, OVERLAY_REVEAL, DEFAULT_HINGED_STYLE } from '../../common/doors.js';
 import { layoutSections, sectionLegRows } from '../../common/sections.js';
+import { isSplit, splitProject } from '../../common/split.js';
 import { legsLowWarning, legsDepthWarning } from '../../common/legs.js';
 import { SIDE_FOOT_OUT } from '../../common/side-feet.js';
 
@@ -17,8 +18,9 @@ export function computeLayout(s) {
 
   const mode = doorMode(s);
   const framed = mode !== null && (s.hingedStyle ?? DEFAULT_HINGED_STYLE) === 'visible';
+  const base = splitProject(s, warns); // ширший за лист — на ніжках
   // за прихованими боковинами двері стоять перед корпусом: він мілкіший, а разом із дверима — глибина D
-  const shell = mode && !framed ? { ...s, D: s.D - HINGED_RECESS } : s;
+  const shell = mode && !framed ? { ...base, D: s.D - HINGED_RECESS } : base;
   // боковини на ніжках у торці (core/common/side-feet.js)
   const C = carcass(shell, SIDE_FOOT_OUT, framed ? HINGED_RECESS : 0);
   const inD = mode ? s.D - HINGED_RECESS : s.D;
@@ -27,10 +29,12 @@ export function computeLayout(s) {
     Hin = yTop - y0;
   // накладні фасади шухляд — у площині D, вкладні — біля переднього краю боковин
   const fronts = { drawerD: s.D, insetD: shell.D, overlayAll: mode === 'all' };
-  const { secs, innerW, secH } = layoutSections(s, { y0, secTop: yTop, inD, ...fronts }, errs, warns);
-  const legs = C.base === 'legs' && s.plinth > 0 ? sectionLegRows(s.W, secs) : [];
+  const opts = { y0, secTop: yTop, inD, ...fronts, split: isSplit(s) };
+  const { secs, innerW, secH, seam } = layoutSections(s, opts, errs, warns);
+  if (seam) C.seam = seam.x;
+  const legs = C.base === 'legs' && shell.plinth > 0 ? sectionLegRows(s.W, secs, seam) : [];
   if (C.base === 'legs') {
-    const low = legsLowWarning(s.plinth);
+    const low = legsLowWarning(shell.plinth);
     if (low) warns.push(low);
     const deep = legs.length ? legsDepthWarning(plinthZ(shell), rearPlinthFace(shell, C)) : null;
     if (deep) warns.push(deep);
@@ -46,11 +50,12 @@ export function computeLayout(s) {
           inD,
           sideFront: shell.D,
           mode,
+          seam: seam?.x,
         },
         warns,
       )
     : [];
   if (mode === 'zones') fitInnerDrawers(s, secs, doors, warns);
   const bounds = { W: s.W, H: s.H, D: s.D };
-  return { shell, doors, secs, innerW, Hin, y0, yTop, secH, inD, carcass: C, legs, bounds, errs, warns };
+  return { shell, doors, secs, innerW, Hin, y0, yTop, secH, inD, carcass: C, legs, seam, bounds, errs, warns };
 }

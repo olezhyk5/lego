@@ -3,22 +3,22 @@ import { applyLimits } from './limits.js';
 import { presetProject } from './presets.js';
 
 describe('applyLimits', () => {
-  it('шафа вища за 2750 → 2750 і попередження', () => {
+  it('шафа вища за 2700 → 2700 і попередження', () => {
     const s = { ...presetProject('wardrobe.wardrobe'), H: 3000 };
-    expect(applyLimits(s)).toEqual([{ key: 'limit.height', params: { max: 2750 } }]);
-    expect(s.H).toBe(2750);
+    expect(applyLimits(s)).toEqual([{ key: 'limit.height', params: { max: 2700 } }]);
+    expect(s.H).toBe(2700);
   });
 
-  it('2750 і менше не змінюється', () => {
-    const s = { ...presetProject('wardrobe.wardrobe'), H: 2750 };
+  it('2700 і менше не змінюється', () => {
+    const s = { ...presetProject('wardrobe.wardrobe'), H: 2700 };
     expect(applyLimits(s)).toEqual([]);
-    expect(s.H).toBe(2750);
+    expect(s.H).toBe(2700);
   });
 
-  it('стелаж вищий за 2750 → 2750', () => {
+  it('стелаж вищий за 2700 → 2700', () => {
     const s = { type: 'shelving', H: 3000 };
-    expect(applyLimits(s)).toEqual([{ key: 'limit.height', params: { max: 2750 } }]);
-    expect(s.H).toBe(2750);
+    expect(applyLimits(s)).toEqual([{ key: 'limit.height', params: { max: 2700 } }]);
+    expect(s.H).toBe(2700);
   });
 
   it.each(['wardrobe', 'shelving'])('%s: секції ширші за 1000 → 1000, одне попередження', type => {

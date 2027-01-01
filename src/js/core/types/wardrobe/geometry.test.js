@@ -185,7 +185,7 @@ describe('modelGeometry — умовні деталі', () => {
   });
 });
 
-// Пресет «Шафа 3 секції» на опорах 80: ряди ніжок 18, 571, 1189, 1742 (див. parts.test.js)
+// Пресет «Шафа 3 секції» на опорах 80: ряди ніжок 58, 571, 1189, 1702 (див. parts.test.js)
 describe('modelGeometry — опори', () => {
   const G = geomOf(preset('wardrobe'));
 
@@ -199,19 +199,19 @@ describe('modelGeometry — опори', () => {
     expect(byKey(G, 'part.back').map(at)).toEqual([{ x: 2, y: 80, z: -3, w: 1796, h: 2318, d: 3 }]);
   });
 
-  it('крайні ніжки не заходять у боковини: 18 і 1742 + 40 = 1782', () => {
+  it('крайні ніжки — на 40 від боковин: 18 + 40 = 58 і 1702 + 40 = 1742', () => {
     const legs = byKey(G, 'part.leg');
-    expect(Math.min(...legs.map(b => b.x))).toBe(18);
-    expect(Math.max(...legs.map(b => b.x + b.w))).toBe(1782);
+    expect(Math.min(...legs.map(b => b.x))).toBe(58);
+    expect(Math.max(...legs.map(b => b.x + b.w))).toBe(1742);
   });
 
-  it('ніжки: у кожному ряду задня (z 32: 40 - 8, щоб шурупи оминули кріплення дна) і передня (552 - 40 - 10 = 502)', () => {
+  it('ніжки: у кожному ряду задня (z 40) і передня (552 - 40 - 10 = 502)', () => {
     const legs = byKey(G, 'part.leg');
     // бокс ніжки — пластина під дном: 80 - 4
     expect(legs.every(b => b.kind === 'hardware' && b.y === 76 && b.h === 4)).toBe(true);
     expect(legs.map(b => [b.x, b.z])).toEqual(
-      [18, 571, 1189, 1742].flatMap(x => [
-        [x, 32],
+      [58, 571, 1189, 1702].flatMap(x => [
+        [x, 40],
         [x, 502],
       ]),
     );

@@ -14,6 +14,7 @@ import {
   drawerBottomEnds,
   screwFloor,
 } from './drawer-holes.js';
+import { GRIP_WALL_DROP } from './drawer-handles.js';
 import { RUNNER_SPECS, DEFAULT_RUNNER, BOTTOM_RECESS, cabinetScrews, drawerMemberScrews } from './runners.js';
 
 // Шухляди на напрямних — спільне для типів з шухлядами. Межі стартові: погодити з технологом.
@@ -62,16 +63,21 @@ export const drawerDepth = D =>
  * @param {number} frontH висота фасаду, мм
  * @param {number} D глибина корпусу меблів, мм
  * @param {string} [runner] модель напрямних (RUNNER_SPECS)
+ * @param {number} [lip] фасад без ручок: від низу корпусу (низу фасаду без накладки) до верху фасаду, мм
  */
-export function drawerBox(openingW, frontH, D, runner = DEFAULT_RUNNER) {
+export function drawerBox(openingW, frontH, D, runner = DEFAULT_RUNNER, lip) {
   const spec = RUNNER_SPECS[runner];
   const nl = drawerDepth(D);
+  const h = Math.max(frontH - BODY_H_GAP, 0);
+  // передня стінка: як боковини, а без ручок — нижча, ніж верх фасаду, щонайменше на GRIP_WALL_DROP
+  const wallH = lip === undefined ? h : Math.max(Math.min(h, lip - GRIP_WALL_DROP - sideBottom(spec)), 0);
   return {
     runner,
     under: spec.under,
     openingW,
     w: Math.max(openingW - spec.deduct, 2 * T),
-    h: Math.max(frontH - BODY_H_GAP, 0),
+    h,
+    wallH,
     nl,
     depth: Math.max(nl - spec.sklCut, 0),
   };
@@ -91,7 +97,8 @@ export const drawerConfirmatCount = box => {
 };
 
 // Шурупи фасаду однієї шухляди: по кутах передньої стінки, 4 (у дуже малої стінки ряди зливаються)
-export const drawerFrontScrewCount = ({ w, h, under }) => frontScrewPoints(w - 2 * T, h, screwFloor({ under })).length;
+export const drawerFrontScrewCount = ({ w, wallH, under }) =>
+  frontScrewPoints(w - 2 * T, wallH, screwFloor({ under })).length;
 
 // Шурупи дна однієї шухляди: бокова напрямна — по периметру; прихована — дно на конфірматах, шурупів немає
 export const drawerBottomScrewCount = ({ w, depth, under }) =>
@@ -122,17 +129,19 @@ export const drawerFrontHoles = (frontW, box, shift = { x: 0, y: 0 }) =>
  * @param {import('./parts-builder.js').PartsBuilder} P
  * @param {ReturnType<typeof drawerBox>} box
  * @param {number} q
+ * @param {{ push?: boolean }} [o]
  */
-export function addDrawerParts(P, box, q) {
+export function addDrawerParts(P, box, q, { push = false } = {}) {
   const { w, h, nl, depth, under } = box;
   const inner = w - 2 * T;
   P.drilledPanel('part.drawerSide', depth, h, 2 * q, drawerSideHoles(box, DRAWER_TALL_H));
-  P.drilledPanel('part.drawerWallFront', inner, h, q, drawerWallHoles(box, DRAWER_TALL_H, true));
+  P.drilledPanel('part.drawerWallFront', inner, box.wallH, q, drawerWallHoles(box, DRAWER_TALL_H, true));
   P.drilledPanel('part.drawerWall', inner, backWallH(box), q, drawerWallHoles(box, DRAWER_TALL_H, false));
   const bottom = bottomSize(box);
   if (under) P.drilledPanel('part.drawerBottom', bottom.a, bottom.b, q, [...drawerBottomEnds(box), ...lockHoles(box)]);
   else P.panel('part.drawerBottom', bottom.a, bottom.b, q, 'hardboard');
-  P.item('part.runner', msg('itemSize.runner', { l: nl }), q); // пара на шухляду
+  // пара на шухляду; push — напрямні push-to-open
+  P.item('part.runner', msg(push ? 'itemSize.runnerPush' : 'itemSize.runner', { l: nl }), q);
   P.item('part.runnerScrew', msg('itemSize.runnerScrew'), drawerRunnerScrewCount(box) * q);
   P.item('part.drawerConfirmat', msg('itemSize.drawerConfirmat'), drawerConfirmatCount(box) * q);
   P.item('part.drawerBottomScrew', msg('itemSize.drawerBottomScrew'), drawerBottomScrewCount(box) * q);
@@ -263,7 +272,7 @@ export function addDrawerGeometry(G, box, x, y, zFront, addFront) {
     G.panel('part.drawerSide', 'wood', left, wallY, z, T, h, depth);
     G.panel('part.drawerSide', 'wood', left + w - T, wallY, z, T, h, depth);
     G.panel('part.drawerWall', 'wood', left + T, wallY + h - backH, z, w - 2 * T, backH, T);
-    G.panel('part.drawerWallFront', 'wood', left + T, wallY, zFront - T, w - 2 * T, h, T);
+    G.panel('part.drawerWallFront', 'wood', left + T, wallY, zFront - T, w - 2 * T, box.wallH, T);
     rails.moving();
     if (under) addRunnerLocks(G, box, x, wallY, zFront - T);
   });

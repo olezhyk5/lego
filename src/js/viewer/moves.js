@@ -1,11 +1,13 @@
 import * as THREE from 'three';
+import { isBehind } from './behind.js';
 
 // Висування шухляд і відчинення дверей мишею: наведення — трохи, клік — на 90% ходу, повторний клік повертає.
 // Частки — від повного ходу (довжини напрямної чи кута), який задає геометрія типу. Шухляда висунута лише одна,
-// а дверей можна відчинити кілька, щоб бачити нутрощі.
+// а дверей можна відчинити кілька, щоб бачити нутрощі. Разом із дверима засувається шухляда за ними.
 const HOVER_OUT = 0.08;
 const OPEN_OUT = 0.9;
 const TAU = 0.07; // стала часу анімації, с
+const TAU_BEHIND = TAU / 2; // шухляда за дверима засувається швидше, ніж зачиняються двері
 const CLICK_SLOP = 6; // зсув вказівника між натисканням і відпусканням, після якого це вже обертання, px
 const EPS = 0.001;
 
@@ -69,10 +71,41 @@ export function createMoves({ dom, container, camera, requestRender }) {
     if (!d || d.id !== e.pointerId || Math.hypot(e.clientX - d.x, e.clientY - d.y) > CLICK_SLOP) return;
     const g = pick(e);
     if (!g) return;
-    if (g.userData.move.pivot) openDoors.has(g) ? openDoors.delete(g) : openDoors.add(g);
-    else opened = opened === g ? null : g;
+    if (g.userData.move.pivot) toggleDoor(g);
+    else {
+      opened = opened === g ? null : g;
+      g.userData.tau = TAU;
+    }
     retarget();
   }
+  function toggleDoor(door) {
+    if (!openDoors.delete(door)) return void openDoors.add(door);
+    if (opened && door.userData.covers.includes(opened)) {
+      opened.userData.tau = TAU_BEHIND;
+      opened = null;
+    }
+  }
+  // двері й шухляди, відчинені зараз, за порядковим номером серед своїх: після перебудови моделі груп інші,
+  // а порядок (секції зліва направо, зони зверху вниз) той самий
+  const doorsOf = () => drawers.filter(g => g.userData.move.pivot);
+  const slidingOf = () => drawers.filter(g => !g.userData.move.pivot);
+  const openState = () => ({
+    doors: doorsOf().flatMap((g, i) => (openDoors.has(g) ? [i] : [])),
+    drawer: slidingOf().indexOf(opened),
+  });
+
+  // відчиняє в новій моделі те, що було відчинене, одразу, без анімації
+  function restore({ doors, drawer }) {
+    openDoors.clear();
+    const all = doorsOf();
+    doors.forEach(i => all[i] && openDoors.add(all[i]));
+    opened = slidingOf()[drawer] ?? null;
+    [...openDoors, ...(opened ? [opened] : [])].forEach(g => {
+      g.userData.t = g.userData.target = OPEN_OUT;
+      [g, ...g.userData.followers].forEach(f => place(f, OPEN_OUT));
+    });
+  }
+
   function onLeave() {
     setHovered(null);
   }
@@ -83,36 +116,46 @@ export function createMoves({ dom, container, camera, requestRender }) {
   dom.addEventListener('pointerleave', onLeave);
 
   return {
-    // нова модель: усі шухляди засунуті, двері зачинені
+    // нова модель (зміна розмірів, секцій тощо): відчинене лишається відчиненим
     /** @param {THREE.Group} model @param {THREE.Object3D} dims @param {THREE.Group[]} list */
     setModel(model, dims, list) {
+      const was = openState();
       // групи з follow (середні частини напрямних) рухаються з провідною, вказівником не тягнуться
       lead = new Map();
       drawers = list.filter(g => g.userData.move.follow === undefined);
-      drawers.forEach(g => Object.assign(g.userData, { t: 0, target: 0, followers: [] }));
+      drawers.forEach(g => Object.assign(g.userData, { t: 0, target: 0, tau: TAU, followers: [] }));
+      model.updateMatrixWorld(true); // положення зачинених дверей і засунутих шухляд
+      const sliding = drawers.filter(g => !g.userData.move.pivot);
+      drawers
+        .filter(g => g.userData.move.pivot)
+        .forEach(door => (door.userData.covers = sliding.filter(g => isBehind(g, door))));
       list.forEach(g => {
         const { follow } = g.userData.move;
         if (follow === undefined) return;
         list[follow].userData.followers.push(g);
         lead.set(g, list[follow]);
       });
-      hovered = opened = null;
-      openDoors.clear();
+      hovered = null;
+      restore(was);
       container.classList.remove('is-pointer');
       targets = [];
       model.traverse(o => {
         if (o instanceof THREE.Mesh && !isIn(o, dims)) targets.push(o);
       });
     },
+    // інший проєкт: наступна модель — із зачиненими дверима й засунутими шухлядами
+    closeAll() {
+      hovered = opened = null;
+      openDoors.clear();
+    },
     // крок анімації за dt секунд; true — ще рухаються, потрібен наступний кадр
     /** @param {number} dt */
     step(dt) {
-      const k = 1 - Math.exp(-dt / TAU);
       let moving = false;
       drawers.forEach(g => {
         const u = g.userData;
         if (u.t === u.target) return;
-        u.t += (u.target - u.t) * k;
+        u.t += (u.target - u.t) * (1 - Math.exp(-dt / u.tau));
         if (Math.abs(u.target - u.t) < EPS) u.t = u.target;
         else moving = true;
         [g, ...u.followers].forEach(f => place(f, u.t));

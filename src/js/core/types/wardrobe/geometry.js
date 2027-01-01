@@ -6,7 +6,9 @@ import { addSideFeetGeometry } from '../../common/side-feet.js';
 import { addZoneGeometry, addDividersGeometry, addDrawerBackGeometry } from '../../common/sections.js';
 import { addDoorGeometry } from '../../common/doors.js';
 import { isPush } from '../../common/opening.js';
+import { addConnectorGeometry } from '../../common/connectors.js';
 import { addPulloutRodGeometry } from './pullout-rod.js';
+import { topZoneSpans } from './top-zone.js';
 import { addRodGeometry, rodDepths } from './rod.js';
 
 // Геометрія моделі без Three.js, у мм: з неї будує 3D viewer/ і робитимуть експорт (SketchUp, DXF…).
@@ -19,8 +21,10 @@ export function modelGeometry(s, L) {
   if (L.legs.length) addCarcassLegs(G, L.shell, L.carcass, L.legs);
 
   if (L.topZone) {
-    const { x, bottom, w } = L.topZone;
-    G.panel('part.topZoneShelf', 'shelf', x, bottom - T, 0, w, T, D - SHELF_SETBACK);
+    const { bottom } = L.topZone;
+    topZoneSpans(L.topZone).forEach(({ x, w }) =>
+      G.panel('part.topZoneShelf', 'shelf', x, bottom - T, 0, w, T, D - SHELF_SETBACK),
+    );
   }
 
   addDividersGeometry(G, L, D);
@@ -36,5 +40,6 @@ export function modelGeometry(s, L) {
   addDrawerBackGeometry(G, L);
   addDoorGeometry(G, L.doors, s.D, isPush(s));
 
+  addConnectorGeometry(G, L, D); // остання: обходить усе, що стоїть на стикових боковинах
   return G.result();
 }

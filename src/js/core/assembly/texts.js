@@ -68,3 +68,9 @@ export const TWO_PLINTH_STEPS = {
 export const PUSH_STEPS = {
   doors: [msg('assembly.doors.title'), msg('assembly.doors.hingesPush'), msg('assembly.doors.adjust')],
 };
+
+// Замість STEPS, коли виріб — два корпуси на міжсекційних стяжках (core/common/split.js)
+export const SPLIT_STEPS = {
+  dividers: [msg('assembly.dividers.titleSplit'), msg('assembly.dividers.joinSplit'), msg('assembly.carcass.cam')],
+  connect: [msg('assembly.connect.titleSplit'), msg('assembly.connect.align'), msg('assembly.connect.screw')],
+};

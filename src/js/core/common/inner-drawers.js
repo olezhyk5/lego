@@ -1,16 +1,18 @@
-import { T, GAP, SHELF_SETBACK } from '../../config/constants.js';
+import { T, GAP } from '../../config/constants.js';
 import { msg } from './msg.js';
 import { drawerRuns } from './sections.js';
-import { isBehindDoor } from './overlay-fronts.js';
+import { isBehindDoor, innerRecess } from './overlay-fronts.js';
 import { drawerWarnings, drawerDepth } from './drawers.js';
 import { runnerOf } from './runners.js';
 
 // Шухляди за розпашними дверима (вкладні фасади, поле door у зони шухляд). Щоб шухляда висувалась повз відчинені
 // двері, з боку петель ставлять додаткову стінку на висоту ряду шухляд: якщо в ряду є петля — з відступом
-// HINGE_OFFSET від боковини чи перегородки (разом зі стінкою), інакше впритул. Ряд — зони шухляд без полиць між ними.
+// HINGE_OFFSET від боковини чи перегородки (проміжок 50 мм + стінка), інакше впритул. Фасади накладаються на стінку,
+// а сама вона стоїть за ними: втоплена на innerRecess + товщину фасаду. Ряд — зони шухляд без полиць між ними.
 
 export const DRAWER_SPACER = 'part.drawerSpacer';
-export const HINGE_OFFSET = 50; // від боковини чи перегородки до внутрішньої грані стінки, мм
+const HINGE_GAP = 50; // проміжок між боковиною чи перегородкою і стінкою, мм
+export const HINGE_OFFSET = HINGE_GAP + T; // від боковини чи перегородки до внутрішньої грані стінки, мм
 const HINGE_REACH = 22; // пів висоти планки петлі, мм
 
 /**
@@ -36,16 +38,23 @@ export function fitInnerDrawers(s, secs, doors, warns) {
       };
       const left = offset('left');
       const right = offset('right');
-      const wall = x => c.spacers.push({ x, y: run.bottom, h: run.top - run.bottom });
+      // спільна глибина ряду, щоб фасади йшли в одній площині
+      const recess = Math.max(...behind.map(z => innerRecess(z.handle)));
+      const front = Math.min(...behind.map(z => z.drawerD + innerRecess(z.handle))) - recess;
+      const wall = x => c.spacers.push({ x, y: run.bottom, h: run.top - run.bottom, recess: recess + T });
       if (left) wall(c.x + left - T);
       if (right) wall(c.x + c.w - right);
       const opening = { x: c.x + left, w: c.w - left - right };
+      // фасад накриває стінку до її зовнішньої грані
+      const x0 = c.x + (left ? left - T : 0) + GAP;
+      const x1 = c.x + c.w - (right ? right - T : 0) - GAP;
       zones.forEach(z => {
         z.opening = opening;
-        z.fronts = z.fronts.map(f => ({ ...f, x: opening.x + GAP, w: opening.w - 2 * GAP }));
+        z.fronts = z.fronts.map(f => ({ ...f, x: x0, w: x1 - x0 }));
+        if (isBehindDoor(z)) z.drawerD = front;
         const name = msg('zone.name', { n: c.i + 1, z: c.zones.indexOf(z) + 1 });
         const depth = drawerDepth(z.drawerD);
-        warns.push(...drawerWarnings({ name, frontW: opening.w - 2 * GAP, depth, runner: runnerOf(s) }));
+        warns.push(...drawerWarnings({ name, frontW: x1 - x0, depth, runner: runnerOf(s) }));
       });
     });
   });
@@ -57,7 +66,7 @@ export function fitInnerDrawers(s, secs, doors, warns) {
  * @param {number} inD глибина наповнення
  */
 export function addSpacerParts(P, L, inD) {
-  L.secs.forEach(c => c.spacers?.forEach(w => P.panel(DRAWER_SPACER, w.h, inD - SHELF_SETBACK, 1)));
+  L.secs.forEach(c => c.spacers?.forEach(w => P.panel(DRAWER_SPACER, w.h, inD - w.recess, 1)));
 }
 
 /**
@@ -66,5 +75,5 @@ export function addSpacerParts(P, L, inD) {
  * @param {number} D глибина наповнення
  */
 export function addSpacerGeometry(G, L, D) {
-  L.secs.forEach(c => c.spacers?.forEach(w => G.panel(DRAWER_SPACER, 'wood', w.x, w.y, 0, T, w.h, D - SHELF_SETBACK)));
+  L.secs.forEach(c => c.spacers?.forEach(w => G.panel(DRAWER_SPACER, 'wood', w.x, w.y, 0, T, w.h, D - w.recess)));
 }

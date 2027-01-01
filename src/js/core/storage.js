@@ -2,10 +2,11 @@ import { STORAGE_PREFIX, LEGACY_STORAGE_KEYS, LOCALE_STORAGE_KEY } from '../conf
 
 /**
  * Сховище екземпляра конфігуратора: рядкові значення за назвою.
- * 'project' — JSON проєкту, 'preset' — JSON ідентифікатора пресета, 'locale' — код мови.
+ * 'project' — JSON проєкту, 'preset' — JSON ідентифікатора пресета, 'locale' — код мови, 'view' — JSON
+ * чекбоксів вигляду (VIEW_DEFAULTS у core/store.js).
  * get повертає null, якщо значення немає. Обидва методи можуть кидати (сховище недоступне) —
  * той, хто викликає, це перехоплює.
- * @typedef {'project' | 'preset' | 'locale'} StorageName
+ * @typedef {'project' | 'preset' | 'locale' | 'view'} StorageName
  * @typedef {{ get: (name: StorageName) => string | null, set: (name: StorageName, value: string) => void }} StorageAdapter
  */
 
@@ -13,7 +14,7 @@ import { STORAGE_PREFIX, LEGACY_STORAGE_KEYS, LOCALE_STORAGE_KEY } from '../conf
 export const isStorageKey = key => typeof key === 'string' && /^[\w-]+$/.test(key);
 
 /**
- * Сховище за замовчуванням — localStorage з ключами <prefix>-project, <prefix>-preset і lego-locale
+ * Сховище за замовчуванням — localStorage з ключами <prefix>-project, <prefix>-preset, <prefix>-view і lego-locale
  * (мова одна на сторінку, тож її ключ від префікса не залежить). Префікс за замовчуванням — lego.
  * Проєкт: якщо нового ключа ще немає, читається старий (wardrobe-cfg-v1) — лише з префіксом за замовчуванням.
  * Старий ключ не видаляється: відкат на попередню збірку не втратить дані.
@@ -22,7 +23,12 @@ export const isStorageKey = key => typeof key === 'string' && /^[\w-]+$/.test(ke
  */
 export function localStorageAdapter({ prefix = STORAGE_PREFIX } = {}) {
   if (!isStorageKey(prefix)) throw new Error(`localStorageAdapter: некоректний префікс ключів «${prefix}»`);
-  const keys = { project: `${prefix}-project`, preset: `${prefix}-preset`, locale: LOCALE_STORAGE_KEY };
+  const keys = {
+    project: `${prefix}-project`,
+    preset: `${prefix}-preset`,
+    view: `${prefix}-view`,
+    locale: LOCALE_STORAGE_KEY,
+  };
   const legacy = prefix === STORAGE_PREFIX ? LEGACY_STORAGE_KEYS : [];
   return {
     get(name) {

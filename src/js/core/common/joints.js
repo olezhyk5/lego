@@ -9,6 +9,8 @@ import { CONFIRMAT_L, CONFIRMAT_BODY_D, CONFIRMAT_THREAD_D, CONFIRMAT_DEPTH_RESE
 // різьбу штока й шканти. Система координат отворів — Hole у core/types.js. Значення — від технолога (грудень 2026).
 // Невидима зовнішня боковина (settings.sides, бокс з outer у геометрії): замість мініфікса — конфірмат 6,3 × 50
 // через боковину (головка зовні): у пласті B — наскрізний Ø 7, у торці J — Ø 4,5 під різьбу; шканти ті самі.
+// Так само — боковина, впритул до якої стоїть боковина сусіднього корпусу (стик поділеного виробу, модулі кухні):
+// її зовнішню пласть не видно за будь-яких налаштувань.
 
 // Плити з GeometryBox.doweled (цокольна планка без регульованих опор) — лише на 2 шканти з кожного боку,
 // а в невидиму боковину — замість них на 2 конфірмати.
@@ -19,6 +21,7 @@ export const JOINT_KEYS = [
   'part.top',
   'part.bottom',
   'part.divider',
+  'part.joinSide',
   'part.drawerSpacer',
   'part.topZoneShelf',
   'part.zoneShelf',
@@ -107,6 +110,25 @@ const near = (a, b) => Math.abs(a - b) < EPS;
  * @typedef {{ J: PanelFrame, B: PanelFrame, n: number, tJ: number, u: number, plane: number, endMax: boolean,
  *   u0: number, len: number }} Joint
  */
+
+const SIDE_KEYS = ['part.side', 'part.joinSide'];
+
+// Чи закрита протилежна від стику пласть боковини B іншою боковиною — на всій довжині стику
+function isCovered(frames, { B, n, tJ, u, endMax, u0, len }, v) {
+  if (!SIDE_KEYS.includes(B.box.key)) return false;
+  const face = endMax ? hi(B.box, n) : lo(B.box, n);
+  return frames.some(
+    ({ box }) =>
+      box !== B.box &&
+      SIDE_KEYS.includes(box.key) &&
+      thickAxis(box) === n &&
+      near(endMax ? lo(box, n) : hi(box, n), face) &&
+      lo(box, u) <= u0 + EPS &&
+      hi(box, u) >= u0 + len - EPS &&
+      lo(box, tJ) <= v &&
+      hi(box, tJ) >= v,
+  );
+}
 
 /**
  * Усі стики між плитами ДСП з JOINT_KEYS (без рухомих).
@@ -224,9 +246,10 @@ export function jointHoles(frames, taken = new Map(), hidden = [], ends = new Ma
       const camSide = sideAt(J, tJ, camMax);
       const endSide = sideAt(J, n, endMax);
       const faceSide = sideAt(B, n, !endMax);
-      // невидима зовнішня боковина: конфірмат свердлять з її зовнішньої пласті наскрізь
+      // невидима боковина (зовнішня за налаштуванням або закрита сусідньою): конфірмат свердлять з її
+      // зовнішньої пласті наскрізь
       const outer = B.box.outer;
-      const confirmat = outer !== undefined && hidden.includes(outer);
+      const confirmat = (outer !== undefined && hidden.includes(outer)) || isCovered(frames, joint, v);
       const bT = hi(B.box, n) - lo(B.box, n);
       const others = onFaces.get(B) ?? [];
       /** @type {number[]} */

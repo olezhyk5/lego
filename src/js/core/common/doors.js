@@ -1,6 +1,7 @@
 import { T, GAP } from '../../config/constants.js';
 import { round } from '../../utils/helpers.js';
 import { msg } from './msg.js';
+import { GRIP_GAP } from './drawer-handles.js';
 import { frontBounds, covered, OVERLAY_REVEAL } from './overlay-fronts.js';
 export { OVERLAY_REVEAL };
 import { addHandleParts, addHandleBores, HANDLE_LEN } from './opening.js';
@@ -205,10 +206,11 @@ function leaves(x0, x1, y0, y1, hinge, mount, count) {
  * @param {any[]} secs секції з layoutSections
  * @param {{ W: number, bottomY: number, topY: number, framed: boolean,
  *   inD: number, sideFront: number, mode: 'all' | 'zones', topZone?: { bottom: number, hingeSide?: string, hasDoors?: boolean, autoSingle?: boolean } | null,
- *   topDoor?: boolean, topHinge?: 'left' | 'right', topCount?: number }} o bottomY — низ дна, topY — верх дверей;
+ *   topDoor?: boolean, topHinge?: 'left' | 'right', topCount?: number, seam?: number | null }} o bottomY — низ дна, topY — верх дверей;
  *   framed — двері всередині боковин; inD, sideFront — передні краї перегородок і боковин (z);
  *   mode — doorMode(s), topDoor — двері спільної верхньої зони в режимі 'zones', topHinge — сторона її петель,
- *   topCount — вибрана кількість її дверей.
+ *   topCount — вибрана кількість її дверей; seam — площина стику корпусів (core/common/split.js): двері з обох боків
+ *   перекривають кожні свою боковину, верхня зона — двері на кожен корпус.
  *   Секції й topZone з дверима отримують hasDoors і autoSingle (за «Авто» є одинарні двері), з одинарними —
  *   hingeSide, сторону їх петель
  * @param {any[]} warns
@@ -216,6 +218,7 @@ function leaves(x0, x1, y0, y1, hinge, mount, count) {
  */
 export function hingedDoors(secs, o, warns) {
   const { W, bottomY, topY, framed, inD, sideFront, mode, topZone = null, topDoor = false, topHinge, topCount } = o;
+  const { seam = null } = o;
   const edge = framed ? T + GAP : OVERLAY_REVEAL; // від зовнішньої площини боковини
   const onSide = framed ? 'inset' : 'overlay';
   const lo = bottomY + OVERLAY_REVEAL;
@@ -233,7 +236,8 @@ export function hingedDoors(secs, o, warns) {
   };
   const place = (door, i, spans, name) => {
     const k = door.side === 'left' ? i - 1 : i;
-    const shared = k >= 0 && k < last;
+    const atSeam = door.side === 'left' ? secs[i].seamLeft : secs[i].seamRight;
+    const shared = k >= 0 && k < last && !atSeam;
     const taken = shared ? (onDivider.get(k) ?? []).filter(o => o.side !== door.side).map(o => o.y) : [];
     const { ys, blocked } = hingeLevels(door, spans, taken);
     if (blocked) warns.push(msg('check.hingeBlocked', { name }));
@@ -244,8 +248,8 @@ export function hingedDoors(secs, o, warns) {
   const bounds = { W, edge, framed, hi, bottomY, topZone, topDoor };
 
   secs.forEach((c, i) => {
-    const x0 = i === 0 ? edge : c.x - T / 2 + GAP / 2;
-    const x1 = i === last ? W - edge : c.x + c.w + T / 2 - GAP / 2;
+    const x0 = i === 0 ? edge : c.seamLeft ? c.x - T + OVERLAY_REVEAL : c.x - T / 2 + GAP / 2;
+    const x1 = i === last ? W - edge : c.x + c.w + (c.seamRight ? T - OVERLAY_REVEAL : T / 2 - GAP / 2);
     const hinge = c.hinge ?? (i === last && i > 0 ? 'right' : 'left');
     const name = msg('section.name', { n: i + 1 });
     // двері на ширину left…right; shared — боки, де перегородку ділять із сусідніми дверима (петля напівнакладна)
@@ -253,6 +257,7 @@ export function hingedDoors(secs, o, warns) {
       if (top - bottom < 1) return;
       const mount = side => {
         if (side === 'left' ? i === 0 : i === last) return onSide;
+        if (side === 'left' ? c.seamLeft : c.seamRight) return 'overlay';
         return (side === 'left' ? sharedLeft : sharedRight) ? 'half' : 'overlay';
       };
       const fit = leafCount(right - left, c.doorCount);
@@ -286,8 +291,13 @@ export function hingedDoors(secs, o, warns) {
       const b = mode === 'all' ? { x0, x1, top: topOf(j), bottom: bottomOf(j) } : frontBounds(secs, i, j, j, bounds);
       if (mode === 'all') add(cursor, b.top + GAP);
       cursor = b.bottom - GAP;
-      const h = (b.top - b.bottom - (z.cnt - 1) * GAP) / z.cnt;
-      z.fronts = z.fronts.map((f, k) => ({ ...f, x: b.x0, w: b.x1 - b.x0, y: b.bottom + (h + GAP) * k, h }));
+      // без ручок: під плитою чи фасадом над шухлядами лишається просвіт GRIP_GAP
+      const grip = z.handle === 'none';
+      const between = grip ? GRIP_GAP : GAP;
+      const joined = j > 0 && !c.zones[j - 1].shelfBelow;
+      const top = !grip ? b.top : joined ? b.top - (GRIP_GAP - GAP) : z.top - GRIP_GAP;
+      const h = (top - b.bottom - (z.cnt - 1) * between) / z.cnt;
+      z.fronts = z.fronts.map((f, k) => ({ ...f, x: b.x0, w: b.x1 - b.x0, y: b.bottom + (h + between) * k, h }));
       z.front = h;
     });
     if (mode === 'all') add(cursor, lo);
@@ -303,20 +313,32 @@ export function hingedDoors(secs, o, warns) {
     // під верхніми дверима жодних фасадів — вони перекривають полицю повністю, крім OVERLAY_REVEAL
     const shared = mode === 'all' || secs.some(c => covered(c.zones[0]));
     const y0 = shared ? topZone.bottom - T / 2 + GAP / 2 : topZone.bottom - T + OVERLAY_REVEAL;
-    const hinge = topHinge ?? 'left';
-    const fit = leafCount(W - 2 * edge, topCount);
-    const added = leaves(edge, W - edge, y0, topY, hinge, () => onSide, fit.count);
+    // у поділеному виробі — свої двері на кожен корпус: петлі на зовнішній або на стиковій боковині
+    const halves = seam
+      ? [
+          { x0: edge, x1: seam - OVERLAY_REVEAL, hinge: 'left', left: null, right: seam - T },
+          { x0: seam + OVERLAY_REVEAL, x1: W - edge, hinge: 'right', left: seam + T, right: null },
+        ]
+      : [{ x0: edge, x1: W - edge, hinge: 'left', left: null, right: null }];
     topZone.hasDoors = true;
-    topZone.autoSingle = W - 2 * edge <= DOOR_MAX_W;
-    warns.push(...countWarnings(fit, topCount, msg('sidebar.topZone'), added[0].w));
-    if (added.length === 1) topZone.hingeSide = hinge;
-    if (added[0].w > DOOR_MAX_W && !(topCount === 1 && added.length === 1))
-      warns.push(msg('check.topDoorWide', { w: round(added[0].w) }));
-    added.forEach(d => {
-      d.wall = { x: d.side === 'left' ? T : W - T, front: sideFront };
-      d.hinges = hingeLevels(d, [], []).ys;
+    halves.forEach(half => {
+      const hinge = topHinge ?? /** @type {Door['side']} */ (half.hinge);
+      const fit = leafCount(half.x1 - half.x0, topCount);
+      const atSeam = side => half[side] !== null;
+      const mount = side => (atSeam(side) ? 'overlay' : onSide);
+      const added = leaves(half.x0, half.x1, y0, topY, hinge, mount, fit.count);
+      topZone.autoSingle ||= half.x1 - half.x0 <= DOOR_MAX_W;
+      warns.push(...countWarnings(fit, topCount, msg('sidebar.topZone'), added[0].w));
+      if (added.length === 1) topZone.hingeSide = hinge;
+      if (added[0].w > DOOR_MAX_W && !(topCount === 1 && added.length === 1))
+        warns.push(msg('check.topDoorWide', { w: round(added[0].w) }));
+      added.forEach(d => {
+        const inner = half[d.side];
+        d.wall = inner === null ? { x: d.side === 'left' ? T : W - T, front: sideFront } : { x: inner, front: inD };
+        d.hinges = hingeLevels(d, [], []).ys;
+      });
+      doors.push(...added);
     });
-    doors.push(...added);
   }
   return doors;
 }

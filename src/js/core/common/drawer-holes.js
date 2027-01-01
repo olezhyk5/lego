@@ -64,11 +64,11 @@ export const backWallH = ({ h, under }) => (under ? Math.max(h - BOTTOM_RECESS, 
 
 /**
  * Осі конфірматів передньої й задньої стінок, кожна — від низу своєї стінки
- * @param {{ h: number, under: boolean }} box
+ * @param {{ h: number, wallH?: number, under: boolean }} box wallH — висота передньої стінки, якщо вона нижча за боковини
  * @param {number} tallH
  */
 export const wallLevels = (box, tallH) => ({
-  front: confirmatLevels(box.h, tallH),
+  front: confirmatLevels(box.wallH ?? box.h, tallH),
   back: confirmatLevels(backWallH(box), tallH, box.under ? OVER_HOOK : 0),
 });
 
@@ -132,7 +132,7 @@ export const drawerBottomEnds = box => endHoles(box.w - 2 * T, bottomLevels(box)
 /**
  * Стінка шухляди a = w − 2T: отвори під різьбу конфірматів у торцях b1 і b2 (по осі товщини); передня (front) — ще
  * й наскрізні отвори під шурупи фасаду по кутах; задня під прихований монтаж — глухі під гачки направляючих.
- * @param {{ w: number, h: number, under: boolean }} box
+ * @param {{ w: number, h: number, wallH?: number, under: boolean }} box
  * @param {number} tallH
  * @param {boolean} front
  * @returns {Hole[]}
@@ -143,7 +143,7 @@ export function drawerWallHoles(box, tallH, front) {
   if (front)
     return [
       ...ends,
-      ...frontScrewPoints(a, box.h, screwFloor(box)).map(([x, y]) => ({
+      ...frontScrewPoints(a, box.wallH ?? box.h, screwFloor(box)).map(([x, y]) => ({
         side: /** @type {const} */ ('f1'),
         x,
         y,
@@ -194,15 +194,15 @@ export function frontScrewPoints(a, h, lo = 0) {
  * Фасад шухляди a = frontW × b = frontH: глухі отвори під шурупи з внутрішнього боку (f2) навпроти отворів
  * передньої стінки. Корпус шухляди — посередині фасаду по ширині, низ стінок — на wallY над низом фасаду.
  * @param {number} frontW
- * @param {{ w: number, h: number, under: boolean }} box
+ * @param {{ w: number, h: number, wallH?: number, under: boolean }} box
  * @param {number} wallY
  * @param {number} [dx] зсув корпусу від середини фасаду, мм
  * @returns {Hole[]}
  */
-export function drawerFrontHoles(frontW, { w, h, under }, wallY, dx = 0) {
+export function drawerFrontHoles(frontW, { w, h, wallH = h, under }, wallY, dx = 0) {
   const a = w - 2 * T;
   const left = (frontW - a) / 2 + dx;
-  return frontScrewPoints(a, h, screwFloor({ under })).map(([x, y]) => ({
+  return frontScrewPoints(a, wallH, screwFloor({ under })).map(([x, y]) => ({
     side: 'f2',
     x: r1(left + x),
     y: r1(wallY + y),

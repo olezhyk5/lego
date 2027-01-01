@@ -3,6 +3,7 @@ import { addSpacerGeometry } from '../../common/inner-drawers.js';
 import { addCarcassGeometry, addCarcassLegs } from '../../common/carcass.js';
 import { addDoorGeometry } from '../../common/doors.js';
 import { isPush } from '../../common/opening.js';
+import { addConnectorGeometry } from '../../common/connectors.js';
 import { addSideFeetGeometry } from '../../common/side-feet.js';
 import { addZoneGeometry, addDividersGeometry, addDrawerBackGeometry } from '../../common/sections.js';
 
@@ -18,5 +19,6 @@ export function modelGeometry(s, L) {
   addSpacerGeometry(G, L, D);
   addDrawerBackGeometry(G, L);
   addDoorGeometry(G, L.doors, s.D, isPush(s));
+  addConnectorGeometry(G, L, D); // остання: обходить усе, що стоїть на стикових боковинах
   return G.result();
 }

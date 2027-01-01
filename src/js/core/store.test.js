@@ -281,3 +281,22 @@ describe('дозволені пресети й стартовий проєкт',
     expect(store.state.type).toBe('kitchen');
   });
 });
+
+describe('чекбокси вигляду', () => {
+  it('за замовчуванням — розміри й двері; вибір переживає перезавантаження', () => {
+    const storage = memoryStorage();
+    const first = createStore({ storage });
+    expect([first.showDims, first.transparent, first.showDoors, first.showHoles]).toEqual([true, false, true, false]);
+    first.saveView('showDims', false);
+    first.saveView('showHoles', true);
+    const next = createStore({ storage });
+    expect([next.showDims, next.transparent, next.showDoors, next.showHoles]).toEqual([false, false, true, true]);
+  });
+
+  it('зіпсовані значення — за замовчуванням', () => {
+    const storage = memoryStorage();
+    storage.set('view', '{"showDims":"no","transparent":true}');
+    const store = createStore({ storage });
+    expect([store.showDims, store.transparent]).toEqual([true, true]);
+  });
+});

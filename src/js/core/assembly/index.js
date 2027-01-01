@@ -1,11 +1,12 @@
 import { msg } from '../common/msg.js';
+import { backScrewCount } from '../common/carcass.js';
 import { settingsOf } from '../settings.js';
 import { RUNNER_SPECS } from '../common/runners.js';
 import { projectReport } from '../export.js';
 import { assemblyFrames } from './frames.js';
 import { carcassUnits, carcassOrder } from './units.js';
 import { stepList } from './step-list.js';
-import { STEPS, TWO_PLINTH_STEPS, PUSH_STEPS } from './texts.js';
+import { STEPS, TWO_PLINTH_STEPS, PUSH_STEPS, SPLIT_STEPS } from './texts.js';
 import { isPush } from '../common/opening.js';
 
 // Покрокова інструкція збирання проєкту (docs/assembly-guide.md). Чиста функція: ключі, числа й індекси рядків
@@ -74,7 +75,11 @@ export function projectAssembly(s, R = projectReport(s)) {
     });
     const backs = same.flatMap(u => u.backs);
     if (backs.length) {
-      const screws = n === kinds.length - 1 ? S.items('part.backScrew') : [];
+      // у двох корпусів поділеного виробу — свої шурупи кожному, інакше всі разом в останньому кроці
+      const own = i => backScrewCount({ W: boxes[i].w + 4, H: R.L.bounds.H });
+      const split = backs.filter(i => boxes[i].key === 'part.back').reduce((v, i) => v + own(i), 0);
+      const last = n === kinds.length - 1 ? S.items('part.backScrew') : [];
+      const screws = R.L.seam ? S.share('part.backScrew', split) : last;
       const show = [...shown, ...same[0].backs];
       const panels = S.panels(backs);
       S.add('back', { module, panels, items: screws, show, highlight: same[0].backs, view: 'rear' });
@@ -83,7 +88,19 @@ export function projectAssembly(s, R = projectReport(s)) {
 
   const hanging = all('part.hanger');
   S.add('stand', {});
-  S.add('connect', { need: units.length > 1 });
+  // два корпуси поділеного виробу: на малюнку без зовнішніх боковин і задньої стінки, щоб було видно стик
+  const connectors = S.items('part.connector');
+  S.add('connect', {
+    need: units.length > 1,
+    ...(connectors.length
+      ? {
+          items: connectors,
+          show: S.find(b => b.move === undefined && b.key !== 'part.side' && !BACKS.includes(b.key)),
+          highlight: S.find(b => b.key === 'part.joinSide'),
+          rods: S.rodsOf('part.connector'),
+        }
+      : {}),
+  });
   S.add('hang', { need: hanging, items: S.items('part.hanger') });
 
   const joined = new Set(units.flat());
@@ -115,15 +132,17 @@ export function projectAssembly(s, R = projectReport(s)) {
   });
   if (drawerParts.length)
     S.add(under ? 'drawerUnderInsert' : 'drawerSideInsert', { show: whole, highlight: inSample(drawerParts) });
-  const drawerHandles = fronts.reduce((n, i) => n + (boxes[i].stack ?? 1), 0);
-  const handles = boxes.flatMap((b, i) => (b.key === 'part.handle' ? [i] : []));
+  // ручки шухляд — ті, що рухаються разом із фасадом шухляди (шухляди без ручок їх не мають)
+  const moving = new Set(fronts.map(i => boxes[i].move));
+  const handles = boxes.flatMap((b, i) => (b.key === 'part.handle' && moving.has(b.move) ? [i] : []));
+  const drawerHandles = handles.length;
   const front = inSample([...fronts, ...handles]);
   stage('drawerFronts', fronts, {
     show: [...inSample(drawerParts), ...front],
     highlight: front,
     items: [
       ...S.items('part.drawerFrontScrew'),
-      ...(fronts.length ? S.share('part.handle', drawerHandles) : []),
+      ...(drawerHandles ? S.share('part.handle', drawerHandles) : []),
       ...handleScrews(true),
     ],
   });
@@ -141,7 +160,7 @@ export function projectAssembly(s, R = projectReport(s)) {
   const swings = b => Boolean(G.moves?.[b.move]?.swing);
   const doors = S.find((b, i) => DOOR_FRONTS.includes(b.key) && (b.move === undefined || swings(b)) && !joined.has(i));
   const swung = S.find(b => swings(b));
-  const doorHandles = all('part.handle') - (fronts.length ? drawerHandles : 0);
+  const doorHandles = all('part.handle') - drawerHandles;
   stage('doors', doors, {
     ...(swung.length ? { show: [...whole, ...swung] } : {}),
     items: [
@@ -182,7 +201,12 @@ export function projectAssembly(s, R = projectReport(s)) {
   const noScrews = R.P.panels.some(p => p.key === 'part.back') && !R.P.items.some(i => i.key === 'part.backScrew');
   const warnings = [...(noDoors ? [msg('assembly.noDoors')] : []), ...(noScrews ? [msg('assembly.noBackScrews')] : [])];
 
-  const texts = { ...STEPS, ...(twoPlinths ? TWO_PLINTH_STEPS : {}), ...(isPush(s) ? PUSH_STEPS : {}) };
+  const texts = {
+    ...STEPS,
+    ...(twoPlinths ? TWO_PLINTH_STEPS : {}),
+    ...(isPush(s) ? PUSH_STEPS : {}),
+    ...(connectors.length ? SPLIT_STEPS : {}),
+  };
 
   return {
     size: { W, H, D },

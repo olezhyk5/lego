@@ -1,3 +1,5 @@
+import { projectReport } from '../../export.js';
+import { createProject } from '../../project-format.js';
 import { describe, it, expect } from 'vitest';
 import { computeLayout } from './layout.js';
 import { partsList, summary, describe as describeModules } from './parts.js';
@@ -183,5 +185,16 @@ describe('partsList — кромка кухні', () => {
 
   it('боковини верхніх модулів — усе, крім заду', () => {
     expect(edged(panels.find(p => p.key === 'part.side' && p.b === 320))).toEqual(['a1', 'b1', 'b2']);
+  });
+});
+
+describe('боковини сусідніх модулів кухні', () => {
+  it('стики до боковин, що стоять впритул, — на конфірматах, до крайніх — на мініфіксах', () => {
+    const open = { width: 600, type: 'open', count: 0 };
+    const R = projectReport(createProject('kitchen', { H: 720, D: 560, legs: 100, modules: [open, { ...open }] }));
+    const item = key => R.P.items.filter(i => i.key === key).reduce((n, i) => n + i.q, 0);
+    // 4 стики «дно — боковина», по 2 кріплення на стик: два внутрішні — конфірмати, два крайні — мініфікси
+    expect(item('part.confirmat')).toBe(4);
+    expect(item('part.minifix')).toBe(4);
   });
 });

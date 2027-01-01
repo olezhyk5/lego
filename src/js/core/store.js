@@ -62,6 +62,17 @@ function loadInitial(storage, presets, start) {
   return { project: presetProject(id), preset: id };
 }
 
+// Чекбокси вигляду в тулбарі: запам'ятовуються між завантаженнями, у JSON проєкту не потрапляють
+export const VIEW_DEFAULTS = { showDims: true, transparent: false, showDoors: true, showHoles: false };
+
+// Збережений вибір чекбоксів; чого немає чи не boolean — за замовчуванням
+function loadView(storage) {
+  const saved = read(storage, 'view');
+  const view = { ...VIEW_DEFAULTS };
+  for (const name of Object.keys(view)) if (typeof saved?.[name] === 'boolean') view[name] = saved[name];
+  return view;
+}
+
 // Стан форми поточного типу: sel — індекс вибраної групи (секції тощо),
 // collapsed — згорнуті в сайдбарі об'єкти (переживають переміщення, з новим проєктом скидаються)
 const freshUi = () => ({ sel: 0, collapsed: new WeakSet() });
@@ -76,6 +87,7 @@ const freshUi = () => ({ sel: 0, collapsed: new WeakSet() });
  */
 export function createStore({ storage = memoryStorage(), presets = presetIds(), start = {} } = {}) {
   const initial = loadInitial(storage, presets, start);
+  const view = loadView(storage);
 
   const store = {
     /** @type {Project} проєкт поточної версії формату (зберігається) */
@@ -84,13 +96,28 @@ export function createStore({ storage = memoryStorage(), presets = presetIds(), 
     preset: initial.preset,
     /** @type {{ sel: number, collapsed: WeakSet<object>, [field: string]: any }} у JSON проєкту не потрапляє */
     ui: freshUi(),
-    showDims: true, // показувати розміри в 3D
-    transparent: false, // напівпрозорі плити в 3D, щоб бачити наповнення
+    showDims: view.showDims, // показувати розміри в 3D
+    transparent: view.transparent, // напівпрозорі плити в 3D, щоб бачити наповнення
     edgeHighlight: false, // підсвітка кромки в 3D (вмикає прозорий режим)
-    showDoors: true, // двері в 3D
-    showHoles: false, // отвори присадки в 3D (вмикає прозорий режим)
+    showDoors: view.showDoors, // двері в 3D
+    showHoles: view.showHoles, // отвори присадки в 3D (вмикає прозорий режим)
     reportCollapsed: true, // згорнуті списки плит і елементів під 3D
     presetsCollapsed: false, // згорнуті кнопки пресетів
+
+    /**
+     * Запам'ятати вибір чекбокса вигляду. Окремо від полів store: прозорий режим, увімкнений отворами
+     * чи підсвіткою кромки, не є вибором користувача.
+     * @param {keyof typeof VIEW_DEFAULTS} name
+     * @param {boolean} value
+     */
+    saveView(name, value) {
+      view[name] = value;
+      try {
+        storage.set('view', JSON.stringify(view));
+      } catch {
+        // сховище недоступне — вибір діє до перезавантаження
+      }
+    },
 
     save() {
       try {

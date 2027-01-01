@@ -113,6 +113,10 @@
           "items": { "enum": ["support", "minifix"] },
           "description": "Кріплення полиць знизу вгору: полицетримачі або мініфікси зі шкантами. Немає — через одну, нижня на тримачах."
         },
+        "handle": {
+          "enum": ["handle", "none", "push"],
+          "description": "Ручки шухляд зони замість settings.drawers.handle."
+        },
         "overlay": {
           "type": "boolean",
           "description": "Накладні фасади шухляд (як двері); немає — вкладні. Діє в зоні drawers, коли doors не задано."

@@ -58,6 +58,7 @@ export const shellMarkup = (uid, ui) => `<header class="topbar">
       ${btn('resetView', 'toolbar.resetView')}
       ${btn('settings', 'toolbar.settings')}
       ${btn('details-open', 'toolbar.details')}
+      ${ui.export ? btn('production', 'toolbar.production') : ''}
       ${ui.export ? btn('instruction', 'toolbar.instruction') : ''}
       ${fileMenu(uid, ui)}
     </div>

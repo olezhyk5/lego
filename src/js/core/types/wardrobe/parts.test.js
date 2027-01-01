@@ -223,7 +223,7 @@ describe('describe', () => {
 });
 
 // Пресет «Шафа 3 секції» на регульованих опорах 80 мм: плити ті самі, що на цоколі.
-// Ряди ніжок: впритул до боковин x = 18 і 1800 - 18 - 40 = 1742; по осях перегородок 582 + 9 - 20 = 571, 1200 + 9 - 20 = 1189.
+// Ряди ніжок: на 40 від боковин x = 18 + 40 = 58 і 1800 - 18 - 40 - 40 = 1702; по осях перегородок 582 + 9 - 20 = 571, 1200 + 9 - 20 = 1189.
 // Кроки 553, 618, 553 ≤ 700 — проміжних немає: 4 ряди × 2 = 8 ніжок.
 describe('partsList — пресет «Шафа 3 секції» на опорах', () => {
   const s = preset('wardrobe');
@@ -241,7 +241,7 @@ describe('partsList — пресет «Шафа 3 секції» на опора
   });
 
   it('ніжки — останні у фурнітурі перед шурупами задньої стінки', () => {
-    expect(L.legs).toEqual([18, 571, 1189, 1742]);
+    expect(L.legs).toEqual([58, 571, 1189, 1702]);
     expect(P.items.slice(-5, -1)).toEqual([
       { key: 'part.leg', size: { key: 'itemSize.leg', params: { h: 80 } }, q: 8 },
       { key: 'part.legScrew', size: { key: 'itemSize.legScrew' }, q: 32 }, // 4 на ніжку × 8
@@ -263,10 +263,10 @@ describe('partsList — пресет «Шафа 3 секції» на опора
 });
 
 describe('partsList — ніжки за шириною', () => {
-  it('одна секція 2000: від 18 до 1942 — 1924 > 2*700 → 3 проміжки, 4 ряди', () => {
+  it('одна секція 2000: від 58 до 1902 — 1844 > 2*700 → 3 проміжки, 4 ряди', () => {
     const s = project([{ width: 'auto', zones: [{ type: 'empty', height: 'auto' }] }], { W: 2000, base: 'legs' });
     const L = computeLayout(s);
-    L.legs.forEach((x, k) => expect(x).toBeCloseTo([18, 659.33, 1300.67, 1942][k], 2)); // 18 + k * 1924 / 3
+    L.legs.forEach((x, k) => expect(x).toBeCloseTo([58, 672.67, 1287.33, 1902][k], 2)); // 58 + k * 1844 / 3
     expect(partsList(s, L).items).toEqual([
       { key: 'part.sideFoot', size: { key: 'itemSize.sideFoot', params: { h: 25 } }, q: 6 }, // W 2000 → по 3 на боковину
       { key: 'part.leg', size: { key: 'itemSize.leg', params: { h: 80 } }, q: 8 },

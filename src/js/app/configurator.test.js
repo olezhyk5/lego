@@ -123,6 +123,20 @@ describe('отвори в 3D', () => {
     toggle(root, 'holes', false);
     expect(ref(root, 'transparent').checked).toBe(false);
   });
+
+  it('зняття прозорого режиму вимикає підсвітку кромки', () => {
+    const { root } = mount();
+    const highlight = () => root.querySelector('[data-field="edgeHighlight"]');
+    click(ref(root, 'settings'));
+    highlight().checked = true;
+    highlight().dispatchEvent(new Event('change', { bubbles: true }));
+    expect(ref(root, 'transparent').checked).toBe(true);
+
+    toggle(root, 'transparent', false);
+    expect(ref(root, 'transparent').checked).toBe(false);
+    click(ref(root, 'settings'));
+    expect(highlight().checked).toBe(false);
+  });
 });
 
 describe('сховище', () => {
@@ -262,18 +276,18 @@ describe('вбудовування в окремі блоки: presets, preset, 
 });
 
 describe('ліміт висоти шафи', () => {
-  it('введене понад 2750 зменшується з попередженням', () => {
+  it('введене понад 2700 зменшується з попередженням', () => {
     const { root, inst } = mount();
     typeInto(ref(root, 'H'), '3000');
-    expect(inst.getProject().H).toBe(2750);
-    expect(ref(root, 'H').value).toBe('2750');
-    expect(ref(root, 'toast').textContent).toBe('Максимальна висота — 2750 мм, значення зменшено');
+    expect(inst.getProject().H).toBe(2700);
+    expect(ref(root, 'H').value).toBe('2700');
+    expect(ref(root, 'toast').textContent).toBe('Максимальна висота — 2700 мм, значення зменшено');
   });
 
   it('те саме для проєкту, відкритого ззовні', () => {
     const { inst } = mount();
     expect(inst.loadProject({ ...inst.getProject(), H: 2900 })).toEqual({ ok: true });
-    expect(inst.getProject().H).toBe(2750);
+    expect(inst.getProject().H).toBe(2700);
   });
 });
 

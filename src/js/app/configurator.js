@@ -33,9 +33,9 @@ import { t, tm, translateDom, setLocale, getLocale, LOCALES, addMessages } from 
  *   onLocaleChange?: (locale: string, t: (key: string, params?: object) => string) => void,
  * }} ConfiguratorOptions
  *   storage — де зберігати проєкт, пресет і мову: за замовчуванням localStorage (lego-project, lego-preset,
- *             lego-locale); false — нічого не зберігати; або свій адаптер { get(name), set(name, value) }
+ *             lego-view, lego-locale); false — нічого не зберігати; або свій адаптер { get(name), set(name, value) }
  *   storageKey — префікс ключів проєкту й пресета в localStorage замість lego (<storageKey>-project,
- *             <storageKey>-preset), щоб блоки на сайті пам'ятали кожен свій проєкт; мова лишається в lego-locale.
+ *             <storageKey>-preset, <storageKey>-view), щоб блоки на сайті пам'ятали кожен свій проєкт; мова лишається в lego-locale.
  *             Діє лише для сховища за замовчуванням
  *   presets — які пресети показувати й з якими типами працювати: типи ('kitchen') і/або пресети
  *             ('wardrobe.komod'); за замовчуванням — усі. Збережений проєкт чи файл іншого типу не відкривається
@@ -171,7 +171,8 @@ export function createConfigurator(root, options = {}) {
   const getProject = () => JSON.parse(JSON.stringify(store.state));
 
   // Прозорий режим: вибір користувача (чекбокс у тулбарі) або режим перегляду, якому він потрібен
-  // (підсвітка кромки, отвори); коли такі режими вимкнено, лишається вибір користувача
+  // (підсвітка кромки, отвори); коли такі режими вимкнено, лишається вибір користувача.
+  // Зняття чекбокса вимикає й підсвітку кромки: її власний вимикач схований у попапі налаштувань
   let transparentOwn = store.transparent;
   function applyTransparent() {
     const on = transparentOwn || store.edgeHighlight || store.showHoles;
@@ -182,6 +183,8 @@ export function createConfigurator(root, options = {}) {
   }
   function setTransparent(on) {
     transparentOwn = on;
+    store.saveView('transparent', on);
+    if (!on && store.edgeHighlight) setEdgeHighlight(false);
     applyTransparent();
   }
 
@@ -195,6 +198,7 @@ export function createConfigurator(root, options = {}) {
   function setShowHoles(on) {
     if (on === store.showHoles) return;
     store.showHoles = on;
+    store.saveView('showHoles', on);
     applyTransparent();
     const box = ref('holes');
     if (box) box.checked = on;
@@ -209,6 +213,7 @@ export function createConfigurator(root, options = {}) {
   function loadProject(project, preset) {
     if (destroyed) return;
     store.setProject(project, preset);
+    if (viewer) viewer.closeAll();
     if (!ensureForm()) form.sync();
     update(true);
     fit();
@@ -260,6 +265,11 @@ export function createConfigurator(root, options = {}) {
   const report = createReport(app);
   const details = createDetails(app);
   const instruction = createInstruction(app);
+
+  // Збережений вибір чекбоксів вигляду: позначки в тулбарі й прозорий режим (решту в'юер бере під час побудови)
+  const checks = { showDims: store.showDims, doors: store.showDoors, holes: store.showHoles };
+  Object.entries(checks).forEach(([name, on]) => (ref(name).checked = on));
+  applyTransparent();
 
   // Цей екземпляр змінив мову — інші перекладаються
   if (localeChanged) live.forEach(inst => inst.relocalize());

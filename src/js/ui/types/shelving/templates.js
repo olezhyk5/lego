@@ -20,6 +20,9 @@ export const setupMarkup = () => `<section class="card">
 export const mainMarkup = () => `<section class="card">
     <h2 class="card__title">${t('sidebar.sections')}</h2>
     <div data-ref="sections"></div>
-    <button class="btn" data-ref="addSec">${t('sidebar.addSection')}</button>
+    <div class="section-actions">
+      <button class="btn" data-ref="addSec">${t('sidebar.addSection')}</button>
+      <button class="btn" data-ref="equalSec">${t('sidebar.equalSections')}</button>
+    </div>
     <p class="hint">${t('sidebar.hint')}</p>
   </section>`;

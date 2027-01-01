@@ -108,6 +108,8 @@ export function createViewer(container) {
       scene.add(model);
       requestRender();
     },
+    // перед моделлю іншого проєкту: не переносити на неї відчинені двері й шухляди
+    closeAll: () => drawers.closeAll(),
     // b — габарити моделі {W, H, D}
     fit(b) {
       const size = Math.max(b.W, b.H, b.D);

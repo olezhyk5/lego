@@ -1,7 +1,9 @@
 // Окремі корпуси (шафа — один, кухня — по одному на модуль) і порядок збирання кожного. Про типи меблів не знає:
 // корпус — це плити, з'єднані стиками (core/common/joints.js).
 
-const VERTICALS = ['part.side', 'part.divider'];
+// стикова боковина стоїть на дні під кришкою — збирається як перегородка
+const DIVIDERS = ['part.divider', 'part.joinSide'];
+const VERTICALS = ['part.side', ...DIVIDERS];
 // Деталі без стиків, що кріпляться до свого корпусу
 const ATTACHED = ['part.back', 'part.drawerZoneBack', 'part.rail'];
 const TOUCH = 1;
@@ -58,7 +60,7 @@ export function carcassOrder(boxes, joints, unit) {
   const key = i => boxes[i].key;
   const at = (a, b) => boxes[a].x - boxes[b].x || boxes[a].z - boxes[b].z || boxes[a].y - boxes[b].y;
   const sides = own.filter(i => key(i) === 'part.side').sort(at);
-  const dividers = own.filter(i => key(i) === 'part.divider').sort(at);
+  const dividers = own.filter(i => DIVIDERS.includes(key(i))).sort(at);
   const flat = own.filter(i => !VERTICALS.includes(key(i))).sort(at);
   const partners = i => joints.flatMap(j => (j.J === i ? [j.B] : []));
   const enters = i => joints.flatMap(j => (j.B === i ? [j.J] : []));

@@ -4,16 +4,16 @@ import { msg } from '../../common/msg.js';
 import { hingesFor } from '../../common/doors.js';
 import { drawerWarnings, drawerDepth } from '../../common/drawers.js';
 import { runnerOf } from '../../common/runners.js';
-import { LEG, legRows } from '../../common/legs.js';
+import { LEG, legInset, legRows } from '../../common/legs.js';
 import { MODULE_COUNT, DEFAULT_COUNT, SINK_TWO_DOORS_FROM, TALL_TYPES, DOOR_MAX_W } from './constants.js';
+import { drawerHandleOf, GRIP_GAP } from '../../common/drawer-handles.js';
 
 export const SHELF_MAX_SPAN = 800; // проліт полиці з ДСП 16 без прогину, мм
-export const LEG_SIDE_INSET = 40; // крайні ряди ніжок — від боків модуля, мм
 
 export { hingesFor };
 
 // Висота фасаду шухляди при cnt шухлядах на висоту h (зазори зверху, знизу й між ними)
-export const drawerFront = (h, cnt) => (h - (cnt + 1) * GAP) / cnt;
+export const drawerFront = (h, cnt, top = GAP, between = GAP) => (h - GAP - top - (cnt - 1) * between) / cnt;
 
 // Кількість у модулі в межах MODULE_COUNT; під мийку — двері за шириною
 export function moduleCount(m, w) {
@@ -23,8 +23,11 @@ export function moduleCount(m, w) {
   return Math.max(min, Math.min(max, n));
 }
 
-// Ряди ніжок модуля шириною w від x (ліві краї ніжок): крайні — на LEG_SIDE_INSET від боків, проміжні — legRows
-export const legColumns = (x, w) => legRows([x + LEG_SIDE_INSET, x + w - LEG_SIDE_INSET - LEG]);
+// Ряди ніжок модуля шириною w від x (ліві краї ніжок): крайні — на legInset від боковин, проміжні — legRows
+export const legColumns = (x, w) => {
+  const side = T + legInset(w - 2 * T); // від боку модуля: боковина й відступ від неї
+  return legRows([x + side, x + w - side - LEG]);
+};
 
 // Ніша під посудомийку: без корпусу й ніжок
 export const isNiche = m => m.type === 'dishwasher';
@@ -52,9 +55,11 @@ export function layoutBaseModule(s, m, { x, no, freeL, freeR, y0, Hin, errs, war
     if (dw > DOOR_MAX_W) warns.push(msg('check.doorWide', { name, w: round(dw) }));
   }
   if (m.type === 'drawers') {
-    const fh = drawerFront(s.H, cnt);
+    // без ручок над кожним фасадом (і під стільницею) — просвіт GRIP_GAP
+    const gap = drawerHandleOf(s) === 'none' ? GRIP_GAP : GAP;
+    const fh = drawerFront(s.H, cnt, gap, gap);
     for (let k = 0; k < cnt; k++)
-      fronts.push({ key: 'part.drawerFront', x: x + GAP, y: y0 + GAP + k * (fh + GAP), w: w - 2 * GAP, h: fh });
+      fronts.push({ key: 'part.drawerFront', x: x + GAP, y: y0 + GAP + k * (fh + gap), w: w - 2 * GAP, h: fh });
     if (fh < 100) warns.push(msg('check.drawerSmall', { name, h: round(fh) }));
     warns.push(...drawerWarnings({ name, frontW: w - 2 * GAP, depth: drawerDepth(s.D), runner: runnerOf(s) }));
   }

@@ -1,5 +1,14 @@
 import { describe, it, expect } from 'vitest';
-import { legRows, legCount, legsLowWarning, legDepths, addLeg, addLegGeometry, LEG_HOLE_D } from './legs.js';
+import {
+  legRows,
+  legCount,
+  legsLowWarning,
+  legDepths,
+  addLeg,
+  addLegGeometry,
+  LEG_HOLE_D,
+  LEG_END_INSET,
+} from './legs.js';
 import { geometryBuilder } from './geometry-builder.js';
 import { projectReport, projectGeometry } from '../export.js';
 import { presetIds, presetProject } from '../presets.js';
@@ -90,6 +99,24 @@ describe('legDepths — шурупи оминають кріплення дна'
   });
 });
 
+describe('крайні ряди ніжок — відступ від боковин', () => {
+  // найдальше кріплення торця дна — гніздо мініфікса: 34 + 7,5 = 41,5; + перемичка 2 + 1,25 - 6 = 38,75 → 40
+  it('LEG_END_INSET = 40', () => expect(LEG_END_INSET).toBe(40));
+
+  it('шафа 1200: крайні ніжки на 40 від боковин, задня не зсувається', () => {
+    const zones = [{ type: 'empty', height: 'auto' }];
+    const sections = [{ width: 'auto', zones }];
+    for (const sides of [undefined, { left: false, right: false }]) {
+      const s = createProject('wardrobe', { W: 1200, H: 2000, D: 600, plinth: 80, base: 'legs', sections });
+      if (sides) s.settings = { sides };
+      const legs = projectGeometry(s, projectReport(s).L).boxes.filter(b => b.key === 'part.leg');
+      expect([...new Set(legs.map(b => b.x))].sort((a, b) => a - b)).toContain(58); // 18 + 40
+      expect(Math.max(...legs.map(b => b.x))).toBe(1102); // 1200 - 18 - 40 - 40
+      expect(Math.min(...legs.map(b => b.z))).toBe(40);
+    }
+  });
+});
+
 describe('отвори під шурупи ніжок', () => {
   it('addLeg: 4 отвори 2,5 × 12 знизу в дно, 6 мм від країв пластини 40 × 40', () => {
     const G = geometryBuilder();
@@ -155,6 +182,13 @@ describe('отвори під шурупи ніжок', () => {
       expect(checkBottoms(s)).toBe(24); // 3 ряди × 2 ніжки × 4
     }
   });
+
+  it('модулі кухні різної ширини', () => {
+    for (let width = 150; width <= 1200; width += 25) {
+      const modules = [{ width, type: 'doors', count: 1 }];
+      checkBottoms(createProject('kitchen', { H: 720, D: 560, legs: 100, modules }));
+    }
+  });
 });
 
 describe('кліпси цоколя', () => {
@@ -197,11 +231,11 @@ describe('кліпси цоколя', () => {
   });
 
   it('шафа 1800: пари отворів ззаду планки навпроти осей передніх ніжок', () => {
-    // осі ніжок 38, 591, 1209, 1762 від лівого краю корпусу, планка — з 18: 20, 573, 1191, 1744; ± 22,75 / 2 = 11,375
+    // осі ніжок 78, 591, 1209, 1722 від лівого краю корпусу, планка — з 18: 60, 573, 1191, 1704; ± 22,75 / 2 = 11,375
     // висота планки 100 - 8 - 1 = 91, отвори посередині
     const [p] = plinths(presetProject('wardrobe.wardrobe'));
     expect(p.b).toBe(91);
-    expect(p.holes.map(h => h.x)).toEqual([8.6, 31.4, 561.6, 584.4, 1179.6, 1202.4, 1732.6, 1755.4]);
+    expect(p.holes.map(h => h.x)).toEqual([48.6, 71.4, 561.6, 584.4, 1179.6, 1202.4, 1692.6, 1715.4]);
     p.holes.forEach(h => expect(h).toMatchObject({ side: 'f2', y: 45.5, d: 2.5, depth: 12 }));
   });
 

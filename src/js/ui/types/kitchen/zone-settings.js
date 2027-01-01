@@ -1,7 +1,8 @@
 import { t } from '../../../i18n/index.js';
 import { shelvesFields } from '../../shelves-settings.js';
+import { handleFields } from '../../drawers-settings.js';
 
-// Попап зони пенала (шестерня в рядку зони): двері зони і, для «Полиць», кріплення полиць.
+// Попап зони пенала (шестерня в рядку зони): двері зони і, для «Полиць», кріплення полиць; у «Шухляд» — лише ручки.
 // Немає поля door → власні двері.
 
 const doorable = z => z?.type === 'shelves' || z?.type === 'empty';
@@ -14,8 +15,20 @@ const canJoin = prev => doorable(prev) && prev.door !== 'none';
  * @param {any[]} zones зони пенала
  * @param {number} j зона, чию шестерню натиснуто
  */
-export function openTallZoneSettings({ openModal, update }, zones, j) {
+export function openTallZoneSettings({ store, openModal, update }, zones, j) {
   const zone = zones[j];
+  if (zone.type === 'drawers') {
+    const handle = handleFields(zone, store.state);
+    openModal({
+      title: t('zone.drawersSettings'),
+      body: handle.body,
+      onSave: body => {
+        handle.save(body);
+        update(false);
+      },
+    });
+    return;
+  }
   const shelves = zone.type === 'shelves' ? shelvesFields(zone) : null;
   const join = canJoin(zones[j - 1]);
   const current = zone.door === 'up' && !join ? 'own' : (zone.door ?? 'own');

@@ -107,7 +107,7 @@
           "properties": { "type": { "enum": ["handle", "push"] } }
         },
         "drawers": {
-          "description": "Шухляди. runner — модель направляючих: versalitePlus, quadroV6 (за замовчуванням). modernSlide3d і blum560f — прибрані моделі зі старих файлів, читаються як quadroV6. front — колір фасадів: carcass — у колір корпусу (за замовчуванням), white — білий.",
+          "description": "Шухляди. runner — модель направляючих: versalitePlus, quadroV6 (за замовчуванням). modernSlide3d і blum560f — прибрані моделі зі старих файлів, читаються як quadroV6. front — колір фасадів: carcass — у колір корпусу (за замовчуванням), white — білий. handle — ручки шухляд: handle — з ручками (за замовчуванням), none — без ручок, push — без ручок, напрямні push-to-open.",
           "type": "object",
           "required": ["runner"],
           "additionalProperties": false,
@@ -117,6 +117,9 @@
             },
             "front": {
               "enum": ["carcass", "white"]
+            },
+            "handle": {
+              "enum": ["handle", "none", "push"]
             }
           }
         }

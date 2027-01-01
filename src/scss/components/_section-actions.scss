@@ -1,0 +1,6 @@
+// Кнопки під картками секцій: додати, вирівняти ширини
+.section-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}

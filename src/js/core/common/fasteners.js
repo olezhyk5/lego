@@ -4,6 +4,7 @@ export const FASTENERS = [
   'part.minifix',
   'part.confirmat',
   'part.dowel',
+  'part.connector',
   'part.backScrew',
   'part.rodScrew',
   'part.legScrew',

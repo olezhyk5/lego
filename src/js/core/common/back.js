@@ -23,6 +23,7 @@ const BACK_EDGE_KEYS = [
   'part.top',
   'part.bottom',
   'part.divider',
+  'part.joinSide',
   'part.drawerSpacer',
   'part.topZoneShelf',
   'part.zoneShelf',

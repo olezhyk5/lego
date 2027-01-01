@@ -11,6 +11,7 @@ import {
 import { thickness } from './geometry-builder.js';
 import { msg } from './msg.js';
 import { LEG, addLegGeometry, addClipGeometry } from './legs.js';
+import { spans } from './split.js';
 
 // Корпус (спільний для корпусних типів): боковини, кришка, дно, цоколь, задня стінка.
 // s — поля проєкту: W, H, D, plinth, plinthSetback?, base?, top?, settings?
@@ -45,6 +46,8 @@ function overhangOf(top, mount) {
 // планка за тими самими правилами, втоплена від заднього краю на стільки ж, що передня — від переднього.
 // bottomRecess — на скільки дно відступає від переднього краю боковин (фасади всередині корпусу).
 // bottomY — низ дна: на висоті основи, але не нижче низу боковин (без цоколя дно врівень із ними).
+// seam — площина стику двох корпусів (core/common/split.js), її задає тип після розрахунку секцій: по ній
+// діляться кришка, дно, цоколь і задня стінка.
 export function carcass(s, lift = 0, bottomRecess = 0) {
   const top = s.top && typeof s.top === 'object' ? s.top : {};
   const mount = TOP_MOUNTS.includes(top.mount) ? top.mount : DEFAULT_TOP_MOUNT;
@@ -67,6 +70,7 @@ export function carcass(s, lift = 0, bottomRecess = 0) {
     plinthQ: plinthH > 0 ? (rear ? 2 : 1) : 0,
     bottomY,
     bottomD: s.D - bottomRecess,
+    seam: /** @type {number | undefined} */ (undefined),
   };
   // задня стінка: від низу дна (bottomY) до topY мінус відступ
   const backHTo = topY => topY - BACK_INSET - bottomY;
@@ -93,12 +97,21 @@ export function carcass(s, lift = 0, bottomRecess = 0) {
  * @param {Carcass} C
  */
 export function addCarcassPanels(P, s, C) {
-  // кришка над боковинами закриває їхній верх, а сама видима з усіх боків, крім заднього
+  // кришка над боковинами закриває їхній верх, а сама видима з усіх боків, крім заднього (і стику корпусів)
   const over = C.mount === 'over';
   P.edgedPanel('part.side', C.sideH, s.D, 2, over ? ['a1'] : ['a1', 'b1']);
-  P.edgedPanel('part.top', C.topW, C.topD, C.topQ, over ? ['a1', 'b1', 'b2'] : ['a1']);
-  P.panel('part.bottom', s.W - 2 * T, C.bottomD, 1);
-  if (C.plinthQ) P.panel('part.plinth', s.W - 2 * T, C.plinthH, C.plinthQ);
+  const tops = spans(C.topX, C.topX + C.topW, C.seam);
+  tops.forEach(([x0, x1], k) => {
+    // b2 — лівий торець, b1 — правий
+    /** @type {import('./edges.js').EdgeSide[]} */
+    const ends = [];
+    if (k === 0) ends.push('b2');
+    if (k === tops.length - 1) ends.push('b1');
+    P.edgedPanel('part.top', x1 - x0, C.topD, C.topQ, over ? ['a1', ...ends] : ['a1']);
+  });
+  const inner = spans(T, s.W - T, C.seam);
+  inner.forEach(([x0, x1]) => P.panel('part.bottom', x1 - x0, C.bottomD, 1));
+  if (C.plinthQ) inner.forEach(([x0, x1]) => P.panel('part.plinth', x1 - x0, C.plinthH, C.plinthQ));
 }
 
 // z задньої площини цокольної планки (за нею — передні ніжки)
@@ -112,11 +125,12 @@ export const rearPlinthFace = (s, C) => (C.plinthQ > 1 ? (s.plinthSetback ?? DEF
  * @param {Carcass} C
  */
 export function addBackPanel(P, s, C) {
-  P.panel('part.back', C.backH, s.W - 4, 1, 'hardboard');
+  spans(0, s.W, C.seam).forEach(([x0, x1]) => P.panel('part.back', C.backH, x1 - x0 - 4, 1, 'hardboard'));
 }
 
-// Шурупи задньої стінки: периметр 2 × (W + H) / BACK_SCREW_STEP, вгору до цілого
-export const backScrewCount = s => Math.ceil((2 * (s.W + s.H)) / BACK_SCREW_STEP);
+// Шурупи задньої стінки: периметр 2 × (W + H) / BACK_SCREW_STEP, вгору до цілого; у двох корпусів — кожен окремо
+export const backScrewCount = (s, /** @type {number | null} */ seam = null) =>
+  spans(0, s.W, seam).reduce((n, [x0, x1]) => n + Math.ceil((2 * (x1 - x0 + s.H)) / BACK_SCREW_STEP), 0);
 
 /**
  * Задня стінка разом із шурупами кріплення
@@ -125,7 +139,7 @@ export const backScrewCount = s => Math.ceil((2 * (s.W + s.H)) / BACK_SCREW_STEP
  */
 export function addBackParts(P, s, C) {
   addBackPanel(P, s, C);
-  P.item('part.backScrew', msg('itemSize.backScrew'), backScrewCount(s));
+  P.item('part.backScrew', msg('itemSize.backScrew'), backScrewCount(s, C.seam));
 }
 
 /**
@@ -140,18 +154,25 @@ export function addCarcassGeometry(G, s, C) {
   G.panel('part.side', 'wood', s.W - T, floorY, 0, T, sideH, s.D);
   G.outer('right');
   // потовщена кришка — у 3D одна плита товщиною topT (у специфікації topQ плит)
-  G.panel('part.top', 'wood', topX, s.H - topT, topZ, topW, topT, topD, undefined, [], null, topQ);
-  G.panel('part.bottom', 'wood', T, bottomY, 0, s.W - 2 * T, T, bottomD);
+  spans(topX, topX + topW, C.seam).forEach(([x0, x1]) =>
+    G.panel('part.top', 'wood', x0, s.H - topT, topZ, x1 - x0, topT, topD, undefined, [], null, topQ),
+  );
+  const inner = spans(T, s.W - T, C.seam);
+  inner.forEach(([x0, x1]) => G.panel('part.bottom', 'wood', x0, bottomY, 0, x1 - x0, T, bottomD));
   const rearFace = rearPlinthFace(s, C);
   const plinths = rearFace === null ? [plinthZ(s)] : [plinthZ(s), rearFace - T];
   if (plinthH > 0)
-    plinths.forEach(z => {
-      G.panel('part.plinth', 'wood', T, bottomY - plinthH, z, s.W - 2 * T, plinthH, T);
-      // без регульованих опор планку тримають шканти в боковинах, на ніжках — кліпси (core/common/legs.js)
-      if (C.base !== 'legs') G.doweled();
-    });
+    plinths.forEach(z =>
+      inner.forEach(([x0, x1]) => {
+        G.panel('part.plinth', 'wood', x0, bottomY - plinthH, z, x1 - x0, plinthH, T);
+        // без регульованих опор планку тримають шканти в боковинах, на ніжках — кліпси (core/common/legs.js)
+        if (C.base !== 'legs') G.doweled();
+      }),
+    );
   const backT = thickness('hardboard');
-  G.panel('part.back', 'back', BACK_INSET, bottomY, -backT, s.W - 2 * BACK_INSET, backH, backT, 'hardboard');
+  spans(0, s.W, C.seam).forEach(([x0, x1]) =>
+    G.panel('part.back', 'back', x0 + BACK_INSET, bottomY, -backT, x1 - x0 - 2 * BACK_INSET, backH, backT, 'hardboard'),
+  );
 }
 
 /**
@@ -162,7 +183,7 @@ export function addCarcassGeometry(G, s, C) {
  */
 export function addCarcassLegs(G, s, C, rows) {
   const rearPlinth = rearPlinthFace(s, C);
-  const bottom = { x0: T, x1: s.W - T, depth: s.D, rearPlinth };
+  const bottom = { x0: T, x1: s.W - T, depth: s.D, rearPlinth, seam: C.seam };
   const legZ = addLegGeometry(G, rows, s.plinth, plinthZ(s), bottom);
   if (!C.plinthQ) return;
   const xs = rows.map(x => x + LEG / 2);

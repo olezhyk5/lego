@@ -11,7 +11,8 @@ import {
 } from './drawers.js';
 import { runnerOf } from './runners.js';
 import { thickness } from './geometry-builder.js';
-import { LEG, legRows } from './legs.js';
+import { JOIN_SIDE, seamCount, seamLegRows } from './split.js';
+import { LEG, legInset, legRows } from './legs.js';
 import { DRAWER_ZONE_BACK } from './back.js';
 import {
   isRemovable,
@@ -22,7 +23,8 @@ import {
 } from './removable-shelves.js';
 import { ZONE_DOORS, HINGE_SIDES, DOOR_COUNTS } from './doors.js';
 import { addHandleParts, addHandleBores, HANDLE_LEN } from './opening.js';
-import { isBehindDoor, INNER_DRAWER_RECESS } from './overlay-fronts.js';
+import { isBehindDoor, innerRecess } from './overlay-fronts.js';
+import { drawerHandleOf, DRAWER_HANDLES, DRAWER_HANDLE_D, GRIP_GAP } from './drawer-handles.js';
 
 // Секції зліва направо із зонами зверху вниз (шафа, стелаж). Спільні види зон — порожня, полиці, шухляди;
 // інші види (штанга тощо) тип додає сам через параметри-обробники. Поля проєкту: W, sections.
@@ -33,12 +35,14 @@ export const SECTION_COUNTABLE = ['shelves', 'drawers'];
 
 // Розміри, потрібні лише для моделі (у специфікації їх немає), мм
 const HANDLE_H = 12;
-const HANDLE_D = 18; // виліт ручки від фасаду
 
 // Висота фасаду шухляди в зоні h: edges — зазори зверху й знизу зони разом, між фасадами — GAP
-export function drawerFront(h, cnt, edges = 2 * GAP) {
-  return (h - edges - (cnt - 1) * GAP) / cnt;
+export function drawerFront(h, cnt, edges = 2 * GAP, between = GAP) {
+  return (h - edges - (cnt - 1) * between) / cnt;
 }
+
+// Без ручок: від низу корпусу шухляди до верху фасаду (найменше з зони, щоб корпуси були однакові)
+const gripLip = z => (z.handle === 'none' ? Math.min(...z.fronts.map(f => f.y + f.h - f.boxY)) : undefined);
 
 // Чи стоїть плита під зоною j: між двома зонами шухляд її немає — фасади йдуть суцільним рядом
 export function hasShelfBelow(zones, j) {
@@ -52,14 +56,16 @@ export function hasShelfBelow(zones, j) {
  * боковинами); зона шухляд отримує свою (z.drawerD), за overlayAll усі накладні. zoneWarnings({ z, name, h, w, inD }) — перевірки видів зон типу (напр. штанга).
  * @param {{ W: number, sections: any[], doors?: string }} s
  * @param {{ y0: number, secTop: number, inD: number, drawerD?: number, insetD?: number, overlayAll?: boolean,
- *   zoneWarnings?: (zone: any) => any[] }} opts
+ *   zoneWarnings?: (zone: any) => any[], split?: boolean }} opts split — два корпуси (core/common/split.js):
+ *   на межі секцій дві стикові боковини; повертається seam — { k: секцій ліворуч, x: площина стику }
  * @param {any[]} errs
  * @param {any[]} warns
  */
 export function layoutSections(s, opts, errs, warns) {
   const { y0, secTop, inD, drawerD = inD, insetD = drawerD, overlayAll = false, zoneWarnings = () => [] } = opts;
+  const { split = false } = opts;
   const n = s.sections.length;
-  const innerW = s.W - 2 * T - Math.max(0, n - 1) * T;
+  const innerW = s.W - 2 * T - Math.max(0, n - 1) * T - (split ? T : 0);
   let fW = 0,
     aW = 0;
   s.sections.forEach(c => (isAuto(c.width) ? aW++ : (fW += +c.width || 0)));
@@ -69,6 +75,14 @@ export function layoutSections(s, opts, errs, warns) {
     errs.push(msg('check.widthsMismatch', { sum: round(fW), avail: round(innerW) }));
 
   const secH = secTop - y0;
+  const k = split
+    ? seamCount(
+        s.W,
+        s.sections.map(c => (isAuto(c.width) ? autoW : +c.width || 0)),
+      )
+    : null;
+  /** @type {{ k: number, x: number } | null} */
+  let seam = null;
   let x = T;
   const secs = s.sections.map((c, i) => {
     const name = msg('section.name', { n: i + 1 });
@@ -95,12 +109,17 @@ export function layoutSections(s, opts, errs, warns) {
       const zn = msg('zone.name', { n: i + 1, z: j + 1 });
       const cnt = Math.max(1, +z.count || 1);
       // на стику із сусідньою зоною шухляд — половина зазору з кожного боку, разом GAP
-      const gapTop = j > 0 && !hasShelfBelow(c.zones, j - 1) ? GAP / 2 : GAP;
-      const gapBottom = j < c.zones.length - 1 && !shelfBelow ? GAP / 2 : GAP;
-      const front = z.type === 'drawers' ? drawerFront(h, cnt, gapTop + gapBottom) : 0;
+      // без ручок над кожним фасадом — GRIP_GAP, тож зона над такою своїм нижнім зазором його не збільшує
+      const grip = z.type === 'drawers' && drawerHandleOf(s, z) === 'none';
+      const next = c.zones[j + 1];
+      const gripNext = !shelfBelow && next?.type === 'drawers' && drawerHandleOf(s, next) === 'none';
+      const gapTop = grip ? GRIP_GAP : j > 0 && !hasShelfBelow(c.zones, j - 1) ? GAP / 2 : GAP;
+      const gapBottom = gripNext ? 0 : j < c.zones.length - 1 && !shelfBelow ? GAP / 2 : GAP;
+      const between = grip ? GRIP_GAP : GAP;
+      const front = z.type === 'drawers' ? drawerFront(h, cnt, gapTop + gapBottom, between) : 0;
       // за дверима: фасад утоплений від наповнення під ручку; ширину й попередження дає fitInnerDrawers
       const behind = !overlayAll && s.doors !== 'sliding' && isBehindDoor(z);
-      const zoneD = behind ? inD - INNER_DRAWER_RECESS : overlayAll || z.overlay ? drawerD : insetD;
+      const zoneD = behind ? inD - innerRecess(drawerHandleOf(s, z)) : overlayAll || z.overlay ? drawerD : insetD;
       warns.push(...zoneWarnings({ z, name: zn, h, w, inD }));
       if (z.type === 'drawers') {
         if (front < 100) warns.push(msg('check.drawerSmall', { name: zn, h: round(front) }));
@@ -115,14 +134,14 @@ export function layoutSections(s, opts, errs, warns) {
         const gap = (h - cnt * T) / (cnt + 1);
         if (gap < 150) warns.push(msg('check.shelvesTight', { name: zn, gap: round(gap) }));
       }
-      const runner = z.type === 'drawers' ? { runner: runnerOf(s), drawerD: zoneD } : {};
+      const runner = z.type === 'drawers' ? { runner: runnerOf(s), drawerD: zoneD, handle: drawerHandleOf(s, z) } : {};
       // фасади шухляд між боковинами / перегородками; накладні замість них ставить core/common/doors.js.
       // boxY, boxH — за ними стоїть корпус шухляди
       const fronts =
         z.type === 'drawers'
           ? {
               fronts: Array.from({ length: cnt }, (_, k) => {
-                const fy = bottom + gapBottom + (front + GAP) * k;
+                const fy = bottom + gapBottom + (front + between) * k;
                 return { x: x + GAP, y: fy, w: w - 2 * GAP, h: front, boxY: fy, boxH: front };
               }),
             }
@@ -131,18 +150,28 @@ export function layoutSections(s, opts, errs, warns) {
     });
     const out = { i, x, w, zones, hinge: c.hinge, doorCount: c.doorCount };
     x += w + T;
+    if (i + 1 === k) {
+      // стикова боковина цієї секції, площина стику й боковина наступної
+      seam = { k, x };
+      Object.assign(out, { seamRight: true });
+      x += T;
+    }
+    if (i === k) Object.assign(out, { seamLeft: true });
     return out;
   });
-  return { secs, innerW, secH };
+  return { secs, innerW, secH, seam: /** @type {{ k: number, x: number } | null} */ (seam) };
 }
 
 /**
- * Ряди ніжок під секціями (ліві краї): обов'язкові — впритул до боковин (ті йдуть до підлоги) і по осях
- * перегородок, між ними — проміжні (legRows)
+ * Ряди ніжок під секціями (ліві краї): обов'язкові — на LEG_END_INSET від боковин (вузький корпус — ближче),
+ * по осях перегородок і по боках стику корпусів, між ними — проміжні (legRows)
  */
-export function sectionLegRows(W, secs) {
-  const dividers = secs.slice(0, -1).map(c => c.x + c.w + T / 2 - LEG / 2);
-  return legRows([T, ...dividers, W - T - LEG]);
+export function sectionLegRows(W, secs, /** @type {{ x: number } | null} */ seam = null) {
+  const inner = secs
+    .slice(0, -1)
+    .flatMap(c => (c.seamRight && seam ? seamLegRows(seam.x) : [c.x + c.w + T / 2 - LEG / 2]));
+  const inset = legInset(W - 2 * T);
+  return legRows([T + inset, ...inner, W - T - LEG - inset]);
 }
 
 /**
@@ -158,14 +187,14 @@ export function addZoneParts(P, c, z, inD) {
   }
   if (z.type === 'drawers') {
     const o = z.opening ?? c; // за дверима проріз вужчий за секцію
-    const box = drawerBox(o.w, z.fronts[0].boxH, z.drawerD, z.runner);
+    const box = drawerBox(o.w, z.fronts[0].boxH, z.drawerD, z.runner, gripLip(z));
     z.fronts.forEach(f => {
       // корпус шухляди не завжди посередині накладного фасаду
       const shift = { x: o.x + o.w / 2 - (f.x + f.w / 2), y: f.boxY - f.y };
       P.drilledPanel('part.drawerFront', f.w, f.h, 1, drawerFrontHoles(f.w, box, shift));
     });
-    addDrawerParts(P, box, z.cnt);
-    addHandleParts(P, z.cnt, { drawer: true });
+    addDrawerParts(P, box, z.cnt, { push: z.handle === 'push' });
+    if (z.handle === 'handle') addHandleParts(P, z.cnt, { drawer: true });
   }
 }
 
@@ -188,13 +217,14 @@ export function addZoneGeometry(G, c, z, D) {
     const o = z.opening ?? c;
     const hw = Math.min(HANDLE_LEN, o.w - 20);
     z.fronts.forEach(f => {
-      const box = drawerBox(o.w, f.boxH, z.drawerD, z.runner);
+      const box = drawerBox(o.w, f.boxH, z.drawerD, z.runner, gripLip(z));
       const frontZ = z.drawerD - frontT;
       addDrawerGeometry(G, box, o.x, f.boxY, frontZ, () => {
         G.panel('part.drawerFront', 'front', f.x, f.y, frontZ, f.w, f.h, frontT);
+        if (z.handle !== 'handle') return;
         const hx = f.x + f.w / 2 - hw / 2;
         const hy = f.y + f.h * 0.62;
-        G.hardware('part.handle', 'handle', hx, hy, z.drawerD, hw, HANDLE_H, HANDLE_D);
+        G.hardware('part.handle', 'handle', hx, hy, z.drawerD, hw, HANDLE_H, DRAWER_HANDLE_D);
         // гвинти — крізь фасад і передню стінку корпусу шухляди
         const cx = f.x + f.w / 2;
         addHandleBores(G, cx, hy + HANDLE_H / 2, frontZ);
@@ -241,10 +271,21 @@ export function addDrawerBackGeometry(G, L) {
   );
 }
 
-/** Перегородки між секціями (геометрія) */
+/** Перегородки між секціями й стикові боковини (специфікація); Hin — висота боковин від дна до кришки */
+export function addDividerParts(P, L, inD) {
+  P.panel('part.divider', L.secH, inD, L.secs.length - 1 - (L.seam ? 1 : 0));
+  if (L.seam) P.panel(JOIN_SIDE, L.Hin, inD, 2);
+}
+
+/**
+ * Перегородки між секціями (геометрія). На стику корпусів — дві боковини від дна до кришки (повз полицю
+ * спільної верхньої зони): кришка лежить на них.
+ */
 export function addDividersGeometry(G, L, D) {
   L.secs.forEach((c, idx) => {
-    if (idx < L.secs.length - 1) G.panel('part.divider', 'wood', c.x + c.w, L.y0, 0, T, L.secH, D);
+    if (idx === L.secs.length - 1) return;
+    if (c.seamRight) [0, T].forEach(dx => G.panel(JOIN_SIDE, 'wood', c.x + c.w + dx, L.y0, 0, T, L.Hin, D));
+    else G.panel('part.divider', 'wood', c.x + c.w, L.y0, 0, T, L.secH, D);
   });
 }
 
@@ -290,6 +331,12 @@ export function sectionsAnnotations(s, L, { sel }, labelLines = zoneLabelLines) 
     SIDE = [1, 0, 0];
 
   dim([0, s.H + o * 2.1, s.D], [s.W, s.H + o * 2.1, s.D], `${s.W}`, UP, 1);
+  // ширини двох корпусів
+  if (L.seam) {
+    const y = s.H + o * 1.55;
+    dim([0, y, s.D], [L.seam.x, y, s.D], `${round(L.seam.x)}`, UP, 0.85);
+    dim([L.seam.x, y, s.D], [s.W, y, s.D], `${round(s.W - L.seam.x)}`, UP, 0.85);
+  }
   if (L.secs.length > 1)
     L.secs.forEach(c => dim([c.x, s.H + o, s.D], [c.x + c.w, s.H + o, s.D], `${round(c.w)}`, UP, 0.85));
   dim([-o, 0, s.D], [-o, s.H, s.D], `${s.H}`, SIDE, 1);
@@ -339,6 +386,9 @@ function normalizeZone(z, i, j, check, { zoneTypes, countable, extraFields }) {
   // накладний фасад зони шухляд так само не губиться при зміні виду
   if (z.overlay !== undefined && check.boolean(z.overlay, [...path, 'overlay'], field('zoneOverlay', p)))
     out.overlay = z.overlay;
+  // ручки шухляд зони замість налаштувань проєкту; теж не губляться при зміні виду
+  if (z.handle !== undefined && check.oneOf(z.handle, DRAWER_HANDLES, [...path, 'handle'], field('zoneHandle', p)))
+    out.handle = z.handle;
   // двері зони, як і кріплення, лишаються при зміні її виду
   if (z.door !== undefined && check.oneOf(z.door, ZONE_DOORS, [...path, 'door'], field('zoneDoor', p)))
     out.door = z.door;

@@ -1,7 +1,9 @@
+import { T } from '../../config/constants.js';
 import { round } from '../../utils/helpers.js';
 import { msg } from './msg.js';
-import { holesClash, slideClear } from './hole-fit.js';
-import { jointPoints, BOLT_END_D, CAM_D, CAM_FROM_END, DOWEL_D, DOWEL_END_DEPTH } from './joints.js';
+import { HOLE_CLEAR, holesClash, slideClear } from './hole-fit.js';
+import { CONFIRMAT_L, CONFIRMAT_DEPTH_RESERVE } from './drawer-holes.js';
+import { jointPoints, BOLT_END_D, BOLT_END_DEPTH, CAM_D, CAM_FROM_END, DOWEL_D, DOWEL_END_DEPTH } from './joints.js';
 
 // Регульовані ніжки (спільні для типів), мм. У плані ніжка LEG × LEG, відступ LEG_INSET від задньої стінки.
 export const LEG = 40;
@@ -19,6 +21,16 @@ export const LEG_SCREW_INSET = 6;
 export const LEG_HOLE_D = 2.5;
 export const LEG_HOLE_DEPTH = 12;
 
+// Крайні ряди ніжок відступають від боковини так, щоб шурупи були далі за все кріплення в торці дна: шканти,
+// шток і гніздо мініфікса, конфірмат (core/common/joints.js). Округлено вгору до 10 мм.
+const END_REACH = Math.max(
+  DOWEL_END_DEPTH,
+  BOLT_END_DEPTH,
+  CAM_FROM_END + CAM_D / 2,
+  CONFIRMAT_L - T + CONFIRMAT_DEPTH_RESERVE,
+);
+export const LEG_END_INSET = Math.ceil((END_REACH + HOLE_CLEAR + LEG_HOLE_D / 2 - LEG_SCREW_INSET) / 10) * 10;
+
 // Кліпса цоколя (Linken System, універсальна): планка 37,75 × 29,5 мм на задній пласті цоколя, кільце — на ніжці.
 // Два отвори планки Ø 4,2 — по горизонталі, 22,75 мм між осями; шурупи 3,5 × 16 мм, отвори в цоколі — як під ніжку.
 export const CLIP_W = 37.75;
@@ -32,6 +44,9 @@ const CLIP_LIP_H = 3.75; // (29,5 - 22) / 2
 const CLIP_RING_H = 7;
 const CLIP_RING_R = 33.25 / 2; // зовнішній радіус кільця
 const CLIP_NECK_W = 17.3;
+
+// Відступ крайньої ніжки від боковини в прорізі inner між боковинами; у вузькому — менший, щоб ліва й права не наклалися
+export const legInset = inner => Math.max(0, Math.min(LEG_END_INSET, (inner - 2 * LEG) / 2));
 
 /**
  * Ряди ніжок по ширині: обов'язкові ряди (під боковинами, перегородками) + проміжні,
@@ -184,16 +199,19 @@ export function addLeg(G, x, z, h) {
 
 /**
  * Ніжки в геометрію: у кожному ряду задня й передня (за цокольною планкою, що стоїть на plinthZ);
- * bottom — дно, до якого вони кріпляться: від x0 до x1, глибина depth.
+ * bottom — дно, до якого вони кріпляться: від x0 до x1, глибина depth; seam — площина стику поділеного дна
+ * (core/common/split.js).
  * @param {import('./geometry-builder.js').GeometryBuilder} G
  * @param {number[]} rows ліві краї ніжок
  * @param {number} h
  * @param {number} plinthZ
- * @param {{ x0: number, x1: number, depth: number, rearPlinth?: number | null }} bottom
+ * @param {{ x0: number, x1: number, depth: number, rearPlinth?: number | null, seam?: number | null }} bottom
  * @returns {{ rear: number, front: number }} осі задніх і передніх ніжок (z)
  */
-export function addLegGeometry(G, rows, h, plinthZ, { x0, x1, depth, rearPlinth = null }) {
-  const fromEnd = Math.min(...rows.flatMap(x => [x - x0, x1 - x - LEG]));
+export function addLegGeometry(G, rows, h, plinthZ, { x0, x1, depth, rearPlinth = null, seam = null }) {
+  // біля стику стоять стикові боковини: їхні отвори в дні ніжки оминають так само, як кріплення в торці
+  const fromSeam = x => (seam === null ? Infinity : Math.max(x - seam, seam - x - LEG));
+  const fromEnd = Math.min(...rows.flatMap(x => [x - x0, x1 - x - LEG, fromSeam(x)]));
   const { rear, front } = legDepths(depth, plinthZ, fromEnd, rearPlinth);
   rows.forEach(x => [rear, front].forEach(z => addLeg(G, x, z, h)));
   return { rear: rear + LEG / 2, front: front + LEG / 2 };

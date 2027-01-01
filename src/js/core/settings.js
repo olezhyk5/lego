@@ -4,6 +4,7 @@ import { BACK_COLORS } from './common/back.js';
 import { RUNNERS, DEFAULT_RUNNER } from './common/runners.js';
 import { FRONT_COLORS, DEFAULT_FRONT_COLOR } from './common/drawer-fronts.js';
 import { OPENINGS, DEFAULT_OPENING } from './common/opening.js';
+import { DRAWER_HANDLES, DEFAULT_DRAWER_HANDLE } from './common/drawer-handles.js';
 
 // Налаштування проєкту (поле settings, спільне для всіх типів): впливають на специфікацію, а згодом і на ціну.
 // edges — товщина кромки на видимих і невидимих торцях ДСП, мм; 0 — без кромки.
@@ -11,12 +12,13 @@ import { OPENINGS, DEFAULT_OPENING } from './common/opening.js';
 // sides — чи видима ліва й права боковина виробу (left, right): до невидимої стики кріпляться конфірматами
 // замість мініфіксів (core/common/joints.js; боковину позначає тип — GeometryBox.outer).
 // drawers — шухляди: runner — модель направляючих (RUNNERS); застосовує core/common/runners.js;
-// front — колір фасадів (FRONT_COLORS); застосовує core/common/drawer-fronts.js.
+// front — колір фасадів (FRONT_COLORS); застосовує core/common/drawer-fronts.js; handle — ручки шухляд
+// (DRAWER_HANDLES, core/common/drawer-handles.js).
 // opening — спосіб відкривання дверей: type — ручки чи push-to-open (OPENINGS, core/common/opening.js).
 // Немає поля (або розділу) → значення за замовчуванням, тобто як без налаштувань.
 
 /**
- * @typedef {{ edges: { visible: number, hidden: number }, back: import('./common/back.js').BackSettings, sides: { left: boolean, right: boolean }, drawers: { runner: string, front: string }, opening: { type: string } }} Settings
+ * @typedef {{ edges: { visible: number, hidden: number }, back: import('./common/back.js').BackSettings, sides: { left: boolean, right: boolean }, drawers: { runner: string, front: string, handle: string }, opening: { type: string } }} Settings
  */
 
 // Товщини на вибір: без кромки + товщини з EDGES, за зростанням
@@ -27,7 +29,7 @@ export const DEFAULT_SETTINGS = {
   edges: { visible: EDGES[MATERIALS[DEFAULT_MATERIAL].edge].t, hidden: 0 },
   back: { enabled: true, color: 'white' },
   sides: { left: true, right: true },
-  drawers: { runner: DEFAULT_RUNNER, front: DEFAULT_FRONT_COLOR },
+  drawers: { runner: DEFAULT_RUNNER, front: DEFAULT_FRONT_COLOR, handle: DEFAULT_DRAWER_HANDLE },
   opening: { type: DEFAULT_OPENING },
 };
 
@@ -50,7 +52,12 @@ export const settingsOf = s => ({
  * @param {Settings} settings
  * @returns {Settings | undefined}
  */
-export const compactSettings = settings => (deepEqual(settings, DEFAULT_SETTINGS) ? undefined : settings);
+export function compactSettings(settings) {
+  if (deepEqual(settings, DEFAULT_SETTINGS)) return undefined;
+  // ручки шухляд за замовчуванням не записуються: проєкти, де їх не чіпали, зберігаються як раніше
+  const { handle, ...drawers } = settings.drawers;
+  return handle === DEFAULT_DRAWER_HANDLE ? { ...settings, drawers: /** @type {any} */ (drawers) } : settings;
+}
 
 // Розділ edges: { visible, hidden } або null, якщо з помилкою
 function normalizeEdges(e, path, check) {
@@ -79,7 +86,8 @@ function normalizeSides(v, path, check) {
 // Прибрані моделі напрямних у старих проєктах читаються як заміна
 const REPLACED_RUNNERS = { modernSlide3d: 'quadroV6', blum560f: 'quadroV6' };
 
-// Розділ drawers: { runner, front? } або null, якщо з помилкою; front з'явився пізніше, тож необов'язковий
+// Розділ drawers: { runner, front?, handle? } або null, якщо з помилкою; front і handle з'явилися пізніше,
+// тож необов'язкові
 function normalizeDrawers(v, path, check) {
   if (!check.object(v, path, { key: 'validate.field.settingsDrawers' })) return null;
   const value = REPLACED_RUNNERS[v.runner] ?? v.runner;
@@ -87,7 +95,11 @@ function normalizeDrawers(v, path, check) {
   const hasFront = 'front' in v;
   const front =
     !hasFront || check.oneOf(v.front, FRONT_COLORS, [...path, 'front'], { key: 'validate.field.frontColor' });
-  return runner && front ? { runner: value, ...(hasFront ? { front: v.front } : {}) } : null;
+  const hasHandle = 'handle' in v;
+  const handle =
+    !hasHandle || check.oneOf(v.handle, DRAWER_HANDLES, [...path, 'handle'], { key: 'validate.field.drawerHandle' });
+  if (!runner || !front || !handle) return null;
+  return { runner: value, ...(hasFront ? { front: v.front } : {}), ...(hasHandle ? { handle: v.handle } : {}) };
 }
 
 // Розділ opening: { type } або null, якщо з помилкою

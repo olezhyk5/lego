@@ -24,7 +24,7 @@ describe('налаштування проєкту', () => {
       edges: { visible: 1, hidden: 0 },
       back: { enabled: true, color: 'white' },
       sides: { left: true, right: true },
-      drawers: { runner: 'quadroV6', front: 'carcass' },
+      drawers: { runner: 'quadroV6', front: 'carcass', handle: 'handle' },
       opening: { type: 'handle' },
     });
     expect(settingsOf(presetProject('komod'))).toEqual(DEFAULT_SETTINGS);
@@ -32,14 +32,14 @@ describe('налаштування проєкту', () => {
   it('compactSettings: значення за замовчуванням → поля немає', () => {
     const back = { enabled: true, color: 'white' };
     const sides = { left: true, right: true };
-    const drawers = { runner: 'quadroV6', front: 'carcass' };
+    const drawers = { runner: 'quadroV6', front: 'carcass', handle: 'handle' };
     const opening = { type: 'handle' };
     expect(compactSettings({ edges: { visible: 1, hidden: 0 }, back, sides, drawers, opening })).toBeUndefined();
     expect(compactSettings({ edges: { visible: 1, hidden: 0.4 }, back, sides, drawers, opening })).toEqual({
       edges: { visible: 1, hidden: 0.4 },
       back,
       sides,
-      drawers,
+      drawers: { runner: 'quadroV6', front: 'carcass' }, // ручки за замовчуванням не записуються
       opening,
     });
   });
@@ -49,7 +49,7 @@ describe('налаштування проєкту', () => {
       edges: { visible: 1, hidden: 0 },
       back: { enabled: false, color: 'carcass' },
       sides: { left: true, right: true },
-      drawers: { runner: 'quadroV6', front: 'carcass' },
+      drawers: { runner: 'quadroV6', front: 'carcass', handle: 'handle' },
       opening: { type: 'handle' },
     });
   });

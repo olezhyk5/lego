@@ -16,6 +16,7 @@ import {
   MAX_WALLS,
 } from './constants.js';
 import { HINGE_SIDES } from '../../common/doors.js';
+import { DRAWER_HANDLES } from '../../common/drawer-handles.js';
 
 // Межі навмисно широкі: це перевірка формату, а не конструкції (її робить check.* у layout)
 const MAX_MM = 10000;
@@ -39,6 +40,12 @@ function normalizeZone(z, path, p, check) {
   if (doorable && z.door !== undefined) {
     if (check.oneOf(z.door, TALL_ZONE_DOORS, [...path, 'door'], field('moduleZoneDoor', p))) out.door = z.door;
   }
+  // ручки шухляд зони замість налаштувань проєкту
+  if (
+    z.handle !== undefined &&
+    check.oneOf(z.handle, DRAWER_HANDLES, [...path, 'handle'], field('moduleZoneHandle', p))
+  )
+    out.handle = z.handle;
   const mounts = normalizeMounts(z.mounts, [...path, 'mounts'], check, field('moduleZoneMounts', p), MAX_MOUNTS);
   if (mounts) out.mounts = mounts;
   return out;

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach } from 'vitest';
-import { setupDom, createTestApp, ref, click } from '../../test-dom.js';
+import { setupDom, createTestApp, ref, click, typeInto } from '../../test-dom.js';
 import { createShelvingForm } from './form.js';
 import { presetProject } from '../../../core/presets.js';
 import { projectReport } from '../../../core/export.js';
@@ -30,6 +30,18 @@ describe('форма стелажа', () => {
   it('у зоні лише види стелажа: порожня, полиці, шухляди', () => {
     const opts = [...$('[data-section="0"] [data-field="zType"]').options].map(o => o.value);
     expect(opts).toEqual(['empty', 'shelves', 'drawers']);
+  });
+
+  it('«Однакова ширина» переводить усі секції в auto', () => {
+    expect(ref('equalSec').disabled).toBe(true);
+    typeInto($('[data-section="0"] [data-field="secWidth"]'), '500');
+    form.refresh(projectReport(store.state).L);
+    expect(ref('equalSec').disabled).toBe(false);
+    click(ref('equalSec'));
+    expect(store.state.sections.map(c => c.width)).toEqual(['auto', 'auto', 'auto']);
+    expect(app.update).toHaveBeenLastCalledWith(true);
+    render();
+    expect(ref('equalSec').disabled).toBe(true);
   });
 
   it('«Додати секцію» додає й вибирає нову', () => {

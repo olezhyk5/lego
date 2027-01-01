@@ -6,6 +6,7 @@ import { runnerOf } from '../../common/runners.js';
 import { drawerFront, legColumns, SHELF_MAX_SPAN } from './base-module.js';
 import { isRemovable } from '../../common/removable-shelves.js';
 import { APPLIANCE_NICHE, DOOR_MAX_W, TALL_ZONE_COUNT, DEFAULT_ZONE_COUNT } from './constants.js';
+import { drawerHandleOf, GRIP_GAP } from '../../common/drawer-handles.js';
 
 const HANDLE_Y = 1050; // ручка високих дверей — на зручній висоті, мм
 const DRAWERS_MAX_TOP = 1300;
@@ -49,14 +50,20 @@ function doorGroups(zones) {
 // Фасади шухляд зони або дверей у межах по висоті lo…hi
 function zoneFronts(z, { x, w, lo, hi, name, warns }) {
   if (z.type === 'drawers') {
-    const fh = drawerFront(hi - lo + 2 * GAP, z.cnt);
+    // без ручок: між фасадами й під полицею зони — просвіт GRIP_GAP
+    const grip = z.handle === 'none';
+    const gap = grip ? GRIP_GAP : GAP;
+    const top = grip ? z.top - GRIP_GAP : hi;
+    const fh = drawerFront(top - lo + 2 * GAP, z.cnt, GAP, gap);
     if (fh < 100) warns.push(msg('check.drawerSmall', { name, h: round(fh) }));
     return Array.from({ length: z.cnt }, (_, k) => ({
       key: 'part.drawerFront',
       x: x + GAP,
-      y: lo + k * (fh + GAP),
+      y: lo + k * (fh + gap),
       w: w - 2 * GAP,
       h: fh,
+      // ручки шухляд зони замість налаштувань проєкту (core/common/drawer-handles.js)
+      ...(z.handle ? { handle: z.handle } : {}),
     }));
   }
   const n = w - 2 * GAP > DOOR_MAX_W ? 2 : 1;
@@ -92,7 +99,7 @@ export function layoutTall(s, m, { x, no, y0, top, errs, warns }) {
   let y = y0 + h - T;
   const zones = m.zones.map((src, j) => {
     const zh = heightOf(src);
-    const z = { type: src.type, h: zh, top: y, bottom: y - zh, cnt: zoneCount(src) };
+    const z = { type: src.type, h: zh, top: y, bottom: y - zh, cnt: zoneCount(src), handle: drawerHandleOf(s, src) };
     y = z.bottom - T;
     const zn = msg('module.zoneName', { n: no, z: j + 1 });
     // фасад закриває зону до середини полиць між зонами; крайні — до краю корпусу

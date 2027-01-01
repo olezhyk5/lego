@@ -45,7 +45,11 @@ export const SECTIONS = [
     titleKey: 'settings.drawers',
     body: drawersSettings,
     read: body => ({
-      drawers: { runner: fieldOf(body, 'runner').value, front: fieldOf(body, 'frontColor').value },
+      drawers: {
+        runner: fieldOf(body, 'runner').value,
+        front: fieldOf(body, 'frontColor').value,
+        handle: fieldOf(body, 'drawerHandle').value,
+      },
     }),
   },
   {

@@ -5,6 +5,7 @@ import { BACK_COLORS } from '../../core/common/back.js';
 import { RUNNERS } from '../../core/common/runners.js';
 import { FRONT_COLORS } from '../../core/common/drawer-fronts.js';
 import { OPENINGS } from '../../core/common/opening.js';
+import { DRAWER_HANDLES } from '../../core/common/drawer-handles.js';
 
 // Розмітка попапу «Налаштування конфігуратора»: ліворуч розділи (вкладки), праворуч опції вибраного розділу.
 // Панелі всіх розділів рендеряться одразу, невибрані — hidden: зміни в кількох розділах зберігаються разом.
@@ -79,7 +80,7 @@ export const sidesSettings = settings => `${sideCheck('sideLeft', 'settings.side
   ${sideCheck('sideRight', 'settings.sideRight', settings.sides.right)}
   <p class="hint">${t('settings.sidesHint')}</p>`;
 
-// Розділ «Шухляди»: модель направляючих і колір фасадів
+// Розділ «Шухляди»: модель направляючих, колір фасадів і ручки
 export const drawersSettings = settings => `<div class="field-grid">
     <label class="field">${t('settings.runner')}
       <select class="select" data-field="runner">${RUNNERS.map(
@@ -95,7 +96,16 @@ export const drawersSettings = settings => `<div class="field-grid">
           `<option value="${c}"${c === settings.drawers.front ? ' selected' : ''}>${capitalize(t(`color.${c}`))}</option>`,
       ).join('')}</select>
     </label>
-  </div>`;
+  </div>
+  <div class="field-grid">
+    <label class="field">${t('settings.drawerHandle')}
+      <select class="select" data-field="drawerHandle">${DRAWER_HANDLES.map(
+        id =>
+          `<option value="${id}"${id === settings.drawers.handle ? ' selected' : ''}>${t(`drawerHandle.${id}`)}</option>`,
+      ).join('')}</select>
+    </label>
+  </div>
+  <p class="hint">${t('settings.drawerHandleHint')}</p>`;
 
 // Відкривання в розділі «Двері»: ручки чи push-to-open для всіх дверей
 export const openingSettings = settings => `<div class="field-grid">
@@ -109,7 +119,7 @@ export const openingSettings = settings => `<div class="field-grid">
   <p class="hint">${t('settings.openingHint')}</p>`;
 
 // Розділ «Цоколь» (ui/plinth-settings.js): висота основи, втоплення планки й регульовані опори
-export const plinthSettingsForm = ({ height, setback, legs }, max, legsRange) => `<div class="field-grid">
+export const plinthSettingsForm = ({ height, setback, legs, split }, max, legsRange) => `<div class="field-grid">
     <label class="field">${t('plinthSettings.height')}
       <input class="input" type="number" inputmode="numeric" min="0" max="${max.height}" data-field="plinth" value="${height}">
     </label>
@@ -121,7 +131,9 @@ export const plinthSettingsForm = ({ height, setback, legs }, max, legsRange) =>
     <input class="check__input" type="checkbox" data-field="baseLegs"${legs ? ' checked' : ''}>
     <span>${t('plinthSettings.legs')}</span>
   </label>
-  <p class="hint" data-legs-hint hidden>${t('plinthSettings.legsHint', legsRange)}</p>`;
+  <p class="hint" data-legs-hint hidden>${t('plinthSettings.legsHint', legsRange)}</p>${
+    split ? `\n  <p class="hint">${t('plinthSettings.splitHint', { max: split })}</p>` : ''
+  }`;
 
 const tabId = (uid, id) => `${uid}-settings-tab-${id}`;
 const panelId = (uid, id) => `${uid}-settings-${id}`;

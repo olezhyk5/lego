@@ -1,4 +1,4 @@
-import { clone } from '../utils/helpers.js';
+import { clone, isAuto } from '../utils/helpers.js';
 import { shelvesFields } from './shelves-settings.js';
 import { drawersFields } from './drawers-settings.js';
 import { openZoneSettings } from './zone-settings.js';
@@ -7,7 +7,7 @@ import { calcMm } from './templates.js';
 import { sectionCard, sectionSummary } from './templates/sections.js';
 
 // Секції із зонами у формі типу (шафа, стелаж): дії з картками, поля зон, «Додати секцію».
-// Розмітка — ui/templates/sections.js; хуки — data-ref="sections" і data-ref="addSec" у шаблоні форми.
+// Розмітка — ui/templates/sections.js; хуки — data-ref="sections" і data-ref="addSec" / "equalSec" у шаблоні форми.
 
 function onSectionAction(store, act, i, j) {
   const S = store.state.sections;
@@ -146,6 +146,13 @@ export function initSections(app, kinds) {
     update(true);
   });
 
+  // Однакова ширина — це 'auto' в усіх секціях: залишок ділиться порівну й після зміни габаритів
+  ref('equalSec').addEventListener('click', () => {
+    store.state.sections.forEach(c => (c.width = 'auto'));
+    update(true);
+  });
+  const syncEqual = () => (ref('equalSec').disabled = store.state.sections.every(c => isAuto(c.width)));
+
   return {
     render(L) {
       layout = L;
@@ -160,11 +167,13 @@ export function initSections(app, kinds) {
           { ...kinds, zoneSettings },
         ),
       ).join('');
+      syncEqual();
     },
 
     // Оновлює лише розраховані значення, не чіпаючи поля вводу (щоб не губився фокус).
     refresh(L) {
       layout = L;
+      syncEqual();
       L.secs.forEach((c, i) => {
         const s = calc(`s-${i}`);
         if (s) s.textContent = calcMm(c.w);

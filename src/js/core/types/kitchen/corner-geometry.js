@@ -1,6 +1,6 @@
 import { T, GAP, SHELF_SETBACK } from '../../../config/constants.js';
 import { thickness } from '../../common/geometry-builder.js';
-import { LEG, legDepths, addLeg } from '../../common/legs.js';
+import { LEG, LEG_END_INSET, legDepths, addLeg } from '../../common/legs.js';
 import { RAIL_W, PLINTH_SETBACK } from './constants.js';
 import { isPush, HANDLE_LEN, HANDLE_SPACING, HANDLE_HOLE_D } from '../../common/opening.js';
 
@@ -11,14 +11,15 @@ export const L_SHAPE_LEGS = 6;
 
 // Ніжки Г-подібного модуля: на кінцях обох плечей і у внутрішньому куті
 const lShapeLegs = (s, c) => {
-  const { rear, front } = legDepths(s.D, s.D - PLINTH_SETBACK - T, LEG - T);
+  const { rear, front } = legDepths(s.D, s.D - PLINTH_SETBACK - T, LEG_END_INSET);
+  const side = T + LEG_END_INSET; // від кінця плеча: боковина й відступ від неї
   return [
-    [c.x + LEG, rear],
-    [c.x + LEG, front],
+    [c.x + side, rear],
+    [c.x + side, front],
     [c.end - rear - LEG, rear],
     [c.end - front - LEG, front],
-    [c.end - rear - LEG, c.b - 2 * LEG],
-    [c.end - front - LEG, c.b - 2 * LEG],
+    [c.end - rear - LEG, c.b - side - LEG],
+    [c.end - front - LEG, c.b - side - LEG],
   ];
 };
 
